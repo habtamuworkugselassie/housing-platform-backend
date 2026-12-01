@@ -248,7 +248,10 @@ public class ReservationMailService {
                 .cta("Reserve now", url.toString())
                 .closing("Reply to this email if you have any questions.");
     if (pkg != null) m.detail(am ? "ጥቅል" : "Package", pkg);
-    if (notifyEmail != null && !notifyEmail.isBlank()) m.bcc(notifyEmail.split("\\s*,\\s*"));
+    // The team mailbox is copied openly: the sender is a no-reply address, so the lead sees who
+    // is following up and reply-all lands in the expo inbox.
+    if (notifyEmail != null && !notifyEmail.isBlank()) m.cc(notifyEmail.split("\\s*,\\s*"));
+    else if (replyTo != null && !replyTo.isBlank()) m.cc(replyTo);
     return m;
   }
 

@@ -73,7 +73,7 @@ class BrandedMailTest {
     ReflectionTestUtils.setField(sender, "frontendBaseUrl", SITE + "/");
     ReflectionTestUtils.setField(sender, "logoUrl", "");
 
-    assertThat(sender.send(sample())).isTrue();
+    assertThat(sender.send(sample().cc("expo@ethiobuildconnect.et"))).isTrue();
 
     ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
     verify(mailSender).send(captor.capture());
@@ -81,6 +81,8 @@ class BrandedMailTest {
     assertThat(m.getFrom()[0].toString())
         .isEqualTo("Ethio Build Connect <noreply@ethiobuildconnect.et>");
     assertThat(m.getReplyTo()[0].toString()).isEqualTo("team@ethiobuildconnect.et");
+    assertThat(m.getRecipients(jakarta.mail.Message.RecipientType.CC)[0].toString())
+        .isEqualTo("expo@ethiobuildconnect.et");
     assertThat(m.getSubject()).isEqualTo("We received your enquiry - 2BR <Bole>");
     assertThat(m.getContent()).isInstanceOf(MimeMultipart.class);
   }

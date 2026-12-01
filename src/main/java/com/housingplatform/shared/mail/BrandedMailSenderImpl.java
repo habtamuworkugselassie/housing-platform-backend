@@ -61,6 +61,7 @@ public class BrandedMailSenderImpl implements BrandedMailSender {
       helper.setFrom(new InternetAddress(fromEmail, fromName, StandardCharsets.UTF_8.name()));
       helper.setTo(mail.getTo().toArray(new String[0]));
       if (mail.getReplyTo() != null) helper.setReplyTo(mail.getReplyTo());
+      if (!mail.getCc().isEmpty()) helper.setCc(mail.getCc().toArray(new String[0]));
       if (!mail.getBcc().isEmpty()) helper.setBcc(mail.getBcc().toArray(new String[0]));
       helper.setSubject(mail.getSubject());
       helper.setText(mail.toPlainText(site), mail.toHtml(site, logo));
