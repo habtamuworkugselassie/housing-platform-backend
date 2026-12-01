@@ -55,6 +55,7 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
   @Autowired com.housingplatform.exhibition.service.AdminExhibitionInterestService adminLeads;
   @Autowired com.housingplatform.exhibition.repository.ExhibitionInterestRepository leadRepository;
   @Autowired ReservationMailService reservationMail;
+  @Autowired com.housingplatform.identity.service.OrganizationService organizationService;
 
   @Test
   void paidReservationBecomesAnExhibitorAccountWithReviewedMedia() throws Exception {
@@ -328,7 +329,7 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
   }
 
   @Test
-  void rejectedOrganizationNeverBlocksOrAbsorbsAPublicReservation() {
+  void rejectedOrganizationIsReopenedAsPendingByAPublicReservation() {
     String name = "Rejected Again " + System.nanoTime();
     Organization rejected =
         organizations.save(
@@ -345,6 +346,9 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
                 .basePrice(new BigDecimal("100000"))
                 .status(Sponsorship.SponsorshipStatus.ACTIVE)
                 .build());
+    // The public picker offers the profile.
+    assertThat(organizationService.lookup(name)).extracting("id").contains(rejected.getId());
+
     ReserveRequest req = new ReserveRequest();
     req.setSponsorshipId(pkg.getId());
     req.setCompany(name);
@@ -353,20 +357,28 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
     req.setLocale("en");
     String reference = reservations.reserve(req).getReference();
     SponsorshipReservation r = reservationRepo.findByReferenceIgnoreCase(reference).orElseThrow();
-    assertThat(r.getOrganization().getId()).isNotEqualTo(rejected.getId());
-    assertThat(r.getOrganization().getStatus())
+    assertThat(r.getOrganization().getId()).isEqualTo(rejected.getId());
+    assertThat(organizations.findById(rejected.getId()).orElseThrow().getStatus())
         .isEqualTo(Organization.OrganizationStatus.PENDING_APPROVAL);
 
-    // Picking the rejected profile explicitly is still refused.
+    // Explicitly picking a suspended profile works the same way.
+    Organization suspended =
+        organizations.save(
+            Organization.builder()
+                .name("Suspended Co " + System.nanoTime())
+                .type(Organization.OrganizationType.SUPPLIER)
+                .status(Organization.OrganizationStatus.SUSPENDED)
+                .build());
     ReserveRequest explicit = new ReserveRequest();
     explicit.setSponsorshipId(pkg.getId());
-    explicit.setCompany(name);
+    explicit.setCompany(suspended.getName());
     explicit.setContactName("Sara");
     explicit.setEmail("sara2-" + System.nanoTime() + "@example.com");
-    explicit.setOrganizationId(rejected.getId());
+    explicit.setOrganizationId(suspended.getId());
     explicit.setLocale("en");
-    org.assertj.core.api.Assertions.assertThatThrownBy(() -> reservations.reserve(explicit))
-        .isInstanceOf(com.housingplatform.shared.exception.BusinessException.class);
+    reservations.reserve(explicit);
+    assertThat(organizations.findById(suspended.getId()).orElseThrow().getStatus())
+        .isEqualTo(Organization.OrganizationStatus.PENDING_APPROVAL);
   }
 
   @Test

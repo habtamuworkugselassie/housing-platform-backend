@@ -377,12 +377,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     if (q == null || q.trim().length() < 2) return List.of();
     return organizationRepository
         .lookupByName(
-            q.trim(),
-            List.of(
-                Organization.OrganizationStatus.PENDING_APPROVAL,
-                Organization.OrganizationStatus.SPONSORSHIP_PENDING,
-                Organization.OrganizationStatus.APPROVED),
-            org.springframework.data.domain.PageRequest.of(0, 8))
+            q.trim(), PUBLIC_MATCH_STATUSES, org.springframework.data.domain.PageRequest.of(0, 8))
         .stream()
         .map(
             o ->
@@ -396,11 +391,12 @@ public class OrganizationServiceImpl implements OrganizationService {
         .toList();
   }
 
+  /**
+   * Every profile is offered to the public forms: a rejected or suspended organization that comes
+   * back to reserve is reopened as pending by the reservation (see ReservationOrganizationLinker).
+   */
   private static final List<Organization.OrganizationStatus> PUBLIC_MATCH_STATUSES =
-      List.of(
-          Organization.OrganizationStatus.PENDING_APPROVAL,
-          Organization.OrganizationStatus.SPONSORSHIP_PENDING,
-          Organization.OrganizationStatus.APPROVED);
+      List.of(Organization.OrganizationStatus.values());
 
   @Override
   @Transactional(readOnly = true)
