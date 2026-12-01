@@ -213,6 +213,31 @@ public class BoothService {
     return toView(booths.save(b));
   }
 
+  /**
+   * Sets the price of every booth of a type in one go (standard, corner, premium); types left out
+   * of the map keep their prices. Returns how many booths each type now has at the new price.
+   */
+  @Transactional
+  public Map<String, Integer> setPricesByType(Map<Booth.Type, java.math.BigDecimal> prices) {
+    Map<String, Integer> changed = new LinkedHashMap<>();
+    if (prices == null || prices.isEmpty()) return changed;
+    for (var e : prices.entrySet()) {
+      if (e.getValue() == null || e.getValue().signum() < 0)
+        throw new BusinessException("Price for " + e.getKey() + " must be zero or more");
+    }
+    List<Booth> all = booths.findAllByOrderByBlockAscMapRowAscMapColAsc();
+    List<Booth> touched = new java.util.ArrayList<>();
+    for (Booth b : all) {
+      java.math.BigDecimal p = prices.get(b.getBoothType());
+      if (p == null) continue;
+      b.setPriceEtb(p);
+      touched.add(b);
+      changed.merge(b.getBoothType().name(), 1, Integer::sum);
+    }
+    booths.saveAll(touched);
+    return changed;
+  }
+
   private void free(Booth b) {
     b.setStatus(Booth.Status.AVAILABLE);
     b.setReservation(null);
