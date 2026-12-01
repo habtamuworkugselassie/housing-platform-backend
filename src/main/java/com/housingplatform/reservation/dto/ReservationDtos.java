@@ -70,6 +70,7 @@ public final class ReservationDtos {
     int row;
     String boothType;
     int sizeSqm;
+    BigDecimal priceEtb;
     String status;
     UUID reservationId;
     LocalDateTime holdExpiresAt;
@@ -89,6 +90,7 @@ public final class ReservationDtos {
   public static class BoothUpdate {
     private String status;
     private String boothType;
+    private BigDecimal priceEtb;
     private String notes;
   }
 

@@ -32,10 +32,35 @@ class BoothServiceTest {
             .mapRow(1)
             .boothType(Booth.Type.CORNER)
             .sizeSqm(9)
+            .priceEtb(new BigDecimal("300000"))
             .status(status)
             .build();
     b.setId(UUID.randomUUID());
     return b;
+  }
+
+  @Test
+  void refusesBoothsWorthMoreThanThePackage() {
+    SponsorshipReservation silver = reservation("SILVER");
+    silver.setAmount(new BigDecimal("250000"));
+    Booth corner = booth("B101", Booth.Status.AVAILABLE); // 300,000
+    when(repo.findByReservationId(silver.getId())).thenReturn(List.of());
+    when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(corner));
+    assertThatThrownBy(() -> service.hold(silver, List.of("B101")))
+        .isInstanceOf(BusinessException.class)
+        .hasMessageContaining("worth 300,000 ETB")
+        .hasMessageContaining("250,000");
+
+    // Two booths that together pass a Gold package are refused as well.
+    SponsorshipReservation gold = reservation("GOLD");
+    gold.setAmount(new BigDecimal("500000"));
+    Booth b1 = booth("B101", Booth.Status.AVAILABLE);
+    Booth b2 = booth("B102", Booth.Status.AVAILABLE);
+    when(repo.findByReservationId(gold.getId())).thenReturn(List.of());
+    when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(b1, b2));
+    assertThatThrownBy(() -> service.hold(gold, List.of("B101", "B102")))
+        .isInstanceOf(BusinessException.class)
+        .hasMessageContaining("worth 600,000 ETB");
   }
 
   private static SponsorshipReservation reservation(String type) {
@@ -44,7 +69,7 @@ class BoothServiceTest {
             .reference("RSV-A")
             .packageName("x")
             .packageType(type)
-            .amount(BigDecimal.TEN)
+            .amount(new BigDecimal("5000000"))
             .currency("ETB")
             .company("c")
             .contactName("n")
