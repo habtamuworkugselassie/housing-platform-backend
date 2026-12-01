@@ -73,4 +73,29 @@ class VisitorRegistrationIT extends BaseIntegrationTest {
     assertThat(stats.getByDay()).hasSize(7);
     assertThat(service.exportCsv()).contains("\"Acme, PLC\"").contains(code);
   }
+
+  @Test
+  void visitorInterestRegistrationAlsoCreatesABadge() throws Exception {
+    String email = "visitor-lead-" + System.nanoTime() + "@example.com";
+    org.springframework.test.web.servlet.MvcResult res =
+        mockMvc
+            .perform(
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+                        "/api/v1/exhibition/interest")
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"email\":\""
+                            + email
+                            + "\",\"interestType\":\"visitor\",\"organizationType\":\"CONTRACTOR\","
+                            + "\"company\":\"Nik Trading plc\",\"phoneNumber\":\"+251911000111\",\"locale\":\"en\"}"))
+            .andReturn();
+    assertThat(res.getResponse().getStatus()).isIn(200, 201);
+    com.housingplatform.visitor.domain.VisitorRegistration badge =
+        repo.findByEmailIgnoreCase(email).orElseThrow();
+    assertThat(badge.getCode()).startsWith("EBC-");
+    assertThat(badge.getFullName()).isEqualTo("Nik Trading plc");
+    assertThat(badge.getVisitorType())
+        .isEqualTo(com.housingplatform.visitor.domain.VisitorRegistration.VisitorType.CONTRACTOR);
+    assertThat(badge.getSource()).isEqualTo("interest-form");
+  }
 }

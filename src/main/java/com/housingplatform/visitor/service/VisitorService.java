@@ -50,6 +50,7 @@ public class VisitorService {
 
   private final VisitorRegistrationRepository repository;
   private final VisitorBadgeMailService mail;
+  private final com.housingplatform.exhibition.repository.ExhibitionInterestRepository leads;
 
   @Transactional
   public Badge register(RegisterRequest r) {
@@ -92,6 +93,62 @@ public class VisitorService {
     VisitorRegistration saved = repository.save(v);
     afterCommit(() -> mail.sendBadge(saved));
     return toBadge(saved, false);
+  }
+
+  /**
+   * A "visitor" interest registration becomes a badge too. The lead form has no name field, so the
+   * company (else the email's local part) stands in until the visitor edits it; the visitor type
+   * follows the organization type they chose.
+   */
+  @Transactional
+  public Badge registerFromLead(com.housingplatform.exhibition.domain.ExhibitionInterest lead) {
+    RegisterRequest r = new RegisterRequest();
+    String email = lead.getEmail().trim();
+    String company = lead.getCompany() == null ? "" : lead.getCompany().trim();
+    r.setFullName(!company.isEmpty() ? company : email.substring(0, email.indexOf('@')));
+    r.setEmail(email);
+    r.setPhone(lead.getPhoneNumber());
+    r.setOrganization(company.isEmpty() ? null : company);
+    r.setVisitorType(
+        visitorTypeFor(
+                lead.getOrganization() != null && lead.getOrganization().getType() != null
+                    ? lead.getOrganization().getType().name()
+                    : null)
+            .name());
+    r.setInterests(lead.getMessage());
+    r.setLocale(lead.getLocale());
+    r.setSource("interest-form");
+    return register(r);
+  }
+
+  /** Every "visitor" lead that has no badge yet gets one; returns how many were created. */
+  @Transactional
+  public int backfillFromLeads() {
+    int n = 0;
+    for (com.housingplatform.exhibition.domain.ExhibitionInterest lead :
+        leads.findByInterestTypeIgnoreCaseOrderByCreatedAtAsc("visitor")) {
+      if (repository.findByEmailIgnoreCase(lead.getEmail().trim()).isPresent()) continue;
+      try {
+        registerFromLead(lead);
+        n++;
+      } catch (RuntimeException e) {
+        log.warn("Backfill of visitor lead {} failed: {}", lead.getEmail(), e.getMessage());
+      }
+    }
+    return n;
+  }
+
+  static VisitorType visitorTypeFor(String organizationType) {
+    if (organizationType == null) return VisitorType.OTHER;
+    return switch (organizationType) {
+      case "REAL_ESTATE_COMPANY", "DEVELOPER" -> VisitorType.DEVELOPER;
+      case "BANK", "INSURANCE" -> VisitorType.BANK_FINANCE;
+      case "CONTRACTOR", "FINISHING_CONTRACTOR" -> VisitorType.CONTRACTOR;
+      case "SUPPLIER" -> VisitorType.SUPPLIER;
+      case "CONSULTANT_ARCHITECT" -> VisitorType.ARCHITECT_CONSULTANT;
+      case "MEDIA_COMPANY" -> VisitorType.MEDIA;
+      default -> VisitorType.OTHER;
+    };
   }
 
   @Transactional(readOnly = true)
