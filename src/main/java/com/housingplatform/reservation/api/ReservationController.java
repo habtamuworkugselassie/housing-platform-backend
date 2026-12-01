@@ -49,6 +49,19 @@ public class ReservationController {
             .orElseGet(java.util.List::of));
   }
 
+  @org.springframework.web.bind.annotation.GetMapping("/open")
+  @Operation(
+      summary = "The open reservation behind a contact email (204 when there is none)",
+      description =
+          "The public form loads it so the organization updates it instead of adding a second.")
+  public ResponseEntity<com.housingplatform.reservation.dto.ReservationDtos.OpenReservation> open(
+      @org.springframework.web.bind.annotation.RequestParam String email) {
+    return service
+        .openFor(email)
+        .map(ResponseEntity::ok)
+        .orElseGet(() -> ResponseEntity.noContent().build());
+  }
+
   @org.springframework.web.bind.annotation.PutMapping("/{reference}")
   @Operation(
       summary = "The sponsor updates their open reservation (reference + the sponsor's email)",

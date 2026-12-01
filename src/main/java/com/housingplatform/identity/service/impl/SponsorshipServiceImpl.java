@@ -435,6 +435,70 @@ public class SponsorshipServiceImpl implements SponsorshipService {
     return approveApplicationInternal(application.getId(), notes, false);
   }
 
+  @Override
+  @Transactional
+  public SponsorshipApplicationResponse applyFromReservation(
+      UUID organizationId, UUID sponsorshipId, String notes, java.math.BigDecimal amount) {
+    Organization organization =
+        organizationRepository
+            .findById(organizationId)
+            .orElseThrow(() -> new ResourceNotFoundException("Organization", organizationId));
+    Sponsorship sponsorship =
+        sponsorshipRepository
+            .findById(sponsorshipId)
+            .orElseThrow(() -> new ResourceNotFoundException("Sponsorship", sponsorshipId));
+    LocalDateTime now = LocalDateTime.now();
+    List<SponsorshipApplication> existing =
+        applicationRepository.findByOrganizationIdOrderByCreatedAtDesc(organizationId);
+    for (SponsorshipApplication app : existing) {
+      if (app.getStatus() == SponsorshipApplication.ApplicationStatus.APPROVED
+          && app.getSponsorship() != null
+          && sponsorshipId.equals(app.getSponsorship().getId())
+          && app.getEndDate() != null
+          && app.getEndDate().isAfter(now)) {
+        return toApplicationResponse(app); // already granted for this package
+      }
+    }
+    for (SponsorshipApplication app : existing) {
+      if (app.getStatus() == SponsorshipApplication.ApplicationStatus.PENDING) {
+        // The reservation's current package is the one on file.
+        app.setSponsorship(sponsorship);
+        app.setAmount(amount != null ? amount : sponsorship.getBasePrice());
+        if (notes != null) app.setNotes(notes);
+        return toApplicationResponse(applicationRepository.save(app));
+      }
+    }
+    SponsorshipApplication application =
+        applicationRepository.save(
+            SponsorshipApplication.builder()
+                .sponsorship(sponsorship)
+                .organization(organization)
+                .status(SponsorshipApplication.ApplicationStatus.PENDING)
+                .startDate(now)
+                .endDate(now.plusYears(1))
+                .notes(notes)
+                .amount(amount != null ? amount : sponsorship.getBasePrice())
+                .organizationVerifiedAt(now)
+                .userVerifiedAt(now)
+                .organizationWasApprovedBeforeApplication(
+                    organization.getStatus() == Organization.OrganizationStatus.APPROVED)
+                .build());
+    return toApplicationResponse(application);
+  }
+
+  @Override
+  @Transactional
+  public void cancelPendingFromReservation(UUID organizationId, String notes) {
+    for (SponsorshipApplication app :
+        applicationRepository.findByOrganizationIdOrderByCreatedAtDesc(organizationId)) {
+      if (app.getStatus() == SponsorshipApplication.ApplicationStatus.PENDING) {
+        app.setStatus(SponsorshipApplication.ApplicationStatus.CANCELLED);
+        if (notes != null) app.setRejectionReason(notes);
+        applicationRepository.save(app);
+      }
+    }
+  }
+
   private SponsorshipApplicationResponse approveApplicationInternal(
       UUID id, String notes, boolean requireVerification) {
     SponsorshipApplication application =

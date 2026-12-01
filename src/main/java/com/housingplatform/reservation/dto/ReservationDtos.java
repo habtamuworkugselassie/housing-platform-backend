@@ -94,6 +94,16 @@ public final class ReservationDtos {
     private String notes;
   }
 
+  /** One change for several booths. */
+  @Data
+  public static class BoothBulkUpdate {
+    private List<String> codes;
+    private String status;
+    private String boothType;
+    private BigDecimal priceEtb;
+    private String notes;
+  }
+
   @Data
   public static class BoothAssign {
     private List<String> codes;
@@ -167,6 +177,30 @@ public final class ReservationDtos {
   }
 
   public record BankAccount(String bank, String number) {}
+
+  /** The open reservation a contact already has, loaded into the public form to update. */
+  @Value
+  @Builder
+  public static class OpenReservation {
+    String reference;
+    String email;
+    UUID sponsorshipId;
+    String packageName;
+    String status;
+
+    /** Still changeable by the sponsor (before the agreement is signed). */
+    boolean editable;
+
+    List<String> boothCodes;
+    UUID organizationId;
+    String organizationName;
+    String company;
+    String contactName;
+    String phone;
+    String tin;
+    String boothPreference;
+    String message;
+  }
 
   @Data
   public static class CheckoutRequest {

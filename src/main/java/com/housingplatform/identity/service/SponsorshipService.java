@@ -51,6 +51,16 @@ public interface SponsorshipService {
   SponsorshipApplicationResponse grantFromReservation(
       UUID organizationId, UUID sponsorshipId, String notes);
 
+  /**
+   * A reservation request files a pending application for its package (or re-points the pending one
+   * when the package changes); approval waits until the reservation is paid in full.
+   */
+  SponsorshipApplicationResponse applyFromReservation(
+      UUID organizationId, UUID sponsorshipId, String notes, java.math.BigDecimal amount);
+
+  /** A cancelled reservation withdraws the pending application it filed. */
+  void cancelPendingFromReservation(UUID organizationId, String notes);
+
   SponsorshipApplicationResponse verifyOrganizationForApplication(UUID id);
 
   SponsorshipApplicationResponse verifyUserForApplication(

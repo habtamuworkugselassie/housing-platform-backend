@@ -7,7 +7,6 @@ import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.PasswordResetTokenRepository;
 import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.identity.service.OrganizationPrimaryUserProvisioningService;
-import com.housingplatform.identity.service.SponsorshipService;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.domain.SponsorshipReservation.Status;
 import com.housingplatform.reservation.dto.ReservationDtos.AdminRow;
@@ -45,7 +44,6 @@ public class ExhibitorProvisioningService {
   private final UserRepository users;
   private final PasswordResetTokenRepository tokens;
   private final OrganizationPrimaryUserProvisioningService primaryUsers;
-  private final SponsorshipService sponsorships;
   private final BoothService boothService;
   private final ExhibitorMailService mail;
   private final ReservationOrganizationLinker linker;
@@ -89,10 +87,8 @@ public class ExhibitorProvisioningService {
       user.setLastName(names[1]);
       users.save(user);
     }
-    if (r.getSponsorship() != null) {
-      sponsorships.grantFromReservation(
-          org.getId(), r.getSponsorship().getId(), "Reservation " + r.getReference());
-    }
+    // The sponsorship application itself is granted by ReservationApplicationSync once the
+    // reservation is paid in full; a deposit only opens the exhibitor account.
     r.setOrganization(org);
 
     boolean hasPassword = Boolean.TRUE.equals(user.getPasswordSet());

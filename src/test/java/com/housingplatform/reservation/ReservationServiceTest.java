@@ -47,7 +47,8 @@ class ReservationServiceTest {
                   com.housingplatform.reservation.service.ReservationPaymentService.class),
           mock(org.springframework.context.ApplicationEventPublisher.class),
           mock(com.housingplatform.reservation.service.ReservationOrganizationLinker.class),
-          mock(com.housingplatform.exhibition.repository.ExhibitionInterestRepository.class));
+          mock(com.housingplatform.exhibition.repository.ExhibitionInterestRepository.class),
+          mock(com.housingplatform.reservation.service.ReservationApplicationSync.class));
 
   private static Sponsorship gold(UUID id) {
     Sponsorship s =
