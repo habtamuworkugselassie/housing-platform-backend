@@ -36,6 +36,25 @@ public class AdminReservationController {
     return ResponseEntity.ok(boothService.list());
   }
 
+  @PutMapping("/booths/prices")
+  @Operation(
+      summary = "Set the price of every booth of a type at once",
+      description =
+          "Body: {\"STANDARD\": 250000, \"CORNER\": 300000, \"PREMIUM\": 450000}; omitted types keep their price. Returns booths changed per type.")
+  public ResponseEntity<java.util.Map<String, Integer>> setBoothPrices(
+      @RequestBody java.util.Map<String, java.math.BigDecimal> body) {
+    java.util.Map<com.housingplatform.reservation.domain.Booth.Type, java.math.BigDecimal> prices =
+        new java.util.EnumMap<>(com.housingplatform.reservation.domain.Booth.Type.class);
+    for (var e : body.entrySet()) {
+      if (e.getValue() == null) continue;
+      prices.put(
+          com.housingplatform.reservation.domain.Booth.Type.valueOf(
+              e.getKey().trim().toUpperCase(java.util.Locale.ROOT)),
+          e.getValue());
+    }
+    return ResponseEntity.ok(boothService.setPricesByType(prices));
+  }
+
   @PatchMapping("/booths/{code}")
   @Operation(summary = "Change a booth's status, type or notes")
   public ResponseEntity<com.housingplatform.reservation.dto.ReservationDtos.BoothView> updateBooth(

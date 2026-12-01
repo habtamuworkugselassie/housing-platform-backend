@@ -40,6 +40,24 @@ class BoothServiceTest {
   }
 
   @Test
+  void setsPricesForAWholeBoothType() {
+    Booth corner = booth("B101", Booth.Status.AVAILABLE);
+    Booth standard = booth("01", Booth.Status.AVAILABLE);
+    standard.setBoothType(Booth.Type.STANDARD);
+    when(repo.findAllByOrderByBlockAscMapRowAscMapColAsc()).thenReturn(List.of(corner, standard));
+    when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+    var changed =
+        service.setPricesByType(java.util.Map.of(Booth.Type.CORNER, new BigDecimal("320000")));
+    assertThat(changed).containsEntry("CORNER", 1).doesNotContainKey("STANDARD");
+    assertThat(corner.getPriceEtb()).isEqualByComparingTo("320000");
+    assertThat(standard.getPriceEtb()).isEqualByComparingTo("300000"); // untouched
+    assertThatThrownBy(
+            () ->
+                service.setPricesByType(java.util.Map.of(Booth.Type.PREMIUM, new BigDecimal("-1"))))
+        .isInstanceOf(BusinessException.class);
+  }
+
+  @Test
   void refusesBoothsWorthMoreThanThePackage() {
     SponsorshipReservation silver = reservation("SILVER");
     silver.setAmount(new BigDecimal("250000"));
