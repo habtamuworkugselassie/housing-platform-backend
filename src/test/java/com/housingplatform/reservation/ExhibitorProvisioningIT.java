@@ -328,6 +328,48 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
   }
 
   @Test
+  void rejectedOrganizationNeverBlocksOrAbsorbsAPublicReservation() {
+    String name = "Rejected Again " + System.nanoTime();
+    Organization rejected =
+        organizations.save(
+            Organization.builder()
+                .name(name)
+                .type(Organization.OrganizationType.SUPPLIER)
+                .status(Organization.OrganizationStatus.REJECTED)
+                .build());
+    Sponsorship pkg =
+        packages.save(
+            Sponsorship.builder()
+                .name("IT Special " + System.nanoTime())
+                .type(Sponsorship.SponsorshipType.SILVER)
+                .basePrice(new BigDecimal("100000"))
+                .status(Sponsorship.SponsorshipStatus.ACTIVE)
+                .build());
+    ReserveRequest req = new ReserveRequest();
+    req.setSponsorshipId(pkg.getId());
+    req.setCompany(name);
+    req.setContactName("Sara");
+    req.setEmail("sara-" + System.nanoTime() + "@example.com");
+    req.setLocale("en");
+    String reference = reservations.reserve(req).getReference();
+    SponsorshipReservation r = reservationRepo.findByReferenceIgnoreCase(reference).orElseThrow();
+    assertThat(r.getOrganization().getId()).isNotEqualTo(rejected.getId());
+    assertThat(r.getOrganization().getStatus())
+        .isEqualTo(Organization.OrganizationStatus.PENDING_APPROVAL);
+
+    // Picking the rejected profile explicitly is still refused.
+    ReserveRequest explicit = new ReserveRequest();
+    explicit.setSponsorshipId(pkg.getId());
+    explicit.setCompany(name);
+    explicit.setContactName("Sara");
+    explicit.setEmail("sara2-" + System.nanoTime() + "@example.com");
+    explicit.setOrganizationId(rejected.getId());
+    explicit.setLocale("en");
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> reservations.reserve(explicit))
+        .isInstanceOf(com.housingplatform.shared.exception.BusinessException.class);
+  }
+
+  @Test
   void splitsContactNames() {
     assertThat(ExhibitorProvisioningService.splitName("Hana Bekele Alemu"))
         .containsExactly("Hana", "Bekele Alemu");

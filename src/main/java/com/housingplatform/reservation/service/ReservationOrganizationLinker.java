@@ -9,7 +9,6 @@ import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -42,13 +41,17 @@ public class ReservationOrganizationLinker {
                 .orElseThrow(
                     () -> new ResourceNotFoundException("Organization", chosenOrganizationId))
             : findOrCreate(r);
-    if (org.getStatus() == Organization.OrganizationStatus.SUSPENDED
-        || org.getStatus() == Organization.OrganizationStatus.REJECTED) {
+    if (!usable(org)) {
       throw new com.housingplatform.shared.exception.BusinessException(
           "That organization cannot take reservations; please contact the team");
     }
     r.setOrganization(org);
     return org;
+  }
+
+  private boolean usable(Organization o) {
+    return o.getStatus() != Organization.OrganizationStatus.SUSPENDED
+        && o.getStatus() != Organization.OrganizationStatus.REJECTED;
   }
 
   /**
@@ -132,13 +135,20 @@ public class ReservationOrganizationLinker {
 
   public Organization findOrCreate(SponsorshipReservation r) {
     String email = r.getEmail().trim().toLowerCase();
+    // A rejected or suspended profile is never reused silently: the same contact may simply be
+    // back with a new company (or a cleaned-up test profile), so the chain moves on and ends in a
+    // fresh pending organization instead of refusing the reservation.
     Optional<Organization> byUser =
-        users.findByEmail(email).map(User::getOrganization).filter(o -> o != null);
+        users.findByEmail(email).map(User::getOrganization).filter(o -> o != null && usable(o));
     if (byUser.isPresent()) return byUser.get();
-    List<Organization> byContact = organizations.findByContactEmail(email);
-    if (!byContact.isEmpty()) return byContact.get(0);
-    List<Organization> byName = organizations.findByNameIgnoreCase(r.getCompany().trim());
-    if (!byName.isEmpty()) return byName.get(0);
+    Optional<Organization> byContact =
+        organizations.findByContactEmail(email).stream().filter(this::usable).findFirst();
+    if (byContact.isPresent()) return byContact.get();
+    Optional<Organization> byName =
+        organizations.findByNameIgnoreCase(r.getCompany().trim()).stream()
+            .filter(this::usable)
+            .findFirst();
+    if (byName.isPresent()) return byName.get();
 
     Organization org =
         Organization.builder()
