@@ -19,6 +19,11 @@ public class ErrorResponse {
   private String path;
   private List<FieldError> fieldErrors;
 
+  /** Extra, error-specific facts a client can act on (for example an existing record's id). */
+  @com.fasterxml.jackson.annotation.JsonInclude(
+      com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+  private java.util.Map<String, Object> details;
+
   @Data
   @Builder
   @NoArgsConstructor

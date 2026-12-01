@@ -49,6 +49,17 @@ public class ReservationController {
             .orElseGet(java.util.List::of));
   }
 
+  @org.springframework.web.bind.annotation.PutMapping("/{reference}")
+  @Operation(
+      summary = "The sponsor updates their open reservation (reference + the sponsor's email)",
+      description = "Package, booths and contact details; allowed until the agreement is signed.")
+  public ResponseEntity<Confirmation> updateOwn(
+      @org.springframework.web.bind.annotation.PathVariable String reference,
+      @org.springframework.web.bind.annotation.RequestParam String email,
+      @Valid @RequestBody ReserveRequest request) {
+    return ResponseEntity.ok(service.updateOwn(reference, email, request));
+  }
+
   @org.springframework.web.bind.annotation.GetMapping(
       value = "/{reference}/agreement.pdf",
       produces = "application/pdf")

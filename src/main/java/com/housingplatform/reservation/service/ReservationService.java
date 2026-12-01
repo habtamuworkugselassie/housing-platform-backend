@@ -103,12 +103,85 @@ public class ReservationService {
                 .statusChangedAt(LocalDateTime.now())
                 .build());
     linker.link(saved, r.getOrganizationId());
+    refuseSecondReservation(saved);
     linker.linkLead(saved);
     repository.save(saved);
     List<String> held = List.of();
     if (r.getBoothCodes() != null && !r.getBoothCodes().isEmpty()) {
       held = boothService.hold(saved, r.getBoothCodes());
     }
+    afterCommit(() -> mail.sendConfirmation(saved, true));
+    return toConfirmation(saved, held);
+  }
+
+  /**
+   * One organization, one open reservation. A second request from the same organization (or the
+   * same contact email) is refused with the existing reference so the form offers to update it.
+   */
+  private void refuseSecondReservation(SponsorshipReservation fresh) {
+    List<SponsorshipReservation> others =
+        fresh.getOrganization() != null
+            ? repository.findByOrganizationIdOrderByCreatedAtDesc(fresh.getOrganization().getId())
+            : List.of();
+    if (others.stream().noneMatch(o -> !o.getId().equals(fresh.getId()) && o.getStatus().open()))
+      others = repository.findByEmailIgnoreCaseOrderByCreatedAtDesc(fresh.getEmail().trim());
+    others.stream()
+        .filter(o -> !o.getId().equals(fresh.getId()) && o.getStatus().open())
+        .findFirst()
+        .ifPresent(
+            o -> {
+              throw new ExistingReservationException(o, boothService.codesFor(o.getId()));
+            });
+  }
+
+  /**
+   * The sponsor changes their own open reservation (package, booths, contact details) from the
+   * form, instead of creating a second one. Allowed until the agreement is signed; the confirmation
+   * and the re-filled agreement go out again.
+   */
+  @Transactional
+  public Confirmation updateOwn(String reference, String email, ReserveRequest r) {
+    SponsorshipReservation existing =
+        repository
+            .findByReferenceIgnoreCase(reference == null ? "" : reference.trim())
+            .filter(x -> email != null && email.trim().equalsIgnoreCase(x.getEmail()))
+            .orElseThrow(() -> new ResourceNotFoundException("Reservation", reference));
+    if (existing.getStatus() != Status.REQUESTED && existing.getStatus() != Status.AGREEMENT_SENT)
+      throw new BusinessException(
+          "Reservation "
+              + existing.getReference()
+              + " is already "
+              + existing.getStatus().name().toLowerCase(Locale.ROOT).replace('_', ' ')
+              + "; please contact the team to change it");
+    if (r.getSponsorshipId() != null
+        && (existing.getSponsorship() == null
+            || !r.getSponsorshipId().equals(existing.getSponsorship().getId()))) {
+      Sponsorship pkg =
+          sponsorships
+              .findById(r.getSponsorshipId())
+              .filter(s -> s.getStatus() == Sponsorship.SponsorshipStatus.ACTIVE)
+              .orElseThrow(() -> new BusinessException("That package is no longer available"));
+      existing.setSponsorship(pkg);
+      existing.setPackageName(pkg.getName());
+      existing.setPackageType(pkg.getType() != null ? pkg.getType().name() : null);
+      existing.setAmount(pkg.getBasePrice() == null ? BigDecimal.ZERO : pkg.getBasePrice());
+    }
+    if (r.getCompany() != null && !r.getCompany().isBlank())
+      existing.setCompany(r.getCompany().trim());
+    if (r.getContactName() != null && !r.getContactName().isBlank())
+      existing.setContactName(r.getContactName().trim());
+    if (r.getPhone() != null) existing.setPhone(blankToNull(r.getPhone()));
+    if (r.getTin() != null) existing.setTin(blankToNull(r.getTin()));
+    if (r.getBoothPreference() != null)
+      existing.setBoothPreference(blankToNull(r.getBoothPreference()));
+    if (r.getMessage() != null) existing.setMessage(blankToNull(r.getMessage()));
+    if (r.getLocale() != null && !r.getLocale().isBlank())
+      existing.setLocale(MailLocale.normalize(r.getLocale()));
+    SponsorshipReservation saved = repository.save(existing);
+    List<String> held =
+        r.getBoothCodes() != null
+            ? boothService.hold(saved, r.getBoothCodes())
+            : boothService.codesFor(saved.getId());
     afterCommit(() -> mail.sendConfirmation(saved, true));
     return toConfirmation(saved, held);
   }
@@ -178,6 +251,7 @@ public class ReservationService {
                         : null)
                 .build());
     linker.link(saved, c.getOrganizationId());
+    if (status != Status.CANCELLED) refuseSecondReservation(saved);
     linker.linkLead(saved);
     repository.save(saved);
     if (c.getBoothCodes() != null && !c.getBoothCodes().isEmpty()) {

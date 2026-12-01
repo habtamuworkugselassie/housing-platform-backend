@@ -382,6 +382,61 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
   }
 
   @Test
+  void oneOrganizationHoldsOneReservationAndUpdatesItInstead() {
+    Sponsorship silver =
+        packages.save(
+            Sponsorship.builder()
+                .name("IT Silver " + System.nanoTime())
+                .type(Sponsorship.SponsorshipType.SILVER)
+                .basePrice(new BigDecimal("250000"))
+                .status(Sponsorship.SponsorshipStatus.ACTIVE)
+                .build());
+    Sponsorship gold =
+        packages.save(
+            Sponsorship.builder()
+                .name("IT Gold " + System.nanoTime())
+                .type(Sponsorship.SponsorshipType.GOLD)
+                .basePrice(new BigDecimal("900000"))
+                .status(Sponsorship.SponsorshipStatus.ACTIVE)
+                .build());
+    String email = "one-" + System.nanoTime() + "@example.com";
+    ReserveRequest first = new ReserveRequest();
+    first.setSponsorshipId(silver.getId());
+    first.setCompany("Single Slot PLC");
+    first.setContactName("Meron");
+    first.setEmail(email);
+    first.setLocale("en");
+    String reference = reservations.reserve(first).getReference();
+
+    // Same organization (matched by email), second request: refused with the existing reference.
+    ReserveRequest second = new ReserveRequest();
+    second.setSponsorshipId(gold.getId());
+    second.setCompany("Single Slot PLC");
+    second.setContactName("Meron");
+    second.setEmail(email);
+    second.setLocale("en");
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> reservations.reserve(second))
+        .isInstanceOf(com.housingplatform.reservation.service.ExistingReservationException.class)
+        .hasMessageContaining(reference);
+
+    // The sponsor updates the existing one instead: package and contact change in place.
+    second.setPhone("0911222333");
+    com.housingplatform.reservation.dto.ReservationDtos.Confirmation updated =
+        reservations.updateOwn(reference, email, second);
+    assertThat(updated.getReference()).isEqualTo(reference);
+    assertThat(updated.getPackageName()).isEqualTo(gold.getName());
+    assertThat(updated.getAmount()).isEqualByComparingTo("900000");
+    SponsorshipReservation r = reservationRepo.findByReferenceIgnoreCase(reference).orElseThrow();
+    assertThat(r.getPhone()).isEqualTo("0911222333");
+    assertThat(reservationRepo.findByEmailIgnoreCaseOrderByCreatedAtDesc(email)).hasSize(1);
+
+    // A stranger with the right reference but the wrong email gets nothing.
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> reservations.updateOwn(reference, "other@example.com", second))
+        .isInstanceOf(com.housingplatform.shared.exception.ResourceNotFoundException.class);
+  }
+
+  @Test
   void splitsContactNames() {
     assertThat(ExhibitorProvisioningService.splitName("Hana Bekele Alemu"))
         .containsExactly("Hana", "Bekele Alemu");
