@@ -22,6 +22,7 @@ import com.housingplatform.reservation.dto.ReservationDtos.AdminUpdate;
 import com.housingplatform.reservation.dto.ReservationDtos.ReserveRequest;
 import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
 import com.housingplatform.reservation.service.ExhibitorProvisioningService;
+import com.housingplatform.reservation.service.ReservationMailService;
 import com.housingplatform.reservation.service.ReservationService;
 import com.housingplatform.shared.security.JwtTokenProvider;
 import com.housingplatform.shared.security.PortalScope;
@@ -52,6 +53,8 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
   @Autowired JwtTokenProvider jwt;
   @Autowired com.housingplatform.exhibition.service.ExhibitionInterestService interestService;
   @Autowired com.housingplatform.exhibition.service.AdminExhibitionInterestService adminLeads;
+  @Autowired com.housingplatform.exhibition.repository.ExhibitionInterestRepository leadRepository;
+  @Autowired ReservationMailService reservationMail;
 
   @Test
   void paidReservationBecomesAnExhibitorAccountWithReviewedMedia() throws Exception {
@@ -307,6 +310,17 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
     assertThat(invited.getReserveInvitedAt()).isNotNull();
     assertThat(invited.getNudgeCount()).isEqualTo(1);
     assertThat(adminLeads.inviteToReserve(leadId).getNudgeCount()).isEqualTo(2);
+    com.housingplatform.shared.mail.BrandedMail invite =
+        reservationMail.reserveInvite(leadRepository.findById(leadId).orElseThrow());
+    assertThat(invite.getSubject())
+        .isEqualTo(
+            "Reserve your place – Existing Cement SC: "
+                + pkg.getName().replaceFirst("^Ethio Build Connect\\s*[—–-]\\s*", "")
+                + " – Ethio Build Connect Expo 2027");
+    assertThat(invite.getCtaUrl())
+        .contains("package=" + pkg.getId())
+        .contains("org=" + existing.getId())
+        .contains("company=Existing+Cement+SC");
     assertThat(
             adminLeads.list(
                 org.springframework.data.domain.PageRequest.of(0, 10), "zzz-nomatch", null))
