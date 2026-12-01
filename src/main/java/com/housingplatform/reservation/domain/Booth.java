@@ -47,6 +47,11 @@ public class Booth extends BaseEntity {
   @Column(name = "size_sqm", nullable = false)
   private int sizeSqm;
 
+  /** What this booth is worth; the booths of a reservation may not exceed its package price. */
+  @Column(name = "price_etb", nullable = false, precision = 14, scale = 2)
+  @lombok.Builder.Default
+  private java.math.BigDecimal priceEtb = java.math.BigDecimal.ZERO;
+
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 20)
   private Status status;

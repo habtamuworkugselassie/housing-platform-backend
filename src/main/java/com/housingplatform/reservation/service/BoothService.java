@@ -104,6 +104,22 @@ public class BoothService {
     List<Booth> wanted = booths.findByCodeInIgnoreCase(codes);
     if (wanted.size() != codes.size()) throw new BusinessException("Unknown booth code");
     java.util.Set<Booth.Type> allowed = allowedTypesFor(r.getPackageType());
+    // The booths may not be worth more than the package: a 250,000 package cannot carry a
+    // 450,000 front-row booth, nor two booths that together pass the package price.
+    java.math.BigDecimal worth =
+        wanted.stream()
+            .map(b -> b.getPriceEtb() == null ? java.math.BigDecimal.ZERO : b.getPriceEtb())
+            .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+    if (r.getAmount() != null && worth.compareTo(r.getAmount()) > 0) {
+      throw new BusinessException(
+          "The booths chosen are worth "
+              + ReservationMailService.money(worth)
+              + " ETB, more than the "
+              + r.getPackageName()
+              + " package ("
+              + ReservationMailService.money(r.getAmount())
+              + " ETB). Pick booths within the package or choose a bigger package.");
+    }
     for (Booth b : wanted) {
       boolean mine = b.getReservation() != null && b.getReservation().getId().equals(r.getId());
       if (!mine && b.getStatus() != Booth.Status.AVAILABLE) {
@@ -189,6 +205,10 @@ public class BoothService {
     if (u.getBoothType() != null && !u.getBoothType().isBlank()) {
       b.setBoothType(Booth.Type.valueOf(u.getBoothType().trim().toUpperCase(Locale.ROOT)));
     }
+    if (u.getPriceEtb() != null) {
+      if (u.getPriceEtb().signum() < 0) throw new BusinessException("Price cannot be negative");
+      b.setPriceEtb(u.getPriceEtb());
+    }
     if (u.getNotes() != null) b.setNotes(u.getNotes().isBlank() ? null : u.getNotes().trim());
     return toView(booths.save(b));
   }
@@ -217,6 +237,7 @@ public class BoothService {
         .row(b.getMapRow())
         .boothType(b.getBoothType().name())
         .sizeSqm(b.getSizeSqm())
+        .priceEtb(b.getPriceEtb())
         .status(b.getStatus().name())
         .reservationId(b.getReservation() != null ? b.getReservation().getId() : null)
         .holdExpiresAt(b.getHoldExpiresAt())
