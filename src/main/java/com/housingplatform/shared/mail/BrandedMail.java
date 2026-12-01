@@ -33,6 +33,7 @@ public final class BrandedMail {
   private String inlineImageAlt;
   private String inlineImageCaption;
   private final List<Attachment> attachments = new ArrayList<>();
+  private final List<String> cc = new ArrayList<>();
   private final List<String> bcc = new ArrayList<>();
 
   public record Attachment(String filename, byte[] content, String contentType) {}
@@ -41,6 +42,12 @@ public final class BrandedMail {
   public BrandedMail attach(String filename, byte[] content, String contentType) {
     if (content != null && content.length > 0)
       attachments.add(new Attachment(filename, content, contentType));
+    return this;
+  }
+
+  /** Visible copy: the recipient sees these addresses and reply-all reaches them. */
+  public BrandedMail cc(String... addresses) {
+    for (String a : addresses) if (notBlank(a)) cc.add(a.trim());
     return this;
   }
 
