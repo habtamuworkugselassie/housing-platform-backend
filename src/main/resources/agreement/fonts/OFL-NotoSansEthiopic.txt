@@ -1,0 +1,2 @@
+Noto Sans Ethiopic (c) The Noto Project Authors, licensed under the SIL Open Font License 1.1
+(https://openfontlicense.org). Embedded as a subset in generated agreement PDFs.

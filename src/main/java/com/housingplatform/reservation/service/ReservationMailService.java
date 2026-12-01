@@ -29,6 +29,7 @@ public class ReservationMailService {
 
   private final BrandedMailSender sender;
   private final SponsorshipReservationRepository repository;
+  private final AgreementPdfService agreementPdf;
 
   @Value("${app.exhibition.notify-email:}")
   private String notifyEmail;
@@ -174,10 +175,10 @@ public class ReservationMailService {
         am
             ? "ድሪም ቲም ትሬዲንግ ኃ/የተ/የግ/ማህበር · ኢትዮ ቢልድ ኮኔክት ኤክስፖ"
             : "Dream Team Trading PLC · Ethio Build Connect Expo");
-    attach(
-        m,
-        "agreement-" + (am ? "am" : "en") + ".pdf",
-        am ? "የአሳያጅ ውል.pdf" : "Ethio Build Connect Expo - Exhibitor agreement.pdf");
+    // Both editions of the agreement, filled with this reservation (parties, booths, price and
+    // schedule), so the signed copy can be in either language.
+    attachAgreement(m, r, am);
+    attachAgreement(m, r, !am);
     attach(
         m,
         "sponsorship-" + (am ? "am" : "en") + ".pdf",
@@ -426,6 +427,23 @@ public class ReservationMailService {
     m.detail(am ? "ተከፋይ" : "Payee", SponsorshipPaymentDetails.PAYEE);
     for (SponsorshipPaymentDetails.Account a : SponsorshipPaymentDetails.ACCOUNTS) {
       m.detail(am ? a.bankAm() : a.bank(), a.number());
+    }
+  }
+
+  private void attachAgreement(BrandedMail m, SponsorshipReservation r, boolean am) {
+    try {
+      m.attach(
+          am
+              ? "የአሳያጅ ውል - " + r.getReference() + ".pdf"
+              : "Ethio Build Connect Expo - Exhibitor agreement " + r.getReference() + ".pdf",
+          agreementPdf.render(r, am),
+          "application/pdf");
+    } catch (RuntimeException e) {
+      log.warn("Filled agreement for {} failed ({}); attaching the blank", r.getReference(), e);
+      attach(
+          m,
+          "agreement-" + (am ? "am" : "en") + ".pdf",
+          am ? "የአሳያጅ ውል.pdf" : "Ethio Build Connect Expo - Exhibitor agreement.pdf");
     }
   }
 
