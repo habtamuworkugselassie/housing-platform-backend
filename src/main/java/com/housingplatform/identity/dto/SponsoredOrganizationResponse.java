@@ -18,6 +18,7 @@ import lombok.NoArgsConstructor;
 public class SponsoredOrganizationResponse {
   private UUID id;
   private String name;
+  private boolean sample;
   private String logoUrl;
   private String videoUrl;
 

@@ -73,6 +73,11 @@ public class Organization extends BaseAuditEntity {
   @Column(nullable = false)
   private OrganizationStatus status;
 
+  /** Demonstration record: shown publicly with a "Sample data" badge. */
+  @Column(name = "sample", nullable = false)
+  @lombok.Builder.Default
+  private boolean sample = false;
+
   private String address;
   private String city;
   private String country;

@@ -246,6 +246,7 @@ public class OrganizationMapper {
         OrganizationResponse.builder()
             .id(organization.getId())
             .name(organization.getName())
+            .sample(organization.isSample())
             .registrationNumber(organization.getRegistrationNumber())
             .businessRegistration(organization.getBusinessRegistration())
             .license(organization.getLicense())

@@ -188,6 +188,19 @@ public class OrganizationController {
     return ResponseEntity.ok(organizationService.updateOrganizationSupplierSubcategories(id, body));
   }
 
+  @PatchMapping("/{id}/sample")
+  @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
+  @AuthActionScope("organizations.approve")
+  @Operation(
+      summary = "Mark an organization as sample data",
+      description =
+          "Body: {\"sample\": true|false}. Sample organizations carry a badge on the public site.")
+  public ResponseEntity<OrganizationResponse> setSample(
+      @PathVariable UUID id, @RequestBody java.util.Map<String, Boolean> body) {
+    return ResponseEntity.ok(
+        organizationService.setSample(id, Boolean.TRUE.equals(body.get("sample"))));
+  }
+
   @PatchMapping("/{id}/document-reviews")
   @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
   @AuthActionScope("organizations.approve")

@@ -63,6 +63,9 @@ public interface OrganizationService {
 
   OrganizationResponse approveOrganization(UUID id);
 
+  /** Marks (or unmarks) an organization as demonstration data; the public site badges it. */
+  OrganizationResponse setSample(UUID id, boolean sample);
+
   OrganizationResponse rejectOrganization(UUID id, String reason);
 
   OrganizationResponse suspendOrganization(UUID id, String reason);

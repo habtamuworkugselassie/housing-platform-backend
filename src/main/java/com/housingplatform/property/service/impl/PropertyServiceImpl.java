@@ -267,6 +267,7 @@ public class PropertyServiceImpl implements PropertyService {
       Organization org = organizationsMap.get(property.getRealEstateCompanyId());
       if (org != null) {
         response.setRealEstateCompanyName(org.getName());
+        response.setRealEstateCompanySample(org.isSample());
         Organization.VerificationLevel level = org.getVerificationLevel();
         response.setRealEstateCompanyVerified(level == Organization.VerificationLevel.FULL);
         response.setRealEstateCompanyVerificationLevel(level != null ? level.name() : null);

@@ -867,6 +867,7 @@ public class SponsorshipServiceImpl implements SponsorshipService {
               return SponsoredOrganizationResponse.builder()
                   .id(org.getId())
                   .name(org.getName())
+                  .sample(org.isSample())
                   .logoUrl(org.getLogoUrl())
                   .videoUrl(videoUrl)
                   .splashImageUrl(splashImageUrl)

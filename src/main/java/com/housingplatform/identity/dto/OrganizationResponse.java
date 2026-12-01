@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 public class OrganizationResponse {
   private UUID id;
   private String name;
+  private boolean sample;
   private String registrationNumber;
   private String businessRegistration;
   private String license;
