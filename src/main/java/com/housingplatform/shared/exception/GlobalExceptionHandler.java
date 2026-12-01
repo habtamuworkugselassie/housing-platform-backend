@@ -72,6 +72,27 @@ public class GlobalExceptionHandler {
     return json(error, HttpStatus.CONFLICT);
   }
 
+  @ExceptionHandler(com.housingplatform.reservation.service.ExistingReservationException.class)
+  public ResponseEntity<ErrorResponse> handleExistingReservation(
+      com.housingplatform.reservation.service.ExistingReservationException ex, WebRequest request) {
+    java.util.Map<String, Object> details = new java.util.LinkedHashMap<>();
+    details.put("existingReference", ex.getReference());
+    details.put("existingEmail", ex.getEmail());
+    details.put("existingPackageName", ex.getPackageName());
+    details.put("existingStatus", ex.getStatus());
+    details.put("existingBoothCodes", ex.getBoothCodes());
+    ErrorResponse error =
+        ErrorResponse.builder()
+            .timestamp(LocalDateTime.now())
+            .status(HttpStatus.CONFLICT.value())
+            .error("Conflict")
+            .message(ex.getMessage())
+            .path(request.getDescription(false).replace("uri=", ""))
+            .details(details)
+            .build();
+    return json(error, HttpStatus.CONFLICT);
+  }
+
   @ExceptionHandler(ForbiddenOperationException.class)
   public ResponseEntity<ErrorResponse> handleForbiddenOperationException(
       ForbiddenOperationException ex, WebRequest request) {
