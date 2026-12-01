@@ -26,6 +26,7 @@ public class AdminReservationController {
   private final com.housingplatform.reservation.service.BoothService boothService;
   private final com.housingplatform.reservation.service.ExhibitorProvisioningService provisioning;
   private final com.housingplatform.reservation.service.ReservationOrganizationLinker linker;
+  private final com.housingplatform.reservation.service.AgreementPdfService agreementPdf;
 
   @GetMapping("/booths")
   @Operation(summary = "Every booth with who holds it")
@@ -88,6 +89,20 @@ public class AdminReservationController {
   public ResponseEntity<Void> sendAgreement(@PathVariable UUID id) {
     service.sendAgreement(id);
     return ResponseEntity.accepted().build();
+  }
+
+  @GetMapping(value = "/{id}/agreement.pdf", produces = "application/pdf")
+  @Operation(summary = "Download the filled participation agreement (lang=en|am)")
+  public ResponseEntity<byte[]> agreement(
+      @PathVariable UUID id,
+      @org.springframework.web.bind.annotation.RequestParam(defaultValue = "en") String lang) {
+    boolean am = "am".equalsIgnoreCase(lang);
+    com.housingplatform.reservation.domain.SponsorshipReservation r = service.loadForAdmin(id);
+    String name =
+        (am ? "exhibitor-agreement-am-" : "exhibitor-agreement-en-") + r.getReference() + ".pdf";
+    return ResponseEntity.ok()
+        .header("Content-Disposition", "attachment; filename=\"" + name + "\"")
+        .body(agreementPdf.render(r, am));
   }
 
   @GetMapping("/organization/{organizationId}")

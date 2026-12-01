@@ -444,6 +444,11 @@ public class ReservationService {
     return t;
   }
 
+  @Transactional(readOnly = true)
+  public SponsorshipReservation loadForAdmin(UUID id) {
+    return load(id);
+  }
+
   private SponsorshipReservation load(UUID id) {
     return repository
         .findById(id)

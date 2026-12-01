@@ -251,7 +251,7 @@ public class ReservationPaymentService {
 
   // ---------------------------------------------------------------- helpers
 
-  private SponsorshipReservation loadOwn(String reference, String email) {
+  public SponsorshipReservation loadOwn(String reference, String email) {
     SponsorshipReservation r =
         reservations
             .findByReferenceIgnoreCase(reference == null ? "" : reference.trim())

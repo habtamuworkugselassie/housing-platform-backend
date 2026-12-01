@@ -25,6 +25,7 @@ public class ReservationController {
   private final ReservationService service;
   private final com.housingplatform.reservation.service.ReservationPaymentService payments;
   private final com.housingplatform.identity.service.OrganizationService organizations;
+  private final com.housingplatform.reservation.service.AgreementPdfService agreementPdf;
   private final com.housingplatform.reservation.service.ExhibitorDirectoryService directory;
 
   @org.springframework.web.bind.annotation.GetMapping("/exhibitors")
@@ -46,6 +47,24 @@ public class ReservationController {
             .getCurrentUserOrganization()
             .map(o -> service.forOrganization(o.getId()))
             .orElseGet(java.util.List::of));
+  }
+
+  @org.springframework.web.bind.annotation.GetMapping(
+      value = "/{reference}/agreement.pdf",
+      produces = "application/pdf")
+  @Operation(summary = "The filled participation agreement (reference + the sponsor's email)")
+  public ResponseEntity<byte[]> agreement(
+      @org.springframework.web.bind.annotation.PathVariable String reference,
+      @org.springframework.web.bind.annotation.RequestParam String email,
+      @org.springframework.web.bind.annotation.RequestParam(defaultValue = "en") String lang) {
+    boolean am = "am".equalsIgnoreCase(lang);
+    com.housingplatform.reservation.domain.SponsorshipReservation r =
+        payments.loadOwn(reference, email);
+    String name =
+        (am ? "exhibitor-agreement-am-" : "exhibitor-agreement-en-") + r.getReference() + ".pdf";
+    return ResponseEntity.ok()
+        .header("Content-Disposition", "attachment; filename=\"" + name + "\"")
+        .body(agreementPdf.render(r, am));
   }
 
   @org.springframework.web.bind.annotation.GetMapping("/{reference}")
