@@ -28,6 +28,9 @@ public interface ExhibitionInterestRepository
 
   java.util.List<ExhibitionInterest> findByOrganizationIdOrderByCreatedAtDesc(UUID organizationId);
 
+  java.util.List<ExhibitionInterest> findByInterestTypeIgnoreCaseOrderByCreatedAtAsc(
+      String interestType);
+
   /** Exhibitor and partner leads with a package, nudged fewer than {@code max} times. */
   @org.springframework.data.jpa.repository.Query(
       "SELECT e FROM ExhibitionInterest e JOIN FETCH e.sponsorship s LEFT JOIN FETCH e.organization"

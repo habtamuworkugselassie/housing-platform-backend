@@ -27,7 +27,11 @@ class VisitorServiceTest {
 
   private final VisitorRegistrationRepository repo = mock(VisitorRegistrationRepository.class);
   private final VisitorBadgeMailService mail = mock(VisitorBadgeMailService.class);
-  private final VisitorService service = new VisitorService(repo, mail);
+  private final VisitorService service =
+      new VisitorService(
+          repo,
+          mail,
+          mock(com.housingplatform.exhibition.repository.ExhibitionInterestRepository.class));
 
   private RegisterRequest request() {
     RegisterRequest r = new RegisterRequest();

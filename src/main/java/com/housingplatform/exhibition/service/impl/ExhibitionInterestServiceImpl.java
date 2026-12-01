@@ -25,6 +25,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
+@lombok.extern.slf4j.Slf4j
 @RequiredArgsConstructor
 public class ExhibitionInterestServiceImpl implements ExhibitionInterestService {
 
@@ -35,6 +36,7 @@ public class ExhibitionInterestServiceImpl implements ExhibitionInterestService 
   private final UserRepository userRepository;
   private final OrganizationPrimaryUserProvisioningService primaryUserProvisioningService;
   private final ExhibitionInterestMailService mailService;
+  private final com.housingplatform.visitor.service.VisitorService visitorService;
 
   @Override
   @Transactional
@@ -120,6 +122,16 @@ public class ExhibitionInterestServiceImpl implements ExhibitionInterestService 
           sponsorshipIdForPendingApplication,
           request.getMessage(),
           interestType);
+    }
+
+    // A visitor lead is also an expo visitor: give them their QR badge and list them with the
+    // other pre-registrations (same email keeps the same code).
+    if ("visitor".equals(interestType)) {
+      try {
+        visitorService.registerFromLead(entity);
+      } catch (RuntimeException e) {
+        log.warn("Visitor badge for lead {} not created: {}", email, e.getMessage());
+      }
     }
 
     // Mail only once the registration is committed, so a rollback never produces a receipt.

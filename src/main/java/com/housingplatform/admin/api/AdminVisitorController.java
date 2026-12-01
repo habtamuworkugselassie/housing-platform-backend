@@ -29,6 +29,13 @@ public class AdminVisitorController {
 
   private final VisitorService service;
 
+  @org.springframework.web.bind.annotation.PostMapping("/backfill-from-leads")
+  @io.swagger.v3.oas.annotations.Operation(
+      summary = "Give every visitor-type lead a badge registration (one-off catch-up)")
+  public ResponseEntity<java.util.Map<String, Integer>> backfillFromLeads() {
+    return ResponseEntity.ok(java.util.Map.of("created", service.backfillFromLeads()));
+  }
+
   @GetMapping("/stats")
   @Operation(summary = "Registration and check-in counts")
   public ResponseEntity<Stats> stats() {
