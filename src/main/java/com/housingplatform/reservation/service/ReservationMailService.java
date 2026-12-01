@@ -199,8 +199,24 @@ public class ReservationMailService {
     sender.sendLater(reserveInvite(lead));
   }
 
-  BrandedMail reserveInvite(com.housingplatform.exhibition.domain.ExhibitionInterest lead) {
+  public BrandedMail reserveInvite(com.housingplatform.exhibition.domain.ExhibitionInterest lead) {
     boolean am = MailLocale.isAmharic(lead.getLocale());
+    com.housingplatform.identity.domain.User contact =
+        lead.getOrganization() != null ? lead.getOrganization().getPrimaryContact() : null;
+    String contactName =
+        contact == null
+            ? null
+            : java.util.stream.Stream.of(contact.getFirstName(), contact.getLastName())
+                .filter(x -> x != null && !x.isBlank() && !"-".equals(x.trim()))
+                .collect(java.util.stream.Collectors.joining(" "));
+    String phone =
+        lead.getPhoneNumber() != null && !lead.getPhoneNumber().isBlank()
+            ? lead.getPhoneNumber()
+            : contact != null ? contact.getPhoneNumber() : null;
+    String company =
+        lead.getCompany() != null && !lead.getCompany().isBlank()
+            ? lead.getCompany().trim()
+            : lead.getOrganization() != null ? lead.getOrganization().getName() : null;
     StringBuilder url =
         new StringBuilder(frontendBaseUrl.replaceAll("/$", ""))
             .append(am ? "/am" : "")
@@ -211,21 +227,30 @@ public class ReservationMailService {
     if (lead.getSponsorship() != null)
       url.append("&package=").append(lead.getSponsorship().getId());
     if (lead.getOrganization() != null) url.append("&org=").append(lead.getOrganization().getId());
-    if (lead.getCompany() != null && !lead.getCompany().isBlank())
-      url.append("&company=")
-          .append(
-              java.net.URLEncoder.encode(
-                  lead.getCompany(), java.nio.charset.StandardCharsets.UTF_8));
+    if (company != null) url.append("&company=").append(encode(company));
+    if (contactName != null && !contactName.isBlank())
+      url.append("&contact=").append(encode(contactName));
+    if (phone != null && !phone.isBlank()) url.append("&phone=").append(encode(phone));
     String pkg = lead.getSponsorship() != null ? lead.getSponsorship().getName() : null;
+    // "Ethio Build Connect — Silver (3rd tier)" reads as "Silver (3rd tier)" in a subject line.
+    String pkgShort =
+        pkg == null ? null : pkg.replaceFirst("^Ethio Build Connect\\s*[—–-]\\s*", "");
+    String subjectTail =
+        (company != null ? company : "")
+            + (company != null && pkgShort != null ? ": " : "")
+            + (pkgShort != null ? pkgShort : "");
     BrandedMail m =
         am
             ? BrandedMail.create()
                 .lang("am")
                 .to(lead.getEmail())
                 .replyTo(replyTo)
-                .subject("ቦታዎን ያስይዙ – Ethio Build Connect Expo 2027")
+                .subject(
+                    "ቦታዎን ያስይዙ"
+                        + (subjectTail.isBlank() ? "" : " – " + subjectTail)
+                        + " – Ethio Build Connect Expo 2027")
                 .title("ቦታዎን ያስይዙ")
-                .greeting("ሰላም፣")
+                .greeting(company != null ? "ሰላም የ" + company + " ቡድን፣" : "ሰላም፣")
                 .paragraph(
                     "ለ Ethio Build Connect Expo 2027 ፍላጎት ስላሳዩ እናመሰግናለን። ቦታዎች ውስን ሲሆኑ እንደ መጡበት"
                         + " ቅደም ተከተል ይሰጣሉ። ከታች ባለው አገናኝ በሁለት ደቂቃ ውስጥ "
@@ -236,17 +261,22 @@ public class ReservationMailService {
             : BrandedMail.create()
                 .to(lead.getEmail())
                 .replyTo(replyTo)
-                .subject("Reserve your place – Ethio Build Connect Expo 2027")
+                .subject(
+                    "Reserve your place"
+                        + (subjectTail.isBlank() ? "" : " – " + subjectTail)
+                        + " – Ethio Build Connect Expo 2027")
                 .title("Reserve your place")
-                .greeting("Hello,")
+                .greeting(company != null ? "Hello " + company + " team," : "Hello,")
                 .paragraph(
                     "Thank you for your interest in Ethio Build Connect Expo 2027. Places are limited"
                         + " and allocated first come, first served. The link below reserves "
                         + (pkg != null ? "the " + pkg + " package" : "your package")
+                        + (company != null ? " for " + company : "")
                         + " in about two minutes; the agreement and bank details follow by email"
                         + " straight away.")
                 .cta("Reserve now", url.toString())
                 .closing("Reply to this email if you have any questions.");
+    if (company != null) m.detail(am ? "ድርጅት" : "Organization", company);
     if (pkg != null) m.detail(am ? "ጥቅል" : "Package", pkg);
     // The team mailbox is copied openly: the sender is a no-reply address, so the lead sees who
     // is following up and reply-all lands in the expo inbox.
@@ -416,5 +446,9 @@ public class ReservationMailService {
 
   private String base() {
     return frontendBaseUrl.replaceAll("/$", "");
+  }
+
+  private static String encode(String s) {
+    return java.net.URLEncoder.encode(s, java.nio.charset.StandardCharsets.UTF_8);
   }
 }
