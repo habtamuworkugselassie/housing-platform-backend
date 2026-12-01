@@ -296,6 +296,17 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
                 "existing cement",
                 "exhibitor");
     assertThat(found.getContent()).anyMatch(l -> l.getEmail().equals(lead.getEmail()));
+    java.util.UUID leadId =
+        found.getContent().stream()
+            .filter(l -> l.getEmail().equals(lead.getEmail()))
+            .findFirst()
+            .orElseThrow()
+            .getId();
+    com.housingplatform.exhibition.dto.AdminExhibitionInterestResponse invited =
+        adminLeads.inviteToReserve(leadId);
+    assertThat(invited.getReserveInvitedAt()).isNotNull();
+    assertThat(invited.getNudgeCount()).isEqualTo(1);
+    assertThat(adminLeads.inviteToReserve(leadId).getNudgeCount()).isEqualTo(2);
     assertThat(
             adminLeads.list(
                 org.springframework.data.domain.PageRequest.of(0, 10), "zzz-nomatch", null))

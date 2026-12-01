@@ -35,6 +35,12 @@ public class BrandedMailSenderImpl implements BrandedMailSender {
   }
 
   @Override
+  @org.springframework.scheduling.annotation.Async
+  public void sendLater(BrandedMail mail) {
+    send(mail);
+  }
+
+  @Override
   public boolean send(BrandedMail mail) {
     if (!configured()) {
       log.warn(
