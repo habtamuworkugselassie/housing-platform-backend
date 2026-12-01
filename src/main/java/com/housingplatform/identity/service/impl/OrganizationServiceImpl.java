@@ -769,6 +769,22 @@ public class OrganizationServiceImpl implements OrganizationService {
   }
 
   @Override
+  @Transactional
+  @org.springframework.cache.annotation.CacheEvict(
+      value = {"sponsoredOrganizations", "exclusiveOrganizations"},
+      allEntries = true)
+  public OrganizationResponse setSample(UUID id, boolean sample) {
+    Organization org =
+        organizationRepository
+            .findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Organization", id));
+    org.setSample(sample);
+    OrganizationResponse response = organizationMapper.toResponse(organizationRepository.save(org));
+    enrichWithMedia(response, id);
+    return response;
+  }
+
+  @Override
   public OrganizationResponse approveOrganization(UUID id) {
     Organization organization =
         organizationRepository

@@ -338,6 +338,7 @@ public final class ReservationDtos {
   public static class ExhibitorCard {
     UUID organizationId;
     String name;
+    boolean sample;
     String logoUrl;
     String organizationType;
     String city;

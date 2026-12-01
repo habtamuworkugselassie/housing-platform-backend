@@ -47,6 +47,7 @@ public class ExhibitorDirectoryService {
           ExhibitorCard.builder()
               .organizationId(o.getId())
               .name(o.getName())
+              .sample(o.isSample())
               .logoUrl(o.getLogoUrl())
               .organizationType(o.getOrganizationType())
               .city(o.getCity())

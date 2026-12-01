@@ -37,6 +37,7 @@ public class PropertyResponse {
   private Integer totalFloors;
   private UUID realEstateCompanyId;
   private String realEstateCompanyName;
+  private boolean realEstateCompanySample;
 
   /** Primary contact phone for the real estate (e.g. +251 91 123 4567). */
   private String realEstateCompanyPhone;
