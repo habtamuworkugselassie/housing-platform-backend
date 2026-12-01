@@ -185,14 +185,18 @@ public class ReservationMailService {
     return m;
   }
 
-  /** An admin invites a lead to reserve; the link lands on the form with everything prefilled. */
-  @Async
+  /**
+   * An admin invites a lead to reserve; the link lands on the form with everything prefilled. The
+   * mail is built on the caller's thread (inside its transaction, so the lazy package and
+   * organization load safely) and only the SMTP call is deferred: handing the entity itself to an
+   * async thread shared the open Hibernate session across threads and failed the request's commit.
+   */
   public void sendReserveInvite(com.housingplatform.exhibition.domain.ExhibitionInterest lead) {
     if (!sender.configured()) {
       log.warn("Mail not configured; reserve invite for {} not sent", lead.getEmail());
       return;
     }
-    sender.send(reserveInvite(lead));
+    sender.sendLater(reserveInvite(lead));
   }
 
   BrandedMail reserveInvite(com.housingplatform.exhibition.domain.ExhibitionInterest lead) {
