@@ -114,6 +114,7 @@ public class ReservationController {
                         .row(v.getRow())
                         .boothType(v.getBoothType())
                         .sizeSqm(v.getSizeSqm())
+                        .priceEtb(v.getPriceEtb())
                         .status(v.getStatus())
                         .build())
             .toList();
