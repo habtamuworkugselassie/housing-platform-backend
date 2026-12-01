@@ -40,6 +40,25 @@ class BoothServiceTest {
   }
 
   @Test
+  void appliesOneChangeToSeveralBooths() {
+    Booth a = booth("B101", Booth.Status.AVAILABLE);
+    Booth b = booth("B102", Booth.Status.HELD);
+    b.setReservation(reservation("GOLD"));
+    when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(a, b));
+    when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+    var u = new com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate();
+    u.setBoothType("premium");
+    u.setStatus("blocked");
+    u.setPriceEtb(new BigDecimal("450000"));
+    var out = service.updateMany(List.of("b101", "B102"), u);
+    assertThat(out).hasSize(2);
+    assertThat(a.getBoothType()).isEqualTo(Booth.Type.PREMIUM);
+    assertThat(b.getStatus()).isEqualTo(Booth.Status.BLOCKED);
+    assertThat(b.getReservation()).isNull(); // blocking frees the hold
+    assertThat(b.getPriceEtb()).isEqualByComparingTo("450000");
+  }
+
+  @Test
   void setsPricesForAWholeBoothType() {
     Booth corner = booth("B101", Booth.Status.AVAILABLE);
     Booth standard = booth("01", Booth.Status.AVAILABLE);

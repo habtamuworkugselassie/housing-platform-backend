@@ -194,6 +194,22 @@ public class BoothService {
         booths.findByCodeInIgnoreCase(List.of(code)).stream()
             .findFirst()
             .orElseThrow(() -> new ResourceNotFoundException("Booth", code));
+    apply(b, u);
+    return toView(booths.save(b));
+  }
+
+  /** The same change applied to several booths at once (status, type, price, notes). */
+  @Transactional
+  public List<BoothView> updateMany(Collection<String> rawCodes, BoothUpdate u) {
+    Set<String> codes = normalise(rawCodes);
+    if (codes.isEmpty()) return List.of();
+    List<Booth> found = booths.findByCodeInIgnoreCase(codes);
+    if (found.size() != codes.size()) throw new BusinessException("Unknown booth code");
+    for (Booth b : found) apply(b, u);
+    return booths.saveAll(found).stream().map(BoothService::toView).toList();
+  }
+
+  private static void apply(Booth b, BoothUpdate u) {
     if (u.getStatus() != null && !u.getStatus().isBlank()) {
       Booth.Status s = Booth.Status.valueOf(u.getStatus().trim().toUpperCase(Locale.ROOT));
       if (s == Booth.Status.AVAILABLE || s == Booth.Status.BLOCKED) {
@@ -210,7 +226,6 @@ public class BoothService {
       b.setPriceEtb(u.getPriceEtb());
     }
     if (u.getNotes() != null) b.setNotes(u.getNotes().isBlank() ? null : u.getNotes().trim());
-    return toView(booths.save(b));
   }
 
   /**

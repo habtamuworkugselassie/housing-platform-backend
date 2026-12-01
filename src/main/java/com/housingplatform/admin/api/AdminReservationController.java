@@ -55,6 +55,21 @@ public class AdminReservationController {
     return ResponseEntity.ok(boothService.setPricesByType(prices));
   }
 
+  @PatchMapping("/booths")
+  @Operation(summary = "Apply one change (status, type, price, notes) to several booths")
+  public ResponseEntity<
+          java.util.List<com.housingplatform.reservation.dto.ReservationDtos.BoothView>>
+      updateBooths(
+          @RequestBody com.housingplatform.reservation.dto.ReservationDtos.BoothBulkUpdate body) {
+    com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate u =
+        new com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate();
+    u.setStatus(body.getStatus());
+    u.setBoothType(body.getBoothType());
+    u.setPriceEtb(body.getPriceEtb());
+    u.setNotes(body.getNotes());
+    return ResponseEntity.ok(boothService.updateMany(body.getCodes(), u));
+  }
+
   @PatchMapping("/booths/{code}")
   @Operation(summary = "Change a booth's status, type or notes")
   public ResponseEntity<com.housingplatform.reservation.dto.ReservationDtos.BoothView> updateBooth(

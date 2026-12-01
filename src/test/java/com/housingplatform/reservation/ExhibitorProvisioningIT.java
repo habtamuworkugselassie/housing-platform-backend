@@ -136,8 +136,21 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
 
     Organization org = organizations.findById(provisioned.getOrganizationId()).orElseThrow();
     assertThat(org.getName()).isEqualTo("Abay Steel PLC");
-    assertThat(org.getStatus()).isEqualTo(Organization.OrganizationStatus.APPROVED);
     assertThat(org.getContact().getEmail()).isEqualTo(email);
+    // The application filed by the request stays pending while money is outstanding.
+    assertThat(applications.findByOrganizationId(org.getId()))
+        .anyMatch(
+            a ->
+                a.getStatus() == SponsorshipApplication.ApplicationStatus.PENDING
+                    && a.getSponsorship().getId().equals(pkg.getId()));
+    assertThat(org.getStatus()).isNotEqualTo(Organization.OrganizationStatus.APPROVED);
+
+    // Paid in full: the application is approved and the organization listed.
+    AdminUpdate full = new AdminUpdate();
+    full.setStatus("PAID");
+    assertThat(reservations.update(r.getId(), full).getStatus()).isEqualTo("PAID");
+    org = organizations.findById(org.getId()).orElseThrow();
+    assertThat(org.getStatus()).isEqualTo(Organization.OrganizationStatus.APPROVED);
     User user = users.findByEmail(email).orElseThrow();
     assertThat(user.getFirstName()).isEqualTo("Hana");
     assertThat(user.getLastName()).isEqualTo("Bekele");
@@ -419,6 +432,12 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
         .isInstanceOf(com.housingplatform.reservation.service.ExistingReservationException.class)
         .hasMessageContaining(reference);
 
+    // The refused request's row is rolled back by the request transaction in production; this
+    // test shares one transaction, so drop it by hand to mirror that.
+    reservationRepo.findByEmailIgnoreCaseOrderByCreatedAtDesc(email).stream()
+        .filter(x -> !x.getReference().equals(reference))
+        .forEach(reservationRepo::delete);
+
     // The sponsor updates the existing one instead: package and contact change in place.
     second.setPhone("0911222333");
     com.housingplatform.reservation.dto.ReservationDtos.Confirmation updated =
@@ -429,6 +448,13 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
     SponsorshipReservation r = reservationRepo.findByReferenceIgnoreCase(reference).orElseThrow();
     assertThat(r.getPhone()).isEqualTo("0911222333");
     assertThat(reservationRepo.findByEmailIgnoreCaseOrderByCreatedAtDesc(email)).hasSize(1);
+
+    // The public form can load it by the contact email, with the package and booths to edit.
+    var open = reservations.openFor(email).orElseThrow();
+    assertThat(open.getReference()).isEqualTo(reference);
+    assertThat(open.getSponsorshipId()).isEqualTo(gold.getId());
+    assertThat(open.isEditable()).isTrue();
+    assertThat(reservations.openFor("nobody-" + System.nanoTime() + "@example.com")).isEmpty();
 
     // A stranger with the right reference but the wrong email gets nothing.
     org.assertj.core.api.Assertions.assertThatThrownBy(

@@ -55,6 +55,7 @@ public class ReservationService {
   private final org.springframework.context.ApplicationEventPublisher events;
   private final ReservationOrganizationLinker linker;
   private final com.housingplatform.exhibition.repository.ExhibitionInterestRepository interests;
+  private final ReservationApplicationSync applications;
 
   @org.springframework.beans.factory.annotation.Value("${app.reservation.payment-due-days:10}")
   private int paymentDueDays = 10;
@@ -106,6 +107,7 @@ public class ReservationService {
     refuseSecondReservation(saved);
     linker.linkLead(saved);
     repository.save(saved);
+    applications.sync(saved);
     List<String> held = List.of();
     if (r.getBoothCodes() != null && !r.getBoothCodes().isEmpty()) {
       held = boothService.hold(saved, r.getBoothCodes());
@@ -132,6 +134,38 @@ public class ReservationService {
             o -> {
               throw new ExistingReservationException(o, boothService.codesFor(o.getId()));
             });
+  }
+
+  /** The open reservation behind a contact email, for the public form to load; empty if none. */
+  @Transactional(readOnly = true)
+  public java.util.Optional<com.housingplatform.reservation.dto.ReservationDtos.OpenReservation>
+      openFor(String email) {
+    if (email == null || !email.contains("@")) return java.util.Optional.empty();
+    return repository.findByEmailIgnoreCaseOrderByCreatedAtDesc(email.trim()).stream()
+        .filter(r -> r.getStatus().open())
+        .findFirst()
+        .map(
+            r ->
+                com.housingplatform.reservation.dto.ReservationDtos.OpenReservation.builder()
+                    .reference(r.getReference())
+                    .email(r.getEmail())
+                    .sponsorshipId(r.getSponsorship() != null ? r.getSponsorship().getId() : null)
+                    .packageName(r.getPackageName())
+                    .status(r.getStatus().name())
+                    .editable(
+                        r.getStatus() == Status.REQUESTED || r.getStatus() == Status.AGREEMENT_SENT)
+                    .boothCodes(boothService.codesFor(r.getId()))
+                    .organizationId(
+                        r.getOrganization() != null ? r.getOrganization().getId() : null)
+                    .organizationName(
+                        r.getOrganization() != null ? r.getOrganization().getName() : null)
+                    .company(r.getCompany())
+                    .contactName(r.getContactName())
+                    .phone(r.getPhone())
+                    .tin(r.getTin())
+                    .boothPreference(r.getBoothPreference())
+                    .message(r.getMessage())
+                    .build());
   }
 
   /**
@@ -178,6 +212,7 @@ public class ReservationService {
     if (r.getLocale() != null && !r.getLocale().isBlank())
       existing.setLocale(MailLocale.normalize(r.getLocale()));
     SponsorshipReservation saved = repository.save(existing);
+    applications.sync(saved);
     List<String> held =
         r.getBoothCodes() != null
             ? boothService.hold(saved, r.getBoothCodes())
@@ -258,6 +293,7 @@ public class ReservationService {
       boothService.hold(saved, c.getBoothCodes());
       if (status == Status.PAID) boothService.sell(saved.getId());
     }
+    applications.sync(saved);
     paid(saved);
     if (c.isSendEmail() && status != Status.CANCELLED) {
       afterCommit(() -> mail.sendConfirmation(saved, status == Status.REQUESTED, false));
@@ -398,6 +434,7 @@ public class ReservationService {
     SponsorshipReservation saved = repository.save(r);
     if (saved.getStatus() == Status.PAID) boothService.sell(saved.getId());
     if (saved.getStatus() == Status.CANCELLED) boothService.release(saved.getId());
+    applications.sync(saved);
     if (saved.getStatus() != before) paid(saved);
     return row(saved);
   }
