@@ -182,6 +182,12 @@ jobs:
             # Apply compose-level changes to the caddy service (image, mounts, ports) first:
             # a no-op when nothing changed, a recreate when something did.
             $COMPOSE up -d --no-deps caddy
+            # Validate before reloading: a broken Caddyfile must never replace the running
+            # config (a recreate with a bad file would take the whole site down).
+            if ! $COMPOSE exec -T caddy caddy validate --config /etc/caddy/Caddyfile; then
+              echo "::error::Caddyfile failed validation; keeping the running Caddy config"
+              exit 1
+            fi
             if ! $COMPOSE exec -T caddy caddy reload --config /etc/caddy/Caddyfile; then
               echo "::warning::caddy reload failed; recreating the caddy container"
               $COMPOSE up -d --force-recreate --no-deps caddy

@@ -12,7 +12,19 @@
 	email ethiobuildconnectexpo@gmail.com
 }
 
-ethiobuildconnect.et, www.ethiobuildconnect.et {
+# The www host exists only to redirect. Its https block still obtains a certificate;
+# the explicit http:// block replaces Caddy's own http -> https hop for that host, so
+# http://www reaches the canonical site in one 301 instead of two (Search Console
+# counts every hop).
+www.ethiobuildconnect.et {
+	redir https://ethiobuildconnect.et{uri} permanent
+}
+
+http://www.ethiobuildconnect.et {
+	redir https://ethiobuildconnect.et{uri} permanent
+}
+
+ethiobuildconnect.et {
 	encode zstd gzip
 
 	# Browser security headers. Set here, at the TLS edge, so they cover every response
@@ -32,9 +44,9 @@ ethiobuildconnect.et, www.ethiobuildconnect.et {
 		-Server
 	}
 
-	# The frontend container handles www -> apex itself (a server_name-matched 301),
-	# so both names are passed through rather than redirected here. Keeping the
-	# canonical-host decision in one place avoids the two disagreeing.
+	# The frontend container also knows the canonical host (its nginx emits the
+	# canonical tag from it); the www -> apex redirect itself now lives above, at the
+	# edge, so it is one hop for every scheme.
 	reverse_proxy frontend:80 {
 		# nginx reads these to emit the right canonical and to know the visitor's
 		# real protocol. Without X-Forwarded-Proto it cannot tell http from https.
