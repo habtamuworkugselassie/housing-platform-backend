@@ -1,10 +1,12 @@
 package com.housingplatform.outreach.service;
 
+import com.housingplatform.outreach.domain.OutreachAttachment;
 import com.housingplatform.outreach.domain.OutreachContact;
 import com.housingplatform.outreach.domain.OutreachMessage;
 import com.housingplatform.outreach.domain.OutreachTemplate;
 import com.housingplatform.outreach.domain.TemplateKey;
 import com.housingplatform.outreach.dto.OutreachDtos.*;
+import com.housingplatform.outreach.repository.OutreachAttachmentRepository;
 import com.housingplatform.outreach.repository.OutreachContactRepository;
 import com.housingplatform.outreach.repository.OutreachMessageRepository;
 import com.housingplatform.outreach.repository.OutreachTemplateRepository;
@@ -30,6 +32,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
@@ -52,6 +55,10 @@ public class OutreachService {
   private final OutreachTemplateRenderer renderer;
   private final OutreachMailer mailer;
   private final OutreachSettingsService settings;
+  private final OutreachAttachmentRepository attachments;
+
+  private static final int MAX_UPLOADS_PER_CONTACT = 5;
+  private static final long MAX_UPLOAD_BYTES = 15L * 1024 * 1024;
 
   // ------------------------------------------------------------------ import
 
@@ -251,8 +258,11 @@ public class OutreachService {
             (first ? OutreachTemplateRenderer.effectiveKey(c) : TemplateKey.FOLLOW_UP).name())
         .locale(c.getLocale())
         .attachments(
-            OutreachMailer.attachmentNames(c.getLocale(), o).stream()
-                .map(OutreachMailer::displayName)
+            java.util.stream.Stream.concat(
+                    OutreachMailer.attachmentNames(c.getLocale(), o).stream()
+                        .map(OutreachMailer::displayName),
+                    attachments.findByContactIdOrderByCreatedAtAsc(c.getId()).stream()
+                        .map(OutreachAttachment::getFileName))
                 .toList())
         .build();
   }
@@ -352,6 +362,12 @@ public class OutreachService {
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
+    List<OutreachMailer.Upload> uploads =
+        r.isAttachUploads()
+            ? attachments.findByContactIdOrderByCreatedAtAsc(c.getId()).stream()
+                .map(a -> new OutreachMailer.Upload(a.getFileName(), a.getData(), a.getContentType()))
+                .toList()
+            : List.of();
     String messageId;
     try {
       messageId =
@@ -366,7 +382,9 @@ public class OutreachService {
                   r.isIncludePackages(),
                   r.isAttachBrochure(),
                   r.isAttachSponsorship(),
-                  r.isAttachAgreement()));
+                  r.isAttachAgreement()),
+              true,
+              uploads);
     } catch (Exception e) {
       c.setLastError(e.getMessage() == null ? "send failed" : e.getMessage());
       contacts.save(c);
@@ -401,6 +419,70 @@ public class OutreachService {
 
   private int followUpAfterDays() {
     return settings.current().getFollowUpAfterDays();
+  }
+
+  // ------------------------------------------------------------------ uploaded attachments
+
+  @Transactional(readOnly = true)
+  public List<AttachmentResponse> listAttachments(UUID contactId) {
+    load(contactId);
+    return attachments.findByContactIdOrderByCreatedAtAsc(contactId).stream()
+        .map(OutreachService::toResponse)
+        .toList();
+  }
+
+  /** Stores a PDF for the contact; it is attached to every email sent to them from now on. */
+  @Transactional
+  public AttachmentResponse addAttachment(UUID contactId, MultipartFile file) throws IOException {
+    OutreachContact c = load(contactId);
+    if (file == null || file.isEmpty()) throw new BusinessException("Choose a PDF to upload");
+    if (file.getSize() > MAX_UPLOAD_BYTES) {
+      throw new BusinessException("Attachments are limited to 15 MB");
+    }
+    byte[] data = file.getBytes();
+    boolean pdf = data.length > 4 && data[0] == '%' && data[1] == 'P' && data[2] == 'D' && data[3] == 'F';
+    if (!pdf) throw new BusinessException("Only PDF files can be attached");
+    if (attachments.countByContactId(contactId) >= MAX_UPLOADS_PER_CONTACT) {
+      throw new BusinessException("At most " + MAX_UPLOADS_PER_CONTACT + " files per contact");
+    }
+    String name = safeFileName(file.getOriginalFilename());
+    OutreachAttachment a =
+        attachments.save(
+            OutreachAttachment.builder()
+                .contact(c)
+                .fileName(name)
+                .contentType("application/pdf")
+                .size(data.length)
+                .data(data)
+                .build());
+    return toResponse(a);
+  }
+
+  @Transactional
+  public void deleteAttachment(UUID contactId, UUID attachmentId) {
+    OutreachAttachment a =
+        attachments
+            .findByIdAndContactId(attachmentId, contactId)
+            .orElseThrow(() -> new ResourceNotFoundException("Attachment not found"));
+    attachments.delete(a);
+  }
+
+  public static String safeFileName(String original) {
+    String base = original == null ? "" : original.replace('\\', '/');
+    base = base.substring(base.lastIndexOf('/') + 1).trim();
+    base = base.replaceAll("[\\p{Cntrl}\"<>|*?:]", "").trim();
+    if (base.isEmpty()) base = "attachment.pdf";
+    if (!base.toLowerCase(Locale.ROOT).endsWith(".pdf")) base = base + ".pdf";
+    return base.length() > 200 ? base.substring(base.length() - 200) : base;
+  }
+
+  private static AttachmentResponse toResponse(OutreachAttachment a) {
+    return AttachmentResponse.builder()
+        .id(a.getId())
+        .fileName(a.getFileName())
+        .size(a.getSize())
+        .createdAt(a.getCreatedAt())
+        .build();
   }
 
   // ------------------------------------------------------------------ templates

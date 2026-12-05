@@ -39,6 +39,9 @@ public class OutreachMailer {
     }
   }
 
+  /** A file uploaded for the contact, attached as-is. */
+  public record Upload(String name, byte[] data, String contentType) {}
+
   private final JavaMailSender mailSender;
   private final OutreachProperties props;
 
@@ -84,7 +87,7 @@ public class OutreachMailer {
       String inReplyTo,
       Options options)
       throws Exception {
-    return send(to, subject, bodyText, locale, registerUrl, inReplyTo, options, true);
+    return send(to, subject, bodyText, locale, registerUrl, inReplyTo, options, true, List.of());
   }
 
   /**
@@ -100,6 +103,24 @@ public class OutreachMailer {
       String inReplyTo,
       Options options,
       boolean blindCopy)
+      throws Exception {
+    return send(to, subject, bodyText, locale, registerUrl, inReplyTo, options, blindCopy, List.of());
+  }
+
+  /**
+   * @param blindCopy whether the copy mailbox gets a Bcc; false for admin test sends.
+   * @return the Message-ID header of the sent mail.
+   */
+  public String send(
+      String to,
+      String subject,
+      String bodyText,
+      String locale,
+      String registerUrl,
+      String inReplyTo,
+      Options options,
+      boolean blindCopy,
+      List<Upload> uploads)
       throws Exception {
     String site = props.getSiteUrl().replaceAll("/$", "");
     String logo =
@@ -134,6 +155,10 @@ public class OutreachMailer {
       } else {
         log.warn("Outreach attachment missing: {}", name);
       }
+    }
+    for (Upload u : uploads) {
+      helper.addAttachment(
+          u.name(), new org.springframework.core.io.ByteArrayResource(u.data()), u.contentType());
     }
     mailSender.send(message);
     log.info("Outreach mail '{}' sent to {}", subject, to);

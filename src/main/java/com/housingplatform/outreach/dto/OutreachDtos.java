@@ -70,6 +70,15 @@ public final class OutreachDtos {
 
   @Data
   @Builder
+  public static class AttachmentResponse {
+    private UUID id;
+    private String fileName;
+    private long size;
+    private LocalDateTime createdAt;
+  }
+
+  @Data
+  @Builder
   public static class PreviewResponse {
     private String to;
     private String subject;
@@ -162,6 +171,9 @@ public final class OutreachDtos {
     private boolean attachBrochure = true;
     private boolean attachSponsorship = true;
     private boolean attachAgreement = false;
+
+    /** Also attach the PDFs uploaded for this contact. */
+    private boolean attachUploads = true;
 
     /** For a first email: schedule the automatic follow-up afterwards. */
     private boolean scheduleFollowUp = true;

@@ -120,6 +120,25 @@ public class AdminOutreachController {
     return ResponseEntity.ok(service.sendNow(id, body));
   }
 
+  @GetMapping("/contacts/{id}/attachments")
+  public ResponseEntity<List<AttachmentResponse>> attachments(@PathVariable UUID id) {
+    return ResponseEntity.ok(service.listAttachments(id));
+  }
+
+  @PostMapping(value = "/contacts/{id}/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @Operation(summary = "Upload a PDF (e.g. a pre-filled proposal) to send with this contact's emails")
+  public ResponseEntity<AttachmentResponse> addAttachment(
+      @PathVariable UUID id, @RequestParam("file") MultipartFile file) throws IOException {
+    return ResponseEntity.ok(service.addAttachment(id, file));
+  }
+
+  @DeleteMapping("/contacts/{id}/attachments/{attachmentId}")
+  public ResponseEntity<Void> deleteAttachment(
+      @PathVariable UUID id, @PathVariable UUID attachmentId) {
+    service.deleteAttachment(id, attachmentId);
+    return ResponseEntity.noContent().build();
+  }
+
   @GetMapping("/templates")
   public ResponseEntity<List<TemplateResponse>> templates() {
     return ResponseEntity.ok(service.listTemplates());
