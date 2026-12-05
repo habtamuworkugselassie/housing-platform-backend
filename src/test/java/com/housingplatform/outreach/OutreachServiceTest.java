@@ -55,7 +55,8 @@ class OutreachServiceTest {
             mock(OutreachMessageRepository.class),
             mock(OutreachTemplateRenderer.class),
             mock(OutreachMailer.class),
-            mock(OutreachSettingsService.class));
+            mock(OutreachSettingsService.class),
+            mock(com.housingplatform.outreach.repository.OutreachAttachmentRepository.class));
 
     String csv =
         "name,sector,email,phone,website,city,confidence,source_url,notes,locale,hook\n"
