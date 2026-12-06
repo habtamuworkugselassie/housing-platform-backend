@@ -92,4 +92,12 @@ public class MarketController {
   public ResponseEntity<List<ListingResponse>> byOrganization(@PathVariable UUID organizationId) {
     return ResponseEntity.ok(listingService.publicByOrganization(organizationId));
   }
+
+  /** Illustrations used by the admin sample data; bundled with the application. */
+  @GetMapping(value = "/samples/{name:[a-z-]+}.svg", produces = "image/svg+xml")
+  public ResponseEntity<org.springframework.core.io.Resource> sampleImage(@PathVariable String name) {
+    org.springframework.core.io.Resource r = new org.springframework.core.io.ClassPathResource("market-samples/" + name + ".svg");
+    if (!r.exists()) return ResponseEntity.notFound().build();
+    return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(7))).body(r);
+  }
 }

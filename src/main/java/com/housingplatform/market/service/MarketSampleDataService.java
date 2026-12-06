@@ -33,7 +33,7 @@ public class MarketSampleDataService {
 
   static final String REG_PREFIX = "SAMPLE-MKT-";
   static final String BUYER_EMAIL = "sample.buyer@ethiobuildconnect.et";
-  private static final String IMG = "/market-samples/";
+  private static final String IMG = "/api/v1/market/samples/";
 
   private final OrganizationRepository organizations;
   private final UserRepository users;
