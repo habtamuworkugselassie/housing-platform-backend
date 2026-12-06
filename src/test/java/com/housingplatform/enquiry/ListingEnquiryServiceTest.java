@@ -41,7 +41,11 @@ class ListingEnquiryServiceTest {
     mailService = mock(ListingEnquiryMailService.class);
     service =
         new ListingEnquiryServiceImpl(
-            repository, propertyRepository, organizationRepository, mailService);
+            repository,
+            propertyRepository,
+            organizationRepository,
+            mock(com.housingplatform.market.repository.MarketListingRepository.class),
+            mailService);
     when(repository.save(any(ListingEnquiry.class))).thenAnswer(inv -> inv.getArgument(0));
   }
 

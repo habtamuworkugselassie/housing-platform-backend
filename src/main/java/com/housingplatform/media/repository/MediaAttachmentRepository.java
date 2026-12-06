@@ -17,6 +17,8 @@ public interface MediaAttachmentRepository extends JpaRepository<MediaAttachment
 
   List<MediaAttachment> findByPropertyIdOrderByDisplayOrderAsc(UUID propertyId);
 
+  List<MediaAttachment> findByListingIdOrderByDisplayOrderAsc(UUID listingId);
+
   List<MediaAttachment> findByOrganizationIdOrderByDisplayOrderAsc(UUID organizationId);
 
   @Query("SELECT m FROM MediaAttachment m WHERE m.id = :id AND m.user.id = :userId")

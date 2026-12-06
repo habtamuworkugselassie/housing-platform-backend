@@ -59,4 +59,6 @@ public record DisplaySettingsUpdateRequest(
             description = "Publish submitted feedback videos immediately (else hold for review)",
             example = "false")
         Boolean exhibitionFeedbackAutoPublish,
-    Boolean exhibitionLiveAutoSimulcast) {}
+    Boolean exhibitionLiveAutoSimulcast,
+    Boolean marketplaceListingsVisible,
+    Boolean marketplaceTendersVisible) {}

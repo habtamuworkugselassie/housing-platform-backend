@@ -30,6 +30,9 @@ public interface DisplaySettingsService {
   /** Registration number of the organization that supplies the public footer contact block. */
   String KEY_FOOTER_ORGANIZATION_REGISTRATION_NUMBER = "FOOTER_ORGANIZATION_REGISTRATION_NUMBER";
 
+  String KEY_MARKETPLACE_LISTINGS_VISIBLE = "MARKETPLACE_LISTINGS_VISIBLE";
+  String KEY_MARKETPLACE_TENDERS_VISIBLE = "MARKETPLACE_TENDERS_VISIBLE";
+
   DisplaySettingsResponse getDisplaySettings();
 
   DisplaySettingsResponse updateDisplaySettings(DisplaySettingsUpdateRequest request);

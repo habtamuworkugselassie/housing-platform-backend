@@ -58,4 +58,12 @@ public class DisplaySettingsResponse {
   /** When on, an admin/organizer stream auto-simulcasts to all enabled RTMP destinations. */
   @JsonProperty("exhibitionLiveAutoSimulcast")
   boolean exhibitionLiveAutoSimulcast;
+
+  /** Products & services marketplace pages are linked and indexable. */
+  @JsonProperty("marketplaceListingsVisible")
+  boolean marketplaceListingsVisible;
+
+  /** Tender board is linked and indexable. */
+  @JsonProperty("marketplaceTendersVisible")
+  boolean marketplaceTendersVisible;
 }
