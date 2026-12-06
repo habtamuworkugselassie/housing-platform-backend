@@ -31,6 +31,7 @@ public class ListingEnquiryServiceImpl implements ListingEnquiryService {
   private final ListingEnquiryRepository repository;
   private final PropertyRepository propertyRepository;
   private final OrganizationRepository organizationRepository;
+  private final com.housingplatform.market.repository.MarketListingRepository listingRepository;
   private final ListingEnquiryMailService mailService;
 
   @Override
@@ -41,8 +42,10 @@ public class ListingEnquiryServiceImpl implements ListingEnquiryService {
       log.info("Listing enquiry honeypot tripped for {}", request.getEmail());
       return ListingEnquiryResponse.builder().status(ListingEnquiry.Status.NEW.name()).build();
     }
-    if (request.getPropertyId() == null && request.getOrganizationId() == null) {
-      throw new BusinessException("An enquiry needs a property or an organization");
+    if (request.getPropertyId() == null
+        && request.getOrganizationId() == null
+        && request.getListingId() == null) {
+      throw new BusinessException("An enquiry needs a property, a listing or an organization");
     }
 
     ListingEnquiry.ListingEnquiryBuilder<?, ?> builder =
@@ -55,7 +58,18 @@ public class ListingEnquiryServiceImpl implements ListingEnquiryService {
             .locale(MailLocale.normalize(request.getLocale()))
             .status(ListingEnquiry.Status.NEW);
 
-    if (request.getPropertyId() != null) {
+    if (request.getListingId() != null) {
+      com.housingplatform.market.domain.MarketListing listing =
+          listingRepository
+              .findById(request.getListingId())
+              .orElseThrow(() -> new ResourceNotFoundException("Listing", request.getListingId()));
+      builder
+          .subjectType(ListingEnquiry.SubjectType.LISTING)
+          .listing(listing)
+          .organization(listing.getOrganization())
+          .subjectTitle(listing.getTitle());
+      listingRepository.incrementEnquiries(listing.getId());
+    } else if (request.getPropertyId() != null) {
       Property property =
           propertyRepository
               .findById(request.getPropertyId())
@@ -129,6 +143,7 @@ public class ListingEnquiryServiceImpl implements ListingEnquiryService {
         .subjectType(e.getSubjectType() != null ? e.getSubjectType().name() : null)
         .propertyId(e.getProperty() != null ? e.getProperty().getId() : null)
         .organizationId(o != null ? o.getId() : null)
+        .listingId(e.getListing() != null ? e.getListing().getId() : null)
         .organizationName(o != null ? o.getName() : null)
         .subjectTitle(e.getSubjectTitle())
         .name(e.getName())

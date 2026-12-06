@@ -156,6 +156,7 @@ public class ListingEnquiryMailServiceImpl implements ListingEnquiryMailService 
   private String pageUrl(ListingEnquiry e) {
     if (notBlank(e.getPageUrl())) return e.getPageUrl();
     if (e.getProperty() != null) return base() + "/properties/" + e.getProperty().getId();
+    if (e.getListing() != null) return base() + "/marketplace/listings/" + e.getListing().getSlug();
     if (e.getOrganization() != null) {
       return base() + "/organizations/" + e.getOrganization().getId();
     }
@@ -164,7 +165,11 @@ public class ListingEnquiryMailServiceImpl implements ListingEnquiryMailService 
 
   private static String subject(ListingEnquiry e) {
     if (notBlank(e.getSubjectTitle())) return e.getSubjectTitle();
-    return e.getSubjectType() == ListingEnquiry.SubjectType.PROPERTY ? "a property" : "a company";
+    return switch (e.getSubjectType()) {
+      case PROPERTY -> "a property";
+      case LISTING -> "a listing";
+      default -> "a company";
+    };
   }
 
   private static String companyName(ListingEnquiry e) {

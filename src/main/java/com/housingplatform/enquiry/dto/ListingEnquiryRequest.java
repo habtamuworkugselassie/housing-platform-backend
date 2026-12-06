@@ -18,6 +18,7 @@ public class ListingEnquiryRequest {
 
   private UUID propertyId;
   private UUID organizationId;
+  private UUID listingId;
 
   @NotBlank(message = "Name is required")
   @Size(max = 200)

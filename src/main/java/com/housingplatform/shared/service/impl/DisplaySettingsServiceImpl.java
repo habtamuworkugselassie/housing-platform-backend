@@ -72,6 +72,8 @@ public class DisplaySettingsServiceImpl implements DisplaySettingsService {
         .liveTiktokUrl(parseString(map, KEY_LIVE_TIKTOK_URL, ""))
         .liveFacebookUrl(parseString(map, KEY_LIVE_FACEBOOK_URL, ""))
         .exhibitionFeedbackVisible(parseBoolean(map, KEY_EXHIBITION_FEEDBACK_VISIBLE, false))
+        .marketplaceListingsVisible(parseBoolean(map, KEY_MARKETPLACE_LISTINGS_VISIBLE, true))
+        .marketplaceTendersVisible(parseBoolean(map, KEY_MARKETPLACE_TENDERS_VISIBLE, false))
         .exhibitionFeedbackAutoPublish(
             parseBoolean(map, KEY_EXHIBITION_FEEDBACK_AUTO_PUBLISH, false))
         .exhibitionLiveAutoSimulcast(parseBoolean(map, KEY_EXHIBITION_LIVE_AUTO_SIMULCAST, false))
@@ -125,6 +127,12 @@ public class DisplaySettingsServiceImpl implements DisplaySettingsService {
       upsert(
           KEY_EXHIBITION_FEEDBACK_VISIBLE,
           Boolean.TRUE.equals(request.exhibitionFeedbackVisible()) ? "true" : "false");
+    }
+    if (request.marketplaceListingsVisible() != null) {
+      upsert(KEY_MARKETPLACE_LISTINGS_VISIBLE, Boolean.TRUE.equals(request.marketplaceListingsVisible()) ? "true" : "false");
+    }
+    if (request.marketplaceTendersVisible() != null) {
+      upsert(KEY_MARKETPLACE_TENDERS_VISIBLE, Boolean.TRUE.equals(request.marketplaceTendersVisible()) ? "true" : "false");
     }
     if (request.exhibitionFeedbackAutoPublish() != null) {
       upsert(

@@ -18,7 +18,9 @@ public class ListingEnquiry extends BaseEntity {
 
   public enum SubjectType {
     PROPERTY,
-    ORGANIZATION
+    ORGANIZATION,
+    /** A product or service listing on the marketplace. */
+    LISTING
   }
 
   public enum Status {
@@ -41,6 +43,10 @@ public class ListingEnquiry extends BaseEntity {
   private Organization organization;
 
   /** Snapshot of what was asked about, kept even if the listing is later deleted. */
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "listing_id")
+  private com.housingplatform.market.domain.MarketListing listing;
+
   @Column(name = "subject_title", length = 500)
   private String subjectTitle;
 
