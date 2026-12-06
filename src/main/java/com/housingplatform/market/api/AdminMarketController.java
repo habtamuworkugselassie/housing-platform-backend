@@ -8,6 +8,7 @@ import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -24,6 +25,7 @@ public class AdminMarketController {
 
   private final MarketCategoryService categoryService;
   private final MarketListingService listingService;
+  private final com.housingplatform.market.service.MarketSampleDataService sampleData;
 
   @GetMapping("/categories")
   public ResponseEntity<List<CategoryResponse>> categories() {
@@ -73,5 +75,20 @@ public class AdminMarketController {
   @PutMapping("/listings/{id}")
   public ResponseEntity<ListingResponse> edit(@PathVariable UUID id, @RequestBody ListingRequest body) {
     return ResponseEntity.ok(listingService.update(id, body));
+  }
+
+  @GetMapping("/sample-data")
+  public ResponseEntity<Map<String, Boolean>> sampleDataPresent() {
+    return ResponseEntity.ok(Map.of("present", sampleData.present()));
+  }
+
+  @PostMapping("/sample-data")
+  public ResponseEntity<com.housingplatform.market.service.MarketSampleDataService.Summary> seedSampleData() {
+    return ResponseEntity.ok(sampleData.seed());
+  }
+
+  @DeleteMapping("/sample-data")
+  public ResponseEntity<com.housingplatform.market.service.MarketSampleDataService.Summary> removeSampleData() {
+    return ResponseEntity.ok(sampleData.remove());
   }
 }

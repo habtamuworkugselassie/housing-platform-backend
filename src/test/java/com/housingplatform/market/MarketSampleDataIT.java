@@ -1,0 +1,56 @@
+package com.housingplatform.market;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.housingplatform.BaseIntegrationTest;
+import com.housingplatform.identity.repository.OrganizationRepository;
+import com.housingplatform.market.domain.MarketCategory;
+import com.housingplatform.market.domain.Tender;
+import com.housingplatform.market.dto.MarketDtos.ListingResponse;
+import com.housingplatform.market.dto.TenderDtos.TenderResponse;
+import com.housingplatform.market.service.MarketListingService;
+import com.housingplatform.market.service.MarketSampleDataService;
+import com.housingplatform.market.service.TenderService;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+
+/** The admin "Add sample data" action seeds a coherent demo and can be removed again. */
+class MarketSampleDataIT extends BaseIntegrationTest {
+
+  @Autowired MarketSampleDataService sample;
+  @Autowired MarketListingService listings;
+  @Autowired TenderService tenders;
+  @Autowired OrganizationRepository organizations;
+
+  @Test
+  void seedsListingsQuotesOrdersAndTendersThenRemovesThem() {
+    long orgsBefore = organizations.count();
+    MarketSampleDataService.Summary s = sample.seed();
+    assertThat(s.listings()).isGreaterThanOrEqualTo(20);
+    assertThat(sample.present()).isTrue();
+
+    Page<ListingResponse> products = listings.search(new MarketListingService.SearchFilters(MarketCategory.Kind.PRODUCT, null, null, null, null, null, null, null, null, Map.of(), null), 0, 50);
+    assertThat(products.getTotalElements()).isGreaterThanOrEqualTo(15);
+    assertThat(products.getContent()).allSatisfy(l -> { assertThat(l.getImages()).isNotEmpty(); assertThat(l.getSeller().isSample()).isTrue(); });
+    Page<ListingResponse> cement = listings.search(new MarketListingService.SearchFilters(null, "materials-cement", null, null, null, null, null, null, null, Map.of("grade", "42.5N"), null), 0, 50);
+    assertThat(cement.getTotalElements()).isEqualTo(1);
+    assertThat(listings.priceHistory(products.getContent().get(0).getId())).isNotEmpty();
+
+    Page<TenderResponse> board = tenders.board(new TenderService.BoardFilters(null, null, null, null), 0, 10);
+    assertThat(board.getContent()).extracting(TenderResponse::getStatus).containsExactlyInAnyOrder(Tender.Status.OPEN, Tender.Status.AWARDED);
+    TenderResponse open = board.getContent().stream().filter(t -> t.getStatus() == Tender.Status.OPEN).findFirst().orElseThrow();
+    assertThat(open.getInvitationCount()).isGreaterThanOrEqualTo(2); // both sample contractors list structural works
+    assertThat(open.getBidCount()).isZero(); // sealed: the public count hides bids until opening
+    TenderResponse awarded = board.getContent().stream().filter(t -> t.getStatus() == Tender.Status.AWARDED).findFirst().orElseThrow();
+    assertThat(awarded.getAwardedTo()).isEqualTo("Gamma Finishing");
+
+    MarketSampleDataService.Summary removed = sample.remove();
+    assertThat(removed.organizations()).isEqualTo(s.organizations());
+    assertThat(sample.present()).isFalse();
+    assertThat(organizations.count()).isEqualTo(orgsBefore);
+    assertThat(tenders.board(new TenderService.BoardFilters(null, null, null, null), 0, 10).getTotalElements()).isZero();
+    assertThat(listings.search(new MarketListingService.SearchFilters(null, null, null, null, null, null, null, null, null, Map.of(), null), 0, 5).getTotalElements()).isZero();
+  }
+}
