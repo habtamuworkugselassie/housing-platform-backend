@@ -94,7 +94,7 @@ public class MarketController {
   }
 
   /** Illustrations used by the admin sample data; bundled with the application. */
-  @GetMapping(value = "/samples/{name:[a-z-]+}.svg", produces = "image/svg+xml")
+  @GetMapping(value = "/samples/{name:[a-z-]+}", produces = "image/svg+xml")
   public ResponseEntity<org.springframework.core.io.Resource> sampleImage(@PathVariable String name) {
     org.springframework.core.io.Resource r = new org.springframework.core.io.ClassPathResource("market-samples/" + name + ".svg");
     if (!r.exists()) return ResponseEntity.notFound().build();

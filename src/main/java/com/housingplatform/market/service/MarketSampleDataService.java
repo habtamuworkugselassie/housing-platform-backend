@@ -207,7 +207,7 @@ public class MarketSampleDataService {
         .stockQty(stock == null ? null : new BigDecimal(stock)).leadTimeDays(lead).deliveryAreas(areas).brand(brand).status(MarketListing.Status.PUBLISHED)
         .featured(oldPrices.size() > 1).publishedAt(LocalDateTime.now().minusDays(oldPrices.size() * 7L + 3)).viewCount(40 + title.length() * 3L).build();
     attrs.forEach((k, v) -> l.getAttributes().add(attr(l, k, v)));
-    l.getImages().add(MediaAttachment.builder().listing(l).imageUrl(IMG + img + ".svg").contentType("image/svg+xml").fileName(img + ".svg").displayOrder(0).isPrimary(true).mediaKind(MediaAttachment.MediaKind.IMAGE).build());
+    l.getImages().add(MediaAttachment.builder().listing(l).imageUrl(IMG + img).contentType("image/svg+xml").fileName(img + ".svg").displayOrder(0).isPrimary(true).mediaKind(MediaAttachment.MediaKind.IMAGE).build());
     pending.put(l, oldPrices);
     return l;
   }
@@ -219,7 +219,7 @@ public class MarketSampleDataService {
         .priceModel(range ? MarketListing.PriceModel.RANGE : MarketListing.PriceModel.ON_REQUEST).priceFrom(range ? new BigDecimal(from) : null).priceTo(range ? new BigDecimal(to) : null)
         .currency("ETB").unit(unit).vatInclusive(true).serviceArea(area).status(MarketListing.Status.PUBLISHED).publishedAt(LocalDateTime.now().minusDays(9)).viewCount(25 + title.length() * 2L).build();
     attrs.forEach((k, v) -> l.getAttributes().add(attr(l, k, v)));
-    l.getImages().add(MediaAttachment.builder().listing(l).imageUrl(IMG + img + ".svg").contentType("image/svg+xml").fileName(img + ".svg").displayOrder(0).isPrimary(true).mediaKind(MediaAttachment.MediaKind.IMAGE).build());
+    l.getImages().add(MediaAttachment.builder().listing(l).imageUrl(IMG + img).contentType("image/svg+xml").fileName(img + ".svg").displayOrder(0).isPrimary(true).mediaKind(MediaAttachment.MediaKind.IMAGE).build());
     pending.put(l, List.of());
     return l;
   }
