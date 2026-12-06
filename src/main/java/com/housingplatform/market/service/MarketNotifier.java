@@ -119,6 +119,58 @@ public class MarketNotifier {
     mailOrganization(o.getSeller(), title, body, "Open the order", "/seller/orders/" + o.getId());
   }
 
+  // ------------------------------------------------------------------ tenders
+
+  public void tenderInvitation(com.housingplatform.market.domain.Tender t, Organization org) {
+    String title = "Tender invitation: " + t.getTitle();
+    String body =
+        t.getDeveloper().getName() + " invites you to bid on \"" + t.getTitle() + "\" (" + t.getReference() + ")"
+            + (t.getSubmissionDeadline() != null ? ". Submission deadline: " + t.getSubmissionDeadline().toLocalDate() : "")
+            + ". Open the tender to read the scope and submit your bid.";
+    notifyOrganization(org, title, body, "/bids/" + t.getId());
+    mailOrganization(org, title, body, "View the tender", "/bids/" + t.getId());
+  }
+
+  public void tenderReminder(com.housingplatform.market.domain.Tender t, Organization org) {
+    String title = "Tender closing soon: " + t.getReference();
+    String body = "\"" + t.getTitle() + "\" closes for bids on " + t.getSubmissionDeadline() + ". You have not submitted a bid yet.";
+    notifyOrganization(org, title, body, "/bids/" + t.getId());
+    mailOrganization(org, title, body, "Submit your bid", "/bids/" + t.getId());
+  }
+
+  public void bidReceived(com.housingplatform.market.domain.Tender t, Organization bidder) {
+    String title = "New bid on " + t.getReference();
+    String body = bidder.getName() + " submitted a bid on \"" + t.getTitle() + "\". Amounts open on " + (t.getOpeningAt() != null ? t.getOpeningAt() : "the submission deadline") + ".";
+    notifyOrganization(t.getDeveloper(), title, body, "/developer/tenders/" + t.getId());
+  }
+
+  public void tenderOpened(com.housingplatform.market.domain.Tender t, long bids) {
+    String title = "Tender opened: " + t.getReference();
+    String body = "\"" + t.getTitle() + "\" is open for evaluation with " + bids + " bid" + (bids == 1 ? "" : "s") + ". Compare, score and award from your console.";
+    notifyOrganization(t.getDeveloper(), title, body, "/developer/tenders/" + t.getId());
+    mailOrganization(t.getDeveloper(), title, body, "Evaluate the bids", "/developer/tenders/" + t.getId());
+  }
+
+  public void questionAnswered(com.housingplatform.market.domain.Tender t, Organization org) {
+    String title = "Question answered on " + t.getReference();
+    String body = t.getDeveloper().getName() + " answered a clarification question on \"" + t.getTitle() + "\".";
+    notifyOrganization(org, title, body, "/bids/" + t.getId());
+  }
+
+  public void bidOutcome(com.housingplatform.market.domain.Tender t, Organization bidder, com.housingplatform.market.domain.TenderBid.Status status, String message) {
+    String what =
+        switch (status) {
+          case SHORTLISTED -> "Your bid was shortlisted.";
+          case AWARDED -> "Congratulations: your bid was awarded the contract.";
+          case REJECTED -> "Your bid was not selected" + (message != null && !message.isBlank() ? ": " + message : ".");
+          default -> "Your bid was updated.";
+        };
+    String title = "Tender " + t.getReference() + ": " + status.name().toLowerCase();
+    String body = "\"" + t.getTitle() + "\" by " + t.getDeveloper().getName() + ". " + what;
+    notifyOrganization(bidder, title, body, "/bids/" + t.getId());
+    mailOrganization(bidder, title, body, "View the tender", "/bids/" + t.getId());
+  }
+
   // ------------------------------------------------------------------ helpers
 
   private void notifyOrganization(Organization org, String title, String body, String path) {

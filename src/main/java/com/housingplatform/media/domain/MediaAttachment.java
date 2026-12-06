@@ -32,6 +32,10 @@ public class MediaAttachment extends BaseEntity {
   @JoinColumn(name = "listing_id")
   private com.housingplatform.market.domain.MarketListing listing;
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "tender_id")
+  private com.housingplatform.market.domain.Tender tender;
+
   @Column(name = "image_url")
   private String imageUrl;
 
