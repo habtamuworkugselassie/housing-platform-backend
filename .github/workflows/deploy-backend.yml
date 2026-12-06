@@ -114,8 +114,12 @@ jobs:
 
             # The stack definition is versioned in this repo now, so pull it before
             # using it — otherwise a compose change merged here never reaches the
-            # droplet and the deploy silently runs the previous topology.
-            git pull --ff-only
+            # droplet and the deploy silently runs the previous topology. Fetch main
+            # by name and move the checkout to it: a plain `git pull` once failed
+            # with "Cannot fast-forward to multiple branches" when several remote
+            # branches moved at the same time.
+            git fetch --quiet origin main
+            git checkout --quiet -B main origin/main
             COMPOSE="docker compose -f deploy/docker-compose.prod.yml"
 
             # Re-export explicitly so docker compose can interpolate them, and so an
