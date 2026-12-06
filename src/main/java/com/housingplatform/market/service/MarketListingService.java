@@ -598,6 +598,10 @@ public class MarketListingService {
         .build();
   }
 
+  public SellerSummary sellerSummary(Organization o) {
+    return seller(o);
+  }
+
   private SellerSummary seller(Organization o) {
     String logo = null;
     for (MediaAttachment a : media.findByOrganizationIdOrderByDisplayOrderAsc(o.getId())) {

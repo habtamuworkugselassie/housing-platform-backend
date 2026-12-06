@@ -1,0 +1,204 @@
+package com.housingplatform.market.service;
+
+import com.housingplatform.identity.domain.Organization;
+import com.housingplatform.identity.domain.User;
+import com.housingplatform.identity.repository.UserRepository;
+import com.housingplatform.market.domain.ProductOrder;
+import com.housingplatform.market.domain.QuoteRequest;
+import com.housingplatform.notification.domain.Notification;
+import com.housingplatform.notification.repository.NotificationRepository;
+import com.housingplatform.shared.mail.BrandedMail;
+import com.housingplatform.shared.mail.BrandedMailSender;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/**
+ * In-app notifications and branded mails for quotes and product orders. Notifications are saved in
+ * the caller's transaction; mails are built here and sent on a background thread, so a mail failure
+ * never fails the order.
+ */
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class MarketNotifier {
+
+  private final NotificationRepository notifications;
+  private final UserRepository users;
+  private final BrandedMailSender mailer;
+
+  @Value("${app.frontend-base-url:http://localhost:5173}")
+  private String frontendBaseUrl;
+
+  // ------------------------------------------------------------------ quotes
+
+  public void quoteRequested(QuoteRequest r) {
+    String title = "New quote request: " + r.getListing().getTitle();
+    String body =
+        "A buyer asked for a quote on \"" + r.getListing().getTitle() + "\""
+            + (r.getQuantity() != null ? " (" + plain(r.getQuantity()) + " " + nz(r.getUnit()) + ")" : "")
+            + ". Reply from your seller console.";
+    notifyOrganization(r.getSeller(), title, body, "/seller/quotes");
+    mailOrganization(r.getSeller(), title, body, "Open the request", "/seller/quotes");
+  }
+
+  public void quoteSent(QuoteRequest r) {
+    String title = "You received a quote for " + r.getListing().getTitle();
+    String body =
+        r.getSeller().getName() + " sent you a price for \"" + r.getListing().getTitle()
+            + "\". Review it and place an order before it expires.";
+    notifyUser(r.getBuyerUserId(), title, body, "/my/quotes/" + r.getId());
+    mailUser(r.getBuyerUserId(), title, body, "View the quote", "/my/quotes/" + r.getId());
+  }
+
+  public void quoteDeclined(QuoteRequest r) {
+    String title = "Quote request declined: " + r.getListing().getTitle();
+    String body =
+        r.getSeller().getName() + " could not quote this request"
+            + (r.getDeclineReason() != null ? ": " + r.getDeclineReason() : ".");
+    notifyUser(r.getBuyerUserId(), title, body, "/my/quotes/" + r.getId());
+  }
+
+  public void quoteAccepted(QuoteRequest r, ProductOrder order) {
+    String title = "Quote accepted - order " + order.getOrderNumber();
+    String body =
+        "The buyer accepted your quote for \"" + r.getListing().getTitle()
+            + "\". Order " + order.getOrderNumber() + " is waiting for your confirmation.";
+    notifyOrganization(r.getSeller(), title, body, "/seller/orders/" + order.getId());
+    mailOrganization(r.getSeller(), title, body, "Open the order", "/seller/orders/" + order.getId());
+  }
+
+  // ------------------------------------------------------------------ orders
+
+  public void orderPlaced(ProductOrder o) {
+    String title = "New order " + o.getOrderNumber();
+    String body =
+        "You received order " + o.getOrderNumber() + " for " + firstItem(o)
+            + " (" + o.getCurrency() + " " + plain(o.getSubtotal()) + "). Accept or decline it in your seller console.";
+    notifyOrganization(o.getSeller(), title, body, "/seller/orders/" + o.getId());
+    mailOrganization(o.getSeller(), title, body, "Review the order", "/seller/orders/" + o.getId());
+    String bTitle = "Order " + o.getOrderNumber() + " placed";
+    String bBody =
+        "Your order for " + firstItem(o) + " was sent to " + o.getSeller().getName()
+            + ". You will be notified when the seller confirms it.";
+    notifyUser(o.getBuyerUserId(), bTitle, bBody, "/my/orders/" + o.getId());
+    mailUser(o.getBuyerUserId(), bTitle, bBody, "Track the order", "/my/orders/" + o.getId());
+  }
+
+  public void orderStatusChanged(ProductOrder o, String note) {
+    String what =
+        switch (o.getStatus()) {
+          case ACCEPTED ->
+              o.getPaymentMethod() == ProductOrder.PaymentMethod.ON_DELIVERY
+                  ? "accepted your order. Payment is due on delivery."
+                  : "accepted your order. Please complete the payment to proceed.";
+          case PAID -> "confirmed your payment.";
+          case DISPATCHED -> "dispatched your order.";
+          case DELIVERED -> "marked the order as delivered.";
+          case COMPLETED -> "completed the order. Thank you for buying on Ethio Build Connect.";
+          case REJECTED -> "declined your order" + (note != null ? ": " + note : ".");
+          case CANCELLED -> "The order was cancelled" + (note != null ? ": " + note : ".");
+          default -> "updated your order.";
+        };
+    String title = "Order " + o.getOrderNumber() + ": " + describe(o.getStatus());
+    String body =
+        (o.getStatus() == ProductOrder.Status.CANCELLED ? "" : o.getSeller().getName() + " ") + what;
+    notifyUser(o.getBuyerUserId(), title, body, "/my/orders/" + o.getId());
+    mailUser(o.getBuyerUserId(), title, body, "View the order", "/my/orders/" + o.getId());
+  }
+
+  public void buyerUpdatedOrder(ProductOrder o, String what) {
+    String title = "Order " + o.getOrderNumber() + ": " + what;
+    String body = "Order " + o.getOrderNumber() + " for " + firstItem(o) + ": " + what + ".";
+    notifyOrganization(o.getSeller(), title, body, "/seller/orders/" + o.getId());
+    mailOrganization(o.getSeller(), title, body, "Open the order", "/seller/orders/" + o.getId());
+  }
+
+  // ------------------------------------------------------------------ helpers
+
+  private void notifyOrganization(Organization org, String title, String body, String path) {
+    for (UUID id : memberIds(org)) notifyUser(id, title, body, path);
+  }
+
+  private void notifyUser(UUID userId, String title, String body, String path) {
+    if (userId == null) return;
+    try {
+      notifications.save(
+          Notification.builder()
+              .userId(userId)
+              .title(title)
+              .message(body)
+              .type(Notification.NotificationType.PURCHASE_ORDER_UPDATE)
+              .status(Notification.NotificationStatus.SENT)
+              .actionUrl(path)
+              .build());
+    } catch (RuntimeException e) {
+      log.warn("Could not notify user {}: {}", userId, e.getMessage());
+    }
+  }
+
+  private void mailOrganization(Organization org, String title, String body, String cta, String path) {
+    Set<String> addresses = new LinkedHashSet<>();
+    if (org.getContact() != null && org.getContact().getEmail() != null) addresses.add(org.getContact().getEmail());
+    for (User u : users.findByOrganizationId(org.getId())) if (u.getEmail() != null) addresses.add(u.getEmail());
+    send(addresses, null, title, body, cta, path);
+  }
+
+  private void mailUser(UUID userId, String title, String body, String cta, String path) {
+    if (userId == null) return;
+    users.findById(userId).ifPresent(u -> send(Set.of(u.getEmail()), u.getFirstName(), title, body, cta, path));
+  }
+
+  private void send(Set<String> to, String firstName, String title, String body, String cta, String path) {
+    if (to.isEmpty() || !mailer.configured()) return;
+    try {
+      BrandedMail m =
+          BrandedMail.create()
+              .subject(title + " - Ethio Build Connect")
+              .title(title)
+              .greeting(firstName != null && !firstName.isBlank() ? "Hello " + firstName + "," : "Hello,")
+              .paragraph(body)
+              .cta(cta, base() + path)
+              .closing("Ethio Build Connect marketplace");
+      to.forEach(m::to);
+      mailer.sendLater(m);
+    } catch (RuntimeException e) {
+      log.warn("Could not send marketplace mail '{}': {}", title, e.getMessage());
+    }
+  }
+
+  private Set<UUID> memberIds(Organization org) {
+    Set<UUID> ids = new LinkedHashSet<>();
+    if (org.getPrimaryContact() != null) ids.add(org.getPrimaryContact().getId());
+    List<User> members = users.findByOrganizationId(org.getId());
+    members.forEach(u -> ids.add(u.getId()));
+    return ids;
+  }
+
+  private String base() {
+    return frontendBaseUrl == null ? "" : frontendBaseUrl.replaceAll("/$", "");
+  }
+
+  private static String firstItem(ProductOrder o) {
+    if (o.getItems().isEmpty()) return "your items";
+    var i = o.getItems().get(0);
+    return plain(i.getQuantity()) + " " + nz(i.getUnit()) + " " + i.getTitle();
+  }
+
+  private static String plain(java.math.BigDecimal v) {
+    return v == null ? "" : v.stripTrailingZeros().toPlainString();
+  }
+
+  private static String nz(String s) {
+    return s == null ? "" : s;
+  }
+
+  static String describe(ProductOrder.Status s) {
+    return s.name().toLowerCase().replace('_', ' ');
+  }
+}
