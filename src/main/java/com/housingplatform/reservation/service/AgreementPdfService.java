@@ -192,6 +192,7 @@ public class AgreementPdfService {
               .toList();
       fillPage1(doc, l, font, r, held, am);
       fillPage2(doc, l, font, r, held, am);
+      addBenefitsAnnex(doc, font, r, am);
       ByteArrayOutputStream out = new ByteArrayOutputStream();
       doc.save(out);
       return out.toByteArray();
@@ -298,7 +299,229 @@ public class AgreementPdfService {
             l.finalDateX(),
             l.scheduleBottom(),
             DATE.format(r.getPaymentDueAt().toLocalDate()));
+
+      // 5. Included benefits only has room for two lines; the full list is Annex A.
+      cs.setNonStrokingColor(0.42f, 0.36f, 0.6f);
+      text(
+          cs,
+          font,
+          7f,
+          296f,
+          am ? 641f : 618f,
+          am
+              ? "ሙሉ የጥቅሞች ዝርዝር፦ አባሪ ሀ (ገጽ 3)፤ የዚህ ስምምነት አካል ነው።"
+              : "Full list of benefits: Annex A (page 3), which forms part of this Agreement.");
     }
+  }
+
+  private static final float ANNEX_LEFT = 48f;
+  private static final float ANNEX_RIGHT = 547f;
+
+  /**
+   * Annex A: every benefit the package carries, from the package record (Amharic edition when one
+   * is kept), plus the financing-partner benefits promised to banks and insurers in the outreach
+   * campaign, so the signed document names exactly what a sponsor gets.
+   */
+  private void addBenefitsAnnex(PDDocument doc, PDFont font, SponsorshipReservation r, boolean am)
+      throws IOException {
+    PDPage page = new PDPage(org.apache.pdfbox.pdmodel.common.PDRectangle.A4);
+    doc.addPage(page);
+    String pkgName = r.getPackageName() != null ? r.getPackageName() : "";
+    String featuresText =
+        r.getSponsorship() == null
+            ? null
+            : (am
+                    && r.getSponsorship().getFeaturesAm() != null
+                    && !r.getSponsorship().getFeaturesAm().isBlank()
+                ? r.getSponsorship().getFeaturesAm()
+                : r.getSponsorship().getFeatures());
+    List<String> features =
+        featuresText == null
+            ? List.of()
+            : java.util.Arrays.stream(featuresText.split(";"))
+                .map(String::trim)
+                .filter(x -> !x.isEmpty())
+                .toList();
+    Organization org = r.getOrganization();
+    boolean financial =
+        org != null
+            && org.getType() != null
+            && (org.getType() == Organization.OrganizationType.BANK
+                || org.getType() == Organization.OrganizationType.INSURANCE);
+
+    try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+      // Header band
+      cs.setNonStrokingColor(0.09f, 0.06f, 0.31f);
+      cs.addRect(0, PAGE_H - 70, 595f, 70);
+      cs.fill();
+      cs.setNonStrokingColor(1f, 1f, 1f);
+      text(
+          cs,
+          font,
+          15f,
+          ANNEX_LEFT,
+          38f,
+          am ? "አባሪ ሀ — የስፖንሰርሺፕ ጥቅሞች" : "ANNEX A — SPONSORSHIP BENEFITS");
+      text(
+          cs,
+          font,
+          8.5f,
+          ANNEX_LEFT,
+          56f,
+          "Ethio Build Connect Expo · "
+              + (am ? "የተሳታፊ ድርጅት የውል ስምምነት" : "Exhibitor Participation Agreement")
+              + " "
+              + r.getReference());
+
+      float y = 100f;
+      cs.setNonStrokingColor(0.09f, 0.06f, 0.31f);
+      y =
+          line(
+              cs,
+              font,
+              10f,
+              y,
+              (am ? "ድርጅት፦ " : "Organization: ") + (r.getCompany() == null ? "" : r.getCompany()));
+      y =
+          line(
+              cs,
+              font,
+              10f,
+              y,
+              (am ? "ጥቅል፦ " : "Package: ")
+                  + pkgName
+                  + " · "
+                  + money(r.getAmount())
+                  + " ETB"
+                  + (am ? " (ተ.እ.ታ. ሳይጨምር)" : " (excl. VAT)"));
+      y += 8;
+
+      y = heading(cs, font, y, am ? "1. በጥቅሉ የተካተቱ ጥቅሞች" : "1. Benefits included in the package");
+      if (features.isEmpty()) {
+        y =
+            bullet(
+                cs,
+                font,
+                y,
+                am ? "በስፖንሰርሺፕ ፓኬጆች ሰነድ መሠረት።" : "As set out in the sponsorship packages sheet.");
+      }
+      for (String f : features) y = bullet(cs, font, y, f);
+      y += 6;
+
+      if (financial) {
+        y =
+            heading(
+                cs,
+                font,
+                y,
+                am
+                    ? "2. ለባንኮችና ለፋይናንስ ተቋማት ተጨማሪ ጥቅሞች"
+                    : "2. Additional benefits for banks and financial institutions");
+        List<String> bank =
+            am
+                ? List.of(
+                    "በመድረኩ ላይ የሚፈጸሙ ክፍያዎች ሁሉ (የቦታ ማስያዣ፣ የንብረት ተቀማጭ፣ የአገልግሎት ክፍያዎች) ባንኩ በሚያቀርበው የክፍያ ውህደት በኩል እንዲስተናገዱ ይደረጋል።",
+                    "ለሪል እስቴት አልሚዎች፣ ለኮንትራክተሮች፣ ለአቅራቢዎችና ለገዥዎች የፋይናንስና የባንክ አገልግሎቶችን ለማቅረብ ሰፊ ዕድል፤ በዳያስፖራው ማህበረሰብ የሚፈጸሙ ግብይቶች በባንኩ በኩል ስለሚያልፉ የውጭ ምንዛሪ ገቢ ይጨምራል።",
+                    "የፋይናንስ ምርቶችዎ (የቤት ብድር፣ የግንባታ ፋይናንስ) በድረ ገፁና በመተግበሪያው ባሉ ተገቢ የንብረት ዝርዝሮች ሁሉ ላይ ይታያሉ፤ የብድር ማመልከቻዎች በቀጥታ ወደ ቡድንዎ ይተላለፋሉ።",
+                    "በኤግዚቢሽኑ ቦታ በድርጅትዎ ስም የተሰየመ የፋይናንስ ዴስክ/ዞን፤ ገንቢዎችና ገዥዎች በአንድ አዳራሽ ውስጥ ከባንክዎ ባለሙያዎች ጋር ይገናኛሉ።",
+                    "በገዥዎች ሴሚናር ፕሮግራም (የቤት ፋይናንስና የብድር አማራጮች) የንግግር ዕድል።",
+                    "ከኤግዚቢሽኑ በፊት በሚካሄደው የዳያስፖራ ገዥዎች ዘመቻ ውስጥ በጋራ ስም የሚዘጋጅ ይዘት።",
+                    "በድረ ገፁ፣ በመተግበሪያውና በስፍራው \"የፋይናንስ አጋር\" በሚል ዕውቅና፤ የኢንቨስትመንት መድረኩ ላይ የባንኩ ተሳትፎ።",
+                    "ከኤግዚቢሽኑ በኋላ ለ1 ዓመት በድረ ገፁ የሚቀጥል የፋይናንስ ምርቶች ታይነት።")
+                : List.of(
+                    "Payments on the platform (reservation deposits, property deposits, service fees) are handled through the payment integration the bank provides.",
+                    "Wide scope to offer financing and banking services to real estate developers, contractors, suppliers and buyers; diaspora transactions pass through the bank and raise its foreign exchange earnings.",
+                    "The bank's financing products (mortgages, construction finance) shown on every eligible property listing on the website and app, with applications routed directly to the bank's team.",
+                    "A branded financing desk/zone at the expo, where developers and buyers meet the bank's officers in the same hall.",
+                    "A speaking slot in the buyer seminar programme (home financing and loan options).",
+                    "Co-branded content in the diaspora buyer campaign that runs ahead of the expo.",
+                    "Recognition as \"financing partner\" on the website, the app and at the venue, and a seat for the bank at the investment forum.",
+                    "Continued visibility of the bank's financing products on the website for one year after the expo.");
+        for (String b : bank) y = bullet(cs, font, y, b);
+        y += 6;
+      }
+
+      cs.setNonStrokingColor(0.3f, 0.3f, 0.3f);
+      y =
+          line(
+              cs,
+              font,
+              7.5f,
+              y,
+              am
+                  ? "ይህ አባሪ የስምምነቱ አካል ነው (አንቀጽ 4.1)። የጥቅሞቹ አተገባበር ዝርዝር ከአዘጋጁ ጋር በጽሑፍ ይስማማል።"
+                  : "This Annex forms part of the Agreement (clause 4.1). Delivery details of each benefit are agreed with the Organizer in writing.");
+      y += 14;
+      cs.setNonStrokingColor(0.09f, 0.06f, 0.31f);
+      line(
+          cs,
+          font,
+          8f,
+          y,
+          (am
+              ? "ፊርማ (Initials)፦ ተሳታፊ ________    አዘጋጅ ________"
+              : "Initials: Exhibitor ________    Organizer ________"));
+
+      // Footer like the other pages
+      cs.setNonStrokingColor(0.42f, 0.36f, 0.6f);
+      text(
+          cs,
+          font,
+          7f,
+          ANNEX_LEFT,
+          812f,
+          "+251 913 50 40 97 / +251 940 85 15 72 · ethiobuildconnectexpo@gmail.com · ethiobuildconnect.et");
+      text(cs, font, 7f, 470f, 812f, am ? "አባሪ ሀ · ገጽ 3" : "Annex A · Page 3");
+    }
+  }
+
+  private static float heading(PDPageContentStream cs, PDFont font, float y, String s)
+      throws IOException {
+    cs.setNonStrokingColor(0.09f, 0.06f, 0.31f);
+    // Band from y-4 to y+14 (page-top coordinates); the baseline sits 5pt above its bottom.
+    cs.addRect(ANNEX_LEFT, PAGE_H - y - 14, ANNEX_RIGHT - ANNEX_LEFT, 18);
+    cs.fill();
+    cs.setNonStrokingColor(1f, 1f, 1f);
+    text(cs, font, 9f, ANNEX_LEFT + 6, y + 10.5f, s);
+    cs.setNonStrokingColor(0.12f, 0.1f, 0.2f);
+    return y + 26;
+  }
+
+  private static float bullet(PDPageContentStream cs, PDFont font, float y, String s)
+      throws IOException {
+    text(cs, font, 9f, ANNEX_LEFT + 4, y + 7, "•");
+    for (String ln : wrap(font, 9f, s, ANNEX_RIGHT - ANNEX_LEFT - 18)) {
+      text(cs, font, 9f, ANNEX_LEFT + 14, y + 7, ln);
+      y += 12.5f;
+    }
+    return y + 1.5f;
+  }
+
+  private static float line(PDPageContentStream cs, PDFont font, float size, float y, String s)
+      throws IOException {
+    for (String ln : wrap(font, size, s, ANNEX_RIGHT - ANNEX_LEFT)) {
+      text(cs, font, size, ANNEX_LEFT, y + size * 0.8f, ln);
+      y += size * 1.45f;
+    }
+    return y;
+  }
+
+  /** Greedy word wrap measured with the embedded font. */
+  private static List<String> wrap(PDFont font, float size, String s, float width)
+      throws IOException {
+    List<String> out = new ArrayList<>();
+    StringBuilder cur = new StringBuilder();
+    for (String w : sanitize(font, s).split("\\s+")) {
+      String probe = cur.length() == 0 ? w : cur + " " + w;
+      if (font.getStringWidth(probe) / 1000f * size > width && cur.length() > 0) {
+        out.add(cur.toString());
+        cur = new StringBuilder(w);
+      } else {
+        cur = new StringBuilder(probe);
+      }
+    }
+    if (cur.length() > 0) out.add(cur.toString());
+    return out;
   }
 
   /**
@@ -428,6 +651,8 @@ public class AgreementPdfService {
   /** Drops characters the font cannot draw (emoji, rare symbols) instead of failing the PDF. */
   private static String sanitize(PDFont font, String s) {
     StringBuilder sb = new StringBuilder(s.length());
+    // Noto Sans Ethiopic has no superscript two; keep the unit readable.
+    s = s.replace("m²", "sq m").replace("²", "2");
     s.codePoints()
         .forEach(
             cp -> {

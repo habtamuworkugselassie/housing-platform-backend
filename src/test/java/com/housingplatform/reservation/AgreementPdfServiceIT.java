@@ -27,6 +27,7 @@ class AgreementPdfServiceIT extends BaseIntegrationTest {
   @Autowired BoothService booths;
   @Autowired com.housingplatform.reservation.repository.BoothRepository boothRepo;
   @Autowired AgreementPdfService agreements;
+  @Autowired com.housingplatform.identity.repository.OrganizationRepository organizations;
 
   @Test
   void fillsBothEditionsWithTheReservation() throws Exception {
@@ -63,6 +64,15 @@ class AgreementPdfServiceIT extends BaseIntegrationTest {
     }
     booths.hold(r, List.of("B104", "B105"));
 
+    // A bank sponsor: the annex lists the package benefits and the financing-partner block.
+    pkg.setFeatures("Prime booth of 18 m²; 1,500 free brochures; VIP seating at panel discussions");
+    pkg.setFeaturesAm("ፕሪሚየም ቡዝ 18 ካሬ ሜትር; 1,500 ብሮሸሮች; የቪአይፒ ቦታ");
+    packages.save(pkg);
+    com.housingplatform.identity.domain.Organization org = r.getOrganization();
+    org.setType(com.housingplatform.identity.domain.Organization.OrganizationType.BANK);
+    organizations.save(org);
+    r = reservationRepo.findByReferenceIgnoreCase(reference).orElseThrow();
+
     for (boolean am : new boolean[] {false, true}) {
       byte[] pdf = agreements.render(r, am);
       assertThat(pdf).isNotEmpty();
@@ -71,7 +81,14 @@ class AgreementPdfServiceIT extends BaseIntegrationTest {
         java.nio.file.Files.write(
             java.nio.file.Path.of(dump, "agreement-" + (am ? "am" : "en") + ".pdf"), pdf);
       try (PDDocument doc = Loader.loadPDF(pdf)) {
-        assertThat(doc.getNumberOfPages()).isEqualTo(2);
+        assertThat(doc.getNumberOfPages()).isEqualTo(3);
+        PDFTextStripper annex = new PDFTextStripper();
+        annex.setStartPage(3);
+        annex.setEndPage(3);
+        String annexText = annex.getText(doc);
+        assertThat(annexText).contains(reference).contains("1,500");
+        if (am) assertThat(annexText).contains("ባንኮች").contains("ፕሪሚየም ቡዝ 18");
+        else assertThat(annexText).contains("financial institutions").contains("Prime booth of 18");
         PDFTextStripper stripper = new PDFTextStripper();
         stripper.setStartPage(1);
         stripper.setEndPage(1);
