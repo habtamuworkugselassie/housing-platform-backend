@@ -8,7 +8,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 public class UserContext {
 
   public static UUID getCurrentUserId() {
-    Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+    var authentication = SecurityContextHolder.getContext().getAuthentication();
+    Object principal = authentication == null ? null : authentication.getPrincipal();
     if (principal instanceof Jwt jwt) {
       String userId = jwt.getClaimAsString("sub");
       if (userId != null) {
@@ -36,7 +37,8 @@ public class UserContext {
   }
 
   public static String getCurrentUserEmail() {
-    Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+    var authentication = SecurityContextHolder.getContext().getAuthentication();
+    Object principal = authentication == null ? null : authentication.getPrincipal();
     if (principal instanceof Jwt jwt) {
       return jwt.getClaimAsString("email");
     }
@@ -49,7 +51,8 @@ public class UserContext {
    * merely embeds the word.
    */
   public static boolean hasScope(String scope) {
-    Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+    var authentication = SecurityContextHolder.getContext().getAuthentication();
+    Object principal = authentication == null ? null : authentication.getPrincipal();
     if (principal instanceof Jwt jwt) {
       String scopes = jwt.getClaimAsString("scope");
       if (scopes == null || scopes.isBlank()) {
@@ -65,7 +68,11 @@ public class UserContext {
   }
 
   public static boolean hasRole(String role) {
-    return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+    var authentication = SecurityContextHolder.getContext().getAuthentication();
+    if (authentication == null) {
+      return false;
+    }
+    return authentication.getAuthorities().stream()
         .anyMatch(authority -> authority.getAuthority().equals("ROLE_" + role));
   }
 
@@ -88,7 +95,8 @@ public class UserContext {
   }
 
   public static java.util.Optional<UUID> getCurrentUserOrganizationId() {
-    Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+    var authentication = SecurityContextHolder.getContext().getAuthentication();
+    Object principal = authentication == null ? null : authentication.getPrincipal();
     if (principal instanceof Jwt jwt) {
       String orgId = jwt.getClaimAsString("organization_id");
       if (orgId != null) {
