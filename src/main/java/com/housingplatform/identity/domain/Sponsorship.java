@@ -30,6 +30,10 @@ public class Sponsorship extends BaseAuditEntity {
   @Column(columnDefinition = "TEXT")
   private String features;
 
+  /** Amharic edition of {@link #features}, printed in Annex A of the Amharic agreement. */
+  @Column(name = "features_am", columnDefinition = "TEXT")
+  private String featuresAm;
+
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
   @Builder.Default
