@@ -33,7 +33,9 @@ class ChapaWebhookControllerTest {
             new ObjectMapper(),
             new org.springframework.beans.factory.support.DefaultListableBeanFactory()
                 .getBeanProvider(
-                    com.housingplatform.reservation.service.ReservationPaymentService.class));
+                    com.housingplatform.reservation.service.ReservationPaymentService.class),
+            new org.springframework.beans.factory.support.DefaultListableBeanFactory()
+                .getBeanProvider(com.housingplatform.market.service.ProductOrderService.class));
   }
 
   @Test

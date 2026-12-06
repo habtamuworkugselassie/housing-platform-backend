@@ -31,6 +31,9 @@ public class ChapaWebhookController {
   private final org.springframework.beans.factory.ObjectProvider<
           com.housingplatform.reservation.service.ReservationPaymentService>
       reservationPayments;
+  private final org.springframework.beans.factory.ObjectProvider<
+          com.housingplatform.market.service.ProductOrderService>
+      productOrders;
 
   @PostMapping("/webhook")
   @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
@@ -63,8 +66,11 @@ public class ChapaWebhookController {
     try {
       com.housingplatform.reservation.service.ReservationPaymentService rp =
           reservationPayments.getIfAvailable();
+      com.housingplatform.market.service.ProductOrderService po = productOrders.getIfAvailable();
       if (rp != null && rp.ownsTxRef(txRef)) {
         rp.handleProviderNotification(txRef);
+      } else if (po != null && po.ownsTxRef(txRef)) {
+        po.handleProviderNotification(txRef);
       } else if (balanceService.ownsTxRef(txRef)) {
         balanceService.handleProviderNotification(txRef);
       } else {
