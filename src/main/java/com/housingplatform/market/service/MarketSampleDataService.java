@@ -1,5 +1,8 @@
 package com.housingplatform.market.service;
 
+import com.housingplatform.construction.domain.*;
+import com.housingplatform.construction.repository.BillOfQuantitiesRepository;
+import com.housingplatform.construction.repository.ConstructionProjectRepository;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.OrganizationContact;
 import com.housingplatform.identity.domain.User;
@@ -49,6 +52,13 @@ public class MarketSampleDataService {
   private final TenderMatcher matcher;
   private final PurchaseFeeSettings fees;
   private final PasswordEncoder passwordEncoder;
+  private final ConstructionProjectRepository projects;
+  private final BillOfQuantitiesRepository boqs;
+
+  static final String DEMO_MARK = "[sample] ";
+  static final String DEVELOPER_NAME = "Dream Teams Trading PLC";
+
+  public record DeveloperSummary(int projects, int boqs, int orders, int tenders) {}
 
   public record Summary(int organizations, int listings, int quoteRequests, int orders, int tenders, int bids) {}
 
@@ -69,7 +79,7 @@ public class MarketSampleDataService {
     Organization beta = org("BETA", "Beta Civil Works", Organization.OrganizationType.CONTRACTOR, "Adama", "Grade 2 contractor for structural and MEP works, 14 completed residential projects.");
     Organization gamma = org("GAMMA", "Gamma Finishing", Organization.OrganizationType.FINISHING_CONTRACTOR, "Addis Ababa", "Tiling, gypsum, painting and aluminium works for developers and private clients.");
     Organization studio = org("STUDIO", "Lalibela Design Studio", Organization.OrganizationType.CONSULTANT_ARCHITECT, "Addis Ababa", "Architectural design, permit drawings and supervision for residential and commercial projects.");
-    Optional<Organization> existingDev = organizations.findAll().stream().filter(o -> o.isSample() && o.getType() == Organization.OrganizationType.REAL_ESTATE_COMPANY && o.getStatus() == Organization.OrganizationStatus.APPROVED).findFirst();
+    Optional<Organization> existingDev = dreamTeams().or(() -> organizations.findAll().stream().filter(o -> o.isSample() && o.getType() == Organization.OrganizationType.REAL_ESTATE_COMPANY && o.getStatus() == Organization.OrganizationStatus.APPROVED).findFirst());
     Organization developer = existingDev.orElseGet(() -> org("SUNRISE", "Sunrise Real Estate", Organization.OrganizationType.REAL_ESTATE_COMPANY, "Addis Ababa", "Developer of mid-rise apartment communities in Bole, CMC and Ayat."));
     int orgCount = existingDev.isPresent() ? 7 : 8;
 
@@ -140,14 +150,129 @@ public class MarketSampleDataService {
         TenderInvitation.builder().tender(awarded).organization(gamma).source(TenderInvitation.Source.AUTO_MATCH).notifiedAt(awarded.getPublishedAt()).viewedAt(awarded.getPublishedAt().plusHours(5)).build(),
         TenderInvitation.builder().tender(awarded).organization(alpha).source(TenderInvitation.Source.MANUAL).notifiedAt(awarded.getPublishedAt()).viewedAt(awarded.getPublishedAt().plusDays(1)).build()));
 
+    if (dreamTeams().isPresent()) developerDemo(developer, buyer, title -> created.stream().filter(l -> l.getTitle().startsWith(title)).findFirst().orElseThrow());
     log.info("Marketplace sample data seeded: {} organizations, {} listings", orgCount, created.size());
     return new Summary(orgCount, created.size(), 1, 2, 2, 3);
+  }
+
+
+  private Optional<Organization> dreamTeams() {
+    return organizations.findByNameIgnoreCase(DEVELOPER_NAME).stream().filter(o -> o.getStatus() == Organization.OrganizationStatus.APPROVED).findFirst();
+  }
+
+  /** Adds construction projects, bills of quantities, supplier orders and a tender to Dream Teams Trading PLC. */
+  @Transactional
+  public DeveloperSummary seedDeveloper() {
+    if (!present()) throw new com.housingplatform.shared.exception.BusinessException("Add the marketplace sample data first");
+    Organization dev = dreamTeams().orElseThrow(() -> new com.housingplatform.shared.exception.BusinessException(DEVELOPER_NAME + " is not an approved organization"));
+    if (developerDemoPresent(dev)) throw new com.housingplatform.shared.exception.BusinessException("The developer sample data is already present; remove it first");
+    User buyer = users.findByEmail(BUYER_EMAIL).orElseThrow();
+    Map<String, MarketListing> byTitle = new HashMap<>();
+    for (Organization o : organizations.findAll()) {
+      if (o.getRegistrationNumber() != null && o.getRegistrationNumber().startsWith(REG_PREFIX)) listings.findByOrganizationIdOrderByUpdatedAtDesc(o.getId()).forEach(l -> byTitle.put(l.getTitle(), l));
+    }
+    return developerDemo(dev, buyer, title -> byTitle.entrySet().stream().filter(e -> e.getKey().startsWith(title)).map(Map.Entry::getValue).findFirst().orElseThrow());
+  }
+
+  @Transactional(readOnly = true)
+  public boolean developerDemoPresent() {
+    return dreamTeams().map(this::developerDemoPresent).orElse(false);
+  }
+
+  private boolean developerDemoPresent(Organization dev) {
+    return projects.findAll().stream().anyMatch(p -> dev.getId().equals(p.getRealEstateCompanyId()) && p.getDescription() != null && p.getDescription().startsWith(DEMO_MARK));
+  }
+
+  private DeveloperSummary developerDemo(Organization dev, User buyer, java.util.function.Function<String, MarketListing> find) {
+    ConstructionProject ayat = projects.save(ConstructionProject.builder().name("Ayat Phase 3, Block C (G+7)").description(DEMO_MARK + "48-unit apartment block, reinforced-concrete frame.")
+        .realEstateCompanyId(dev.getId()).status(ConstructionProject.ProjectStatus.IN_PROGRESS).type(ConstructionProject.ProjectType.NEW_CONSTRUCTION)
+        .startDate(LocalDate.now().minusDays(120)).plannedEndDate(LocalDate.now().plusDays(300)).budget(new BigDecimal("52000000")).totalCost(new BigDecimal("14800000"))
+        .currency(com.housingplatform.shared.domain.Currency.ETB).locationAddress("Plot 14, Block C, Ayat").locationCity("Addis Ababa").locationCountry("Ethiopia").build());
+    ConstructionProject cmc = projects.save(ConstructionProject.builder().name("CMC Residences, Block A").description(DEMO_MARK + "36 apartments, finishing and fit-out.")
+        .realEstateCompanyId(dev.getId()).status(ConstructionProject.ProjectStatus.PLANNING).type(ConstructionProject.ProjectType.NEW_CONSTRUCTION)
+        .startDate(LocalDate.now().plusDays(30)).plannedEndDate(LocalDate.now().plusDays(330)).budget(new BigDecimal("18000000")).totalCost(BigDecimal.ZERO)
+        .currency(com.housingplatform.shared.domain.Currency.ETB).locationAddress("CMC, near the roundabout").locationCity("Addis Ababa").locationCountry("Ethiopia").build());
+    ayat.getPhases().add(phase(ayat, "Foundation and piling", ConstructionPhase.PhaseType.FOUNDATION, ConstructionPhase.PhaseStatus.COMPLETED, 100, 1, "9000000", "8700000"));
+    ayat.getPhases().add(phase(ayat, "Structural frame", ConstructionPhase.PhaseType.FRAMING, ConstructionPhase.PhaseStatus.IN_PROGRESS, 45, 2, "26000000", "6100000"));
+    ayat.getPhases().add(phase(ayat, "Finishing", ConstructionPhase.PhaseType.FINISHING, ConstructionPhase.PhaseStatus.NOT_STARTED, 0, 3, "17000000", "0"));
+    projects.save(ayat);
+
+    MarketListing cement = find.apply("Derba OPC 42.5N");
+    MarketListing stone = find.apply("Crushed stone 02");
+    MarketListing sand = find.apply("River sand");
+    MarketListing blocks = find.apply("Hollow concrete block");
+    MarketListing tiles = find.apply("Porcelain floor tile");
+    MarketListing paint = find.apply("Emulsion interior paint");
+    BillOfQuantities structure = boq(ayat, "Block C structure and masonry", cement, "400", stone, "120", sand, "80", blocks, "6000");
+    BillOfQuantities finishing = boq(cmc, "Block A finishing materials", tiles, "900", paint, "120", null, null, null, null);
+
+    List<ProductOrder> placed = new ArrayList<>();
+    placed.add(projectOrder(buyer, dev, ayat, structure, cement, "150", ProductOrder.PaymentMethod.BANK_TRANSFER, ProductOrder.Status.DISPATCHED, "SAMPLE-P1"));
+    ProductOrder done = projectOrder(buyer, dev, ayat, structure, stone, "60", ProductOrder.PaymentMethod.ON_DELIVERY, ProductOrder.Status.DELIVERED, "SAMPLE-P2");
+    placed.add(done);
+    placed.add(projectOrder(buyer, dev, ayat, structure, blocks, "2500", ProductOrder.PaymentMethod.ONLINE, ProductOrder.Status.PLACED, "SAMPLE-P3"));
+    orders.saveAll(placed);
+
+    MarketCategory design = categories.loadBySlug("services-finishing");
+    Tender t = tender(dev, design, "Aluminium windows and doors, CMC Residences Block A", "Supply and installation of aluminium windows and doors for 36 apartments, with samples approved before production.", "CMC, Addis Ababa", new BigDecimal("3500000"), new BigDecimal("5200000"), true, LocalDateTime.now().plusDays(14), Tender.Status.OPEN);
+    t.setReference("TND-" + java.time.Year.now().getValue() + "-SMP03");
+    tenders.save(t);
+    TenderService.record(t, Tender.Status.OPEN, "Published (sample)");
+    return new DeveloperSummary(2, 2, placed.size(), 1);
+  }
+
+  private static ConstructionPhase phase(ConstructionProject p, String name, ConstructionPhase.PhaseType type, ConstructionPhase.PhaseStatus status, int pct, int seq, String budget, String cost) {
+    return ConstructionPhase.builder().project(p).name(name).type(type).status(status).completionPercentage(pct).sequence(seq).budget(new BigDecimal(budget)).actualCost(new BigDecimal(cost))
+        .startDate(LocalDate.now().minusDays(120L - seq * 30L)).plannedEndDate(LocalDate.now().plusDays(seq * 90L)).build();
+  }
+
+  private BillOfQuantities boq(ConstructionProject p, String name, Object... pairs) {
+    BillOfQuantities b = BillOfQuantities.builder().project(p).name(name).description(DEMO_MARK + "Priced from the marketplace catalogue.").status(BillOfQuantities.BoQStatus.APPROVED).build();
+    BigDecimal total = BigDecimal.ZERO;
+    int seq = 1;
+    for (int i = 0; i + 1 < pairs.length; i += 2) {
+      if (pairs[i] == null) continue;
+      MarketListing l = (MarketListing) pairs[i];
+      BigDecimal qty = new BigDecimal((String) pairs[i + 1]);
+      BigDecimal price = MarketListingService.normalisedPrice(l);
+      BigDecimal line = qty.multiply(price);
+      b.getItems().add(BoQItem.builder().billOfQuantities(b).itemName(l.getTitle()).unit(l.getUnit()).quantity(qty).unitPrice(price).totalPrice(line).listingId(l.getId()).categoryId(l.getCategory().getId()).sequence(seq++).build());
+      total = total.add(line);
+    }
+    b.setTotalEstimatedCost(total);
+    return boqs.save(b);
+  }
+
+  private ProductOrder projectOrder(User buyer, Organization dev, ConstructionProject p, BillOfQuantities b, MarketListing l, String qty, ProductOrder.PaymentMethod method, ProductOrder.Status status, String code) {
+    boolean live = status != ProductOrder.Status.PLACED;
+    ProductOrder o = order(buyer, l.getOrganization(), l, qty, method, live ? ProductOrder.Status.DISPATCHED : status, live ? ProductOrder.PaymentStatus.PAID : ProductOrder.PaymentStatus.NONE);
+    o.setOrderNumber("PO-" + java.time.Year.now().getValue() + "-" + code);
+    o.setBuyerOrgId(dev.getId());
+    o.setProjectId(p.getId());
+    o.setBoqId(b.getId());
+    o.setDeliveryAddress(p.getLocationAddress() + ", " + p.getLocationCity());
+    BoQItem line = b.getItems().stream().filter(i -> l.getId().equals(i.getListingId())).findFirst().orElseThrow();
+    o.getItems().get(0).setBoqItemId(line.getId());
+    if (status == ProductOrder.Status.DELIVERED) {
+      o.setStatus(ProductOrder.Status.DELIVERED);
+      o.setDeliveredAt(LocalDateTime.now().minusDays(2));
+      o.getHistory().add(ProductOrderHistory.builder().order(o).status(ProductOrder.Status.DELIVERED).note("Received on site").createdAt(LocalDateTime.now().minusDays(2)).build());
+    }
+    return o;
   }
 
   @Transactional
   public Summary remove() {
     List<Organization> sample = organizations.findAll().stream().filter(o -> o.getRegistrationNumber() != null && o.getRegistrationNumber().startsWith(REG_PREFIX)).toList();
     int lst = 0, tnd = 0, bd = 0, qr = 0, od = 0;
+    // Developer demo: product orders tied to sample projects, then their bills and projects.
+    for (ConstructionProject p : projects.findAll()) {
+      if (p.getDescription() == null || !p.getDescription().startsWith(DEMO_MARK)) continue;
+      orders.deleteAll(orders.findByProjectIdOrderByCreatedAtDesc(p.getId()));
+      orders.flush();
+      boqs.deleteAll(boqs.findByProjectId(p.getId()));
+      projects.delete(p);
+    }
     // Tenders first (bids, questions and invitations hang off them), including those posted by a
     // pre-existing sample developer.
     for (Tender t : tenders.findAll()) {
