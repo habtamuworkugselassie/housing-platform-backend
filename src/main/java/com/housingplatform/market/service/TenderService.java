@@ -57,12 +57,15 @@ public class TenderService {
 
   // ------------------------------------------------------------------ public board
 
-  public record BoardFilters(String category, String region, String q, Tender.Status status) {}
+  public record BoardFilters(String category, String region, String q, Tender.Status status, UUID developerId) {
+    public BoardFilters(String category, String region, String q, Tender.Status status) { this(category, region, q, status, null); }
+  }
 
   @Transactional(readOnly = true)
   public Page<TenderResponse> board(BoardFilters f, int page, int size) {
     Specification<Tender> spec = (root, cq, cb) -> cb.and(cb.equal(root.get("visibility"), Tender.Visibility.PUBLIC), cb.notEqual(root.get("status"), Tender.Status.DRAFT), cb.notEqual(root.get("status"), Tender.Status.CANCELLED));
     if (f.status() != null) spec = spec.and((root, cq, cb) -> cb.equal(root.get("status"), f.status()));
+    if (f.developerId() != null) spec = spec.and((root, cq, cb) -> cb.equal(root.get("developer").get("id"), f.developerId()));
     if (f.category() != null && !f.category().isBlank()) {
       MarketCategory c = categories.loadBySlug(f.category().trim());
       spec = spec.and((root, cq, cb) -> c.getParent() == null ? cb.equal(root.get("category").get("parent").get("id"), c.getId()) : cb.equal(root.get("category").get("id"), c.getId()));

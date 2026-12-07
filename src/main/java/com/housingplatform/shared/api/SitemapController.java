@@ -1,6 +1,8 @@
 package com.housingplatform.shared.api;
 
 import com.housingplatform.identity.domain.Organization;
+import com.housingplatform.market.domain.MarketListing;
+import com.housingplatform.market.domain.Tender;
 import com.housingplatform.property.domain.Property;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -91,6 +93,12 @@ public class SitemapController {
   private static final String NEWEST_PUBLIC_ORGANIZATION =
       "SELECT max(updated_at) FROM organizations WHERE status = ?";
 
+  private static final String NEWEST_PUBLIC_LISTING =
+      "SELECT max(updated_at) FROM market_listings WHERE status = ?";
+
+  private static final String NEWEST_PUBLIC_TENDER =
+      "SELECT max(updated_at) FROM tenders WHERE visibility = ? AND status NOT IN (?, ?)";
+
   /**
    * The static URLs, given the three high-water marks the index pages share.
    *
@@ -98,7 +106,11 @@ public class SitemapController {
    * values between them, so the alternative is eight redundant round trips per sitemap fetch.
    */
   private List<StaticRoute> staticRoutes(
-      String newestProperty, String newestBuilding, String newestOrganization) {
+      String newestProperty,
+      String newestBuilding,
+      String newestOrganization,
+      String newestListing,
+      String newestTender) {
     return List.of(
         // The expo landing page. Its copy is frontend-side, but the page also renders the
         // newest public listings, so the listings' own high-water mark is a truthful lastmod.
@@ -106,13 +118,19 @@ public class SitemapController {
         new StaticRoute("/real-estate", "daily", "0.9", newestProperty, true),
         new StaticRoute("/properties", "daily", "0.9", newestProperty, true),
         new StaticRoute("/buildings", "daily", "0.8", newestBuilding, true),
-        new StaticRoute("/marketplace/contractors", "weekly", "0.8", newestOrganization, true),
-        new StaticRoute("/marketplace/banks", "weekly", "0.7", newestOrganization, true),
-        new StaticRoute("/marketplace/insurance", "weekly", "0.7", newestOrganization, true),
+        new StaticRoute("/marketplace/products", "daily", "0.8", newestListing, true),
+        new StaticRoute("/marketplace/services", "daily", "0.8", newestListing, true),
+        new StaticRoute("/marketplace/tenders", "daily", "0.8", newestTender, true),
+        new StaticRoute("/directory", "weekly", "0.8", newestOrganization, true),
+        new StaticRoute("/directory/developers", "weekly", "0.7", newestOrganization, true),
+        new StaticRoute("/directory/contractors", "weekly", "0.8", newestOrganization, true),
+        new StaticRoute("/directory/banks", "weekly", "0.7", newestOrganization, true),
+        new StaticRoute("/directory/insurance", "weekly", "0.7", newestOrganization, true),
         new StaticRoute(
-            "/marketplace/consultants-and-architects", "weekly", "0.7", newestOrganization, true),
-        new StaticRoute("/marketplace/suppliers", "weekly", "0.7", newestOrganization, true),
-        new StaticRoute("/marketplace/finishing-work", "weekly", "0.7", newestOrganization, true),
+            "/directory/consultants-and-architects", "weekly", "0.7", newestOrganization, true),
+        new StaticRoute("/directory/suppliers", "weekly", "0.7", newestOrganization, true),
+        new StaticRoute("/directory/finishing-work", "weekly", "0.7", newestOrganization, true),
+        new StaticRoute("/directory/media", "weekly", "0.6", newestOrganization, true),
         // Long-form editorial; it changes when someone edits the frontend, not when a row moves.
         new StaticRoute("/ethiopia-real-estate-market", "monthly", "0.8", null, false));
   }
@@ -130,12 +148,18 @@ public class SitemapController {
       Property.PropertyStatus.AVAILABLE.name(), Organization.OrganizationStatus.APPROVED.name()
     };
     Object[] approvedOrgArgs = {Organization.OrganizationStatus.APPROVED.name()};
+    Object[] listingArgs = {MarketListing.Status.PUBLISHED.name()};
+    Object[] tenderArgs = {
+      Tender.Visibility.PUBLIC.name(), Tender.Status.DRAFT.name(), Tender.Status.CANCELLED.name()
+    };
 
     List<StaticRoute> routes =
         staticRoutes(
             newestUpdate(NEWEST_PUBLIC_PROPERTY, "properties index", propertyArgs),
             newestUpdate(NEWEST_PUBLIC_BUILDING, "buildings index", approvedOrgArgs),
-            newestUpdate(NEWEST_PUBLIC_ORGANIZATION, "organizations index", approvedOrgArgs));
+            newestUpdate(NEWEST_PUBLIC_ORGANIZATION, "organizations index", approvedOrgArgs),
+            newestUpdate(NEWEST_PUBLIC_LISTING, "listings index", listingArgs),
+            newestUpdate(NEWEST_PUBLIC_TENDER, "tenders index", tenderArgs));
     for (StaticRoute route : routes) {
       String english = BASE_URL + route.path();
       if (!route.amharic()) {
@@ -188,6 +212,29 @@ public class SitemapController {
         "organizations",
         "SELECT id::varchar AS id, updated_at AS updated_at FROM organizations WHERE status = ?",
         approvedOrgArgs);
+
+    // Marketplace listings: PUBLISHED only; the public detail route is /marketplace/listings/{slug}.
+    appendRows(
+        xml,
+        "/marketplace/listings/",
+        "weekly",
+        "0.7",
+        "listings",
+        "SELECT l.slug AS id, l.updated_at AS updated_at FROM market_listings l"
+            + " JOIN organizations o ON o.id = l.organization_id"
+            + " WHERE l.status = ? AND o.status = ?",
+        new Object[] {MarketListing.Status.PUBLISHED.name(), Organization.OrganizationStatus.APPROVED.name()});
+
+    // Tenders: public and past DRAFT, never CANCELLED; the detail route is keyed by reference.
+    appendRows(
+        xml,
+        "/marketplace/tenders/",
+        "weekly",
+        "0.7",
+        "tenders",
+        "SELECT t.reference AS id, t.updated_at AS updated_at FROM tenders t"
+            + " WHERE t.visibility = ? AND t.status NOT IN (?, ?)",
+        tenderArgs);
 
     xml.append("</urlset>");
     return xml.toString();
