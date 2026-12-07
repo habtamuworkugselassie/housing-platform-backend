@@ -25,6 +25,10 @@ public class MaterialOrder extends BaseAuditEntity {
   @JoinColumn(name = "project_id")
   private ConstructionProject project;
 
+  /** The marketplace order this material order mirrors, when it was placed through the marketplace. */
+  @Column(name = "product_order_id")
+  private UUID productOrderId;
+
   @Column(name = "supplier_id", nullable = false)
   private UUID supplierId; // Organization ID with type SUPPLIER
 

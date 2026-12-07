@@ -150,6 +150,23 @@ public class MaterialOrderServiceImpl implements MaterialOrderService {
 
   @Override
   @Transactional(readOnly = true)
+  public Page<MaterialOrderResponse> getMyOrders(MaterialOrder.OrderStatus status, Pageable pageable) {
+    Page<MaterialOrder> orders;
+    if (accessGuard.isAdmin()) {
+      orders = status != null ? orderRepository.findByStatus(status, pageable) : orderRepository.findAll(pageable);
+    } else {
+      UUID org = accessGuard.currentOrganizationId().orElse(new UUID(0, 0));
+      java.util.Set<UUID> projectIds = new java.util.HashSet<>(accessGuard.accessibleProjectIds());
+      if (projectIds.isEmpty()) projectIds.add(new UUID(0, 0));
+      orders = status != null
+          ? orderRepository.findForOrganizationOrProjectsAndStatus(org, projectIds, status, pageable)
+          : orderRepository.findForOrganizationOrProjects(org, projectIds, pageable);
+    }
+    return orders.map(this::enrichOrderResponse);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public Page<MaterialOrderResponse> getOrdersBySupplier(
       UUID supplierId, MaterialOrder.OrderStatus status, Pageable pageable) {
     // A supplier's order book is visible only to that supplier organization (and admins). Anyone

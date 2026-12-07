@@ -61,7 +61,7 @@ public class SiteStockService implements ApplicationRunner {
   }
 
   /** The material record the supplier's listing stands for, created on first delivery. */
-  private Material materialFor(ProductOrder o, ProductOrderItem i) {
+  Material materialFor(ProductOrder o, ProductOrderItem i) {
     MarketListing l = i.getListing();
     if (l != null && l.getMaterialId() != null) {
       Optional<Material> linked = materials.findById(l.getMaterialId());

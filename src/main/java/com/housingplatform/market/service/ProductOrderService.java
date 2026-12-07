@@ -82,6 +82,7 @@ public class ProductOrderService {
   private final MarketNotifier notifier;
   private final ConstructionAccessGuard projectGuard;
   private final SiteStockService siteStock;
+  private final MaterialOrderMirror materialMirror;
   private final ConstructionProjectRepository projects;
 
   @Value("${app.frontend-base-url:http://localhost:5173}")
@@ -259,6 +260,7 @@ public class ProductOrderService {
     o.setStatus(Status.PLACED);
     record(o, Status.PLACED, null);
     ProductOrder saved = orders.save(o);
+    materialMirror.sync(saved);
     notifier.orderPlaced(saved);
   }
 
@@ -554,6 +556,7 @@ public class ProductOrderService {
   private void move(ProductOrder o, Status to, String note) {
     o.setStatus(to);
     record(o, to, note);
+    if (o.getId() != null) materialMirror.sync(o);
   }
 
   private static void record(ProductOrder o, Status s, String note) {

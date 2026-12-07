@@ -38,6 +38,7 @@ class BoqOrderIT extends BaseIntegrationTest {
   @Autowired ConstructionProjectRepository projects;
   @Autowired OrganizationRepository organizations;
   @Autowired MarketCategoryService categories;
+  @Autowired com.housingplatform.construction.service.MaterialOrderService materialOrders;
   @Autowired com.housingplatform.construction.repository.MaterialInventoryRepository inventories;
   @Autowired MarketListingRepository listings;
 
@@ -149,6 +150,10 @@ class BoqOrderIT extends BaseIntegrationTest {
     assertThat(items.get(1).getOrderedQuantity()).isEqualByComparingTo("40");
     assertThat(items.get(0).getDeliveredQuantity()).isEqualByComparingTo("0");
     assertThat(orders.forProject(project.getId())).hasSize(3);
+    // each marketplace order has a material order beside it, visible to the developer without filters
+    var mine = materialOrders.getMyOrders(null, org.springframework.data.domain.PageRequest.of(0, 20));
+    assertThat(mine.getTotalElements()).isEqualTo(3);
+    assertThat(mine.getContent()).allSatisfy(m -> assertThat(m.getStatus()).isEqualTo(com.housingplatform.construction.domain.MaterialOrder.OrderStatus.PENDING));
     assertThat(orders.forMyProjects()).hasSize(3);
     var stock = orders.projectStock();
     assertThat(stock).hasSize(2);
@@ -186,6 +191,7 @@ class BoqOrderIT extends BaseIntegrationTest {
     ConstructionTestAuth.signIn(siteEngineer, developer.getId(), "realtor");
     assertThat(orders.one(again).getActions()).contains("confirmDelivery");
     orders.confirmDelivery(again, "Received on site");
+    assertThat(materialOrders.getMyOrders(com.housingplatform.construction.domain.MaterialOrder.OrderStatus.DELIVERED, org.springframework.data.domain.PageRequest.of(0, 20)).getTotalElements()).isEqualTo(1);
     assertThat(boqs.getBoQById(boq.getId()).getItems().get(0).getDeliveredQuantity()).isEqualByComparingTo("400");
     var stock = inventories.findByProjectId(project.getId());
     assertThat(stock).hasSize(1);

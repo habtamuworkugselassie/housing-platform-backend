@@ -19,6 +19,9 @@ public interface MaterialOrderService {
 
   Page<MaterialOrderResponse> getOrdersByProject(UUID projectId, Pageable pageable);
 
+  /** Orders the caller supplies plus orders placed for projects the caller can access (all, for admins). */
+  Page<MaterialOrderResponse> getMyOrders(MaterialOrder.OrderStatus status, Pageable pageable);
+
   MaterialOrderResponse updateOrderStatus(UUID orderId, MaterialOrder.OrderStatus status);
 
   MaterialOrderResponse updateOrderDelivery(UUID orderId, java.time.LocalDate deliveryDate);
