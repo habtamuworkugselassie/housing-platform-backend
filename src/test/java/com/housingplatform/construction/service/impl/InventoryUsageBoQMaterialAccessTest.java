@@ -62,6 +62,7 @@ class InventoryUsageBoQMaterialAccessTest {
   @Mock private MaterialUsageRepository usageRepository;
   @Mock private MaterialOrderRepository orderRepository;
   @Mock private BillOfQuantitiesRepository boqRepository;
+  @Mock private com.housingplatform.market.repository.MarketListingRepository listingRepository;
   @Mock private MaterialInventoryMapper inventoryMapper;
   @Mock private MaterialUsageMapper usageMapper;
   @Mock private BillOfQuantitiesMapper boqMapper;
@@ -94,7 +95,7 @@ class InventoryUsageBoQMaterialAccessTest {
             inventoryRepository,
             orderRepository,
             guard);
-    boqService = new BillOfQuantitiesServiceImpl(boqRepository, boqMapper, guard);
+    boqService = new BillOfQuantitiesServiceImpl(boqRepository, boqMapper, guard, listingRepository);
     materialService = new MaterialServiceImpl(materialRepository, materialMapper, guard);
 
     project =
