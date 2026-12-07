@@ -8,12 +8,15 @@ import com.housingplatform.construction.dto.BoQItemRequest;
 import com.housingplatform.construction.dto.BoQItemResponse;
 import java.util.List;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(
     componentModel = "spring",
     nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 public interface BillOfQuantitiesMapper {
+  // Lines are built by the service (catalogue lookup, totals, sequence), not mapped blindly.
+  @Mapping(target = "items", ignore = true)
   BillOfQuantities toEntity(BillOfQuantitiesRequest request);
 
   BillOfQuantitiesResponse toResponse(BillOfQuantities boq);

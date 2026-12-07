@@ -185,7 +185,7 @@ public class MarketListingService {
   }
 
   /** Unit price, VAT inclusive, per the listing's unit (base-unit conversion is a Phase 2 item). */
-  static BigDecimal normalisedPrice(MarketListing l) {
+  public static BigDecimal normalisedPrice(MarketListing l) {
     BigDecimal p =
         switch (l.getPriceModel()) {
           case FIXED, PER_UNIT -> l.getUnitPrice();

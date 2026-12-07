@@ -40,5 +40,13 @@ public class BoQItem extends BaseEntity {
   @Column(name = "material_id")
   private UUID materialId; // Optional: link to supplier material catalog
 
+  /** Marketplace listing the line was priced from, when picked from the catalogue. */
+  @Column(name = "listing_id")
+  private UUID listingId;
+
+  /** Marketplace category of the line, set from the listing or chosen directly. */
+  @Column(name = "category_id")
+  private UUID categoryId;
+
   private Integer sequence;
 }

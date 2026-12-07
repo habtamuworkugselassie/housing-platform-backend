@@ -6,10 +6,14 @@ import com.housingplatform.construction.domain.ConstructionProject;
 import com.housingplatform.construction.dto.BillOfQuantitiesRequest;
 import com.housingplatform.construction.dto.BillOfQuantitiesResponse;
 import com.housingplatform.construction.dto.BoQItemRequest;
+import com.housingplatform.construction.dto.BoQItemResponse;
 import com.housingplatform.construction.repository.BillOfQuantitiesRepository;
 import com.housingplatform.construction.service.BillOfQuantitiesMapper;
 import com.housingplatform.construction.service.BillOfQuantitiesService;
 import com.housingplatform.construction.service.ConstructionAccessGuard;
+import com.housingplatform.market.domain.MarketListing;
+import com.housingplatform.market.repository.MarketListingRepository;
+import com.housingplatform.market.service.MarketListingService;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
@@ -17,6 +21,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -32,6 +38,7 @@ public class BillOfQuantitiesServiceImpl implements BillOfQuantitiesService {
   private final BillOfQuantitiesRepository boqRepository;
   private final BillOfQuantitiesMapper boqMapper;
   private final ConstructionAccessGuard accessGuard;
+  private final MarketListingRepository listings;
 
   /** Loads a BoQ the caller may access (see {@link ConstructionAccessGuard#canAccessBoQ}). */
   private BillOfQuantities requireBoQ(UUID id) {
@@ -68,32 +75,85 @@ public class BillOfQuantitiesServiceImpl implements BillOfQuantitiesService {
     BillOfQuantities boq = boqMapper.toEntity(request);
     bindOwner(boq, request.getProjectId(), request.getPropertyId());
     boq.setStatus(BillOfQuantities.BoQStatus.DRAFT);
-
-    // Calculate total cost
-    BigDecimal totalCost =
-        request.getItems().stream()
-            .map(item -> item.getQuantity().multiply(item.getUnitPrice()))
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-    boq.setTotalEstimatedCost(totalCost);
-
-    // Create items
-    for (int i = 0; i < request.getItems().size(); i++) {
-      BoQItemRequest itemRequest = request.getItems().get(i);
-      BoQItem item = boqMapper.toItemEntity(itemRequest);
-      item.setBillOfQuantities(boq);
-      item.setTotalPrice(itemRequest.getQuantity().multiply(itemRequest.getUnitPrice()));
-      item.setSequence(i + 1);
-      boq.getItems().add(item);
-    }
+    boq.setTotalEstimatedCost(addItems(boq, request.getItems()));
 
     BillOfQuantities saved = boqRepository.save(boq);
-    return boqMapper.toResponse(saved);
+    return enrich(boqMapper.toResponse(saved));
+  }
+
+  /**
+   * Builds the lines. A line picked from the catalogue ({@code listingId}) takes its name, unit
+   * and price from the listing unless the request overrides them; the price is the listing's
+   * VAT-inclusive price per its unit, so BoQ totals are comparable with the marketplace.
+   */
+  private BigDecimal addItems(BillOfQuantities boq, List<BoQItemRequest> requests) {
+    List<BoQItemRequest> items = requests == null ? List.of() : requests;
+    Map<UUID, MarketListing> picked = listingsFor(items.stream().map(BoQItemRequest::getListingId));
+    BigDecimal totalCost = BigDecimal.ZERO;
+    for (int i = 0; i < items.size(); i++) {
+      BoQItemRequest r = items.get(i);
+      BoQItem item = boqMapper.toItemEntity(r);
+      MarketListing l = r.getListingId() == null ? null : picked.get(r.getListingId());
+      if (r.getListingId() != null && l == null) {
+        throw new BusinessException("Listing " + r.getListingId() + " is not in the marketplace");
+      }
+      if (l != null) {
+        if (isBlank(item.getItemName())) item.setItemName(l.getTitle());
+        if (isBlank(item.getUnit())) item.setUnit(l.getUnit() != null ? l.getUnit() : l.getCategory().getBaseUnit());
+        if (item.getUnitPrice() == null) item.setUnitPrice(MarketListingService.normalisedPrice(l));
+        if (item.getCategoryId() == null) item.setCategoryId(l.getCategory().getId());
+        if (item.getMaterialId() == null) item.setMaterialId(l.getMaterialId());
+      }
+      if (isBlank(item.getItemName())) throw new BusinessException("Line " + (i + 1) + ": item name is required");
+      if (isBlank(item.getUnit())) throw new BusinessException("Line " + (i + 1) + ": unit is required");
+      if (item.getQuantity() == null || item.getQuantity().signum() <= 0) throw new BusinessException("Line " + (i + 1) + ": quantity must be positive");
+      if (item.getUnitPrice() == null) {
+        throw new BusinessException("Line " + (i + 1) + ": unit price is required (the listing has no fixed price)");
+      }
+      item.setBillOfQuantities(boq);
+      item.setTotalPrice(item.getQuantity().multiply(item.getUnitPrice()));
+      item.setSequence(i + 1);
+      boq.getItems().add(item);
+      totalCost = totalCost.add(item.getTotalPrice());
+    }
+    return totalCost;
+  }
+
+  private static boolean isBlank(String v) {
+    return v == null || v.isBlank();
+  }
+
+  private Map<UUID, MarketListing> listingsFor(java.util.stream.Stream<UUID> ids) {
+    List<UUID> wanted = ids.filter(Objects::nonNull).distinct().toList();
+    if (wanted.isEmpty()) return Map.of();
+    return listings.findAllById(wanted).stream().collect(Collectors.toMap(MarketListing::getId, Function.identity()));
+  }
+
+  /** Adds today's catalogue view of each linked line: title, seller, current price, availability. */
+  private BillOfQuantitiesResponse enrich(BillOfQuantitiesResponse resp) {
+    if (resp == null || resp.getItems() == null || resp.getItems().isEmpty()) return resp;
+    Map<UUID, MarketListing> byId = listingsFor(resp.getItems().stream().map(BoQItemResponse::getListingId));
+    for (BoQItemResponse item : resp.getItems()) {
+      if (item.getListingId() == null) continue;
+      MarketListing l = byId.get(item.getListingId());
+      if (l == null) {
+        item.setListingAvailable(false);
+        continue;
+      }
+      item.setListingTitle(l.getTitle());
+      item.setListingSlug(l.getSlug());
+      item.setSellerName(l.getOrganization().getName());
+      item.setCategoryName(l.getCategory().getNameEn());
+      item.setCurrentUnitPrice(MarketListingService.normalisedPrice(l));
+      item.setListingAvailable(l.isPublic());
+    }
+    return resp;
   }
 
   @Override
   @Transactional(readOnly = true)
   public BillOfQuantitiesResponse getBoQById(UUID id) {
-    return boqMapper.toResponse(requireBoQ(id));
+    return enrich(boqMapper.toResponse(requireBoQ(id)));
   }
 
   @Override
@@ -125,7 +185,7 @@ public class BillOfQuantitiesServiceImpl implements BillOfQuantitiesService {
       boqs = new ArrayList<>(visible.values());
     }
 
-    return boqs.stream().map(boqMapper::toResponse).collect(Collectors.toList());
+    return boqs.stream().map(boqMapper::toResponse).map(this::enrich).collect(Collectors.toList());
   }
 
   @Override
@@ -140,21 +200,10 @@ public class BillOfQuantitiesServiceImpl implements BillOfQuantitiesService {
     boq.setDescription(request.getDescription());
     bindOwner(boq, request.getProjectId(), request.getPropertyId());
 
-    // Recalculate total and add items
-    BigDecimal totalCost = BigDecimal.ZERO;
-    for (int i = 0; i < request.getItems().size(); i++) {
-      BoQItemRequest itemRequest = request.getItems().get(i);
-      BoQItem item = boqMapper.toItemEntity(itemRequest);
-      item.setBillOfQuantities(boq);
-      item.setTotalPrice(itemRequest.getQuantity().multiply(itemRequest.getUnitPrice()));
-      item.setSequence(i + 1);
-      boq.getItems().add(item);
-      totalCost = totalCost.add(item.getTotalPrice());
-    }
-    boq.setTotalEstimatedCost(totalCost);
+    boq.setTotalEstimatedCost(addItems(boq, request.getItems()));
 
     BillOfQuantities updated = boqRepository.save(boq);
-    return boqMapper.toResponse(updated);
+    return enrich(boqMapper.toResponse(updated));
   }
 
   @Override

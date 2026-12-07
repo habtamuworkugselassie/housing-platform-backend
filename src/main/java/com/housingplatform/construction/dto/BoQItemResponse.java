@@ -20,5 +20,17 @@ public class BoQItemResponse {
   private BigDecimal unitPrice;
   private BigDecimal totalPrice;
   private UUID materialId;
+  private UUID listingId;
+  private UUID categoryId;
   private Integer sequence;
+
+  // Catalogue snapshot, filled when the line is linked to a listing.
+  private String listingTitle;
+  private String listingSlug;
+  private String sellerName;
+  private String categoryName;
+  /** The listing's price today, VAT inclusive, per its unit; null if it is no longer priced. */
+  private BigDecimal currentUnitPrice;
+  /** True while the listing is published; a line keeps its link when the listing goes away. */
+  private Boolean listingAvailable;
 }
