@@ -83,6 +83,10 @@ public class ProductOrder extends BaseAuditEntity {
   @Column(name = "boq_id")
   private UUID boqId;
 
+  /** Set once the delivered items have been added to the project's inventory. */
+  @Column(name = "site_stocked_at")
+  private LocalDateTime siteStockedAt;
+
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 20)
   @Builder.Default

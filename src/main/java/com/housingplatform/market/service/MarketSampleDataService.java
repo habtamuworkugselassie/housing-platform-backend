@@ -54,6 +54,9 @@ public class MarketSampleDataService {
   private final PasswordEncoder passwordEncoder;
   private final ConstructionProjectRepository projects;
   private final BillOfQuantitiesRepository boqs;
+  private final SiteStockService siteStock;
+  private final com.housingplatform.construction.repository.MaterialInventoryRepository inventories;
+  private final com.housingplatform.construction.repository.MaterialRepository materials;
 
   static final String DEMO_MARK = "[sample] ";
   static final String DEVELOPER_NAME = "Dream Teams Trading PLC";
@@ -212,6 +215,7 @@ public class MarketSampleDataService {
     placed.add(done);
     placed.add(projectOrder(buyer, dev, ayat, structure, blocks, "2500", ProductOrder.PaymentMethod.ONLINE, ProductOrder.Status.PLACED, "SAMPLE-P3"));
     orders.saveAll(placed);
+    siteStock.receive(done);
 
     MarketCategory design = categories.loadBySlug("services-finishing");
     Tender t = tender(dev, design, "Aluminium windows and doors, CMC Residences Block A", "Supply and installation of aluminium windows and doors for 36 apartments, with samples approved before production.", "CMC, Addis Ababa", new BigDecimal("3500000"), new BigDecimal("5200000"), true, LocalDateTime.now().plusDays(14), Tender.Status.OPEN);
@@ -270,6 +274,7 @@ public class MarketSampleDataService {
       if (p.getDescription() == null || !p.getDescription().startsWith(DEMO_MARK)) continue;
       orders.deleteAll(orders.findByProjectIdOrderByCreatedAtDesc(p.getId()));
       orders.flush();
+      inventories.deleteAll(inventories.findByProjectId(p.getId()));
       boqs.deleteAll(boqs.findByProjectId(p.getId()));
       projects.delete(p);
     }
@@ -302,6 +307,7 @@ public class MarketSampleDataService {
       users.delete(u);
     });
     orders.flush();
+    for (Organization o : sample) materials.deleteAll(materials.findBySupplierId(o.getId()));
     for (Organization o : sample) {
       List<MarketListing> ls = listings.findByOrganizationIdOrderByUpdatedAtDesc(o.getId());
       lst += ls.size();

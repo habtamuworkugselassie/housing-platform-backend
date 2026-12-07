@@ -81,6 +81,7 @@ public class ProductOrderService {
   private final MediaStorageService storage;
   private final MarketNotifier notifier;
   private final ConstructionAccessGuard projectGuard;
+  private final SiteStockService siteStock;
   private final ConstructionProjectRepository projects;
 
   @Value("${app.frontend-base-url:http://localhost:5173}")
@@ -391,6 +392,7 @@ public class ProductOrderService {
       move(o, Status.DELIVERED, note);
     }
     orders.save(o);
+    siteStock.receive(o);
     notifier.buyerUpdatedOrder(o, "delivery confirmed by the buyer");
     return toResponse(o);
   }

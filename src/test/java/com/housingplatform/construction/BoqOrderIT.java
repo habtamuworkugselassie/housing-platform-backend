@@ -38,6 +38,7 @@ class BoqOrderIT extends BaseIntegrationTest {
   @Autowired ConstructionProjectRepository projects;
   @Autowired OrganizationRepository organizations;
   @Autowired MarketCategoryService categories;
+  @Autowired com.housingplatform.construction.repository.MaterialInventoryRepository inventories;
   @Autowired MarketListingRepository listings;
 
   private Organization developer;
@@ -186,6 +187,11 @@ class BoqOrderIT extends BaseIntegrationTest {
     assertThat(orders.one(again).getActions()).contains("confirmDelivery");
     orders.confirmDelivery(again, "Received on site");
     assertThat(boqs.getBoQById(boq.getId()).getItems().get(0).getDeliveredQuantity()).isEqualByComparingTo("400");
+    var stock = inventories.findByProjectId(project.getId());
+    assertThat(stock).hasSize(1);
+    assertThat(stock.get(0).getQuantity()).isEqualByComparingTo("400");
+    assertThat(stock.get(0).getStatus()).isEqualTo(com.housingplatform.construction.domain.MaterialInventory.InventoryStatus.IN_STOCK);
+    assertThat(stock.get(0).getTotalValue()).isEqualByComparingTo("400000.00");
   }
 
   @Test
