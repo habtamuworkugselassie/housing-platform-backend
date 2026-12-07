@@ -25,5 +25,7 @@ public interface ProductOrderRepository
 
   List<ProductOrder> findByProjectIdIsNotNullOrderByCreatedAtDesc();
 
+  List<ProductOrder> findByProjectIdIsNotNullAndSiteStockedAtIsNullAndStatusIn(java.util.Collection<ProductOrder.Status> statuses);
+
   long countBySellerIdAndStatus(UUID sellerId, ProductOrder.Status status);
 }
