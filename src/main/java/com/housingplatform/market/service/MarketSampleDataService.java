@@ -55,6 +55,8 @@ public class MarketSampleDataService {
   private final ConstructionProjectRepository projects;
   private final BillOfQuantitiesRepository boqs;
   private final SiteStockService siteStock;
+  private final MaterialOrderMirror materialMirror;
+  private final com.housingplatform.construction.repository.MaterialOrderRepository materialOrders;
   private final com.housingplatform.construction.repository.MaterialInventoryRepository inventories;
   private final com.housingplatform.construction.repository.MaterialRepository materials;
 
@@ -215,6 +217,7 @@ public class MarketSampleDataService {
     placed.add(done);
     placed.add(projectOrder(buyer, dev, ayat, structure, blocks, "2500", ProductOrder.PaymentMethod.ONLINE, ProductOrder.Status.PLACED, "SAMPLE-P3"));
     orders.saveAll(placed);
+    placed.forEach(materialMirror::sync);
     siteStock.receive(done);
 
     MarketCategory design = categories.loadBySlug("services-finishing");
@@ -272,6 +275,7 @@ public class MarketSampleDataService {
     // Developer demo: product orders tied to sample projects, then their bills and projects.
     for (ConstructionProject p : projects.findAll()) {
       if (p.getDescription() == null || !p.getDescription().startsWith(DEMO_MARK)) continue;
+      materialOrders.deleteAll(materialOrders.findByProjectId(p.getId(), org.springframework.data.domain.Pageable.unpaged()).getContent());
       orders.deleteAll(orders.findByProjectIdOrderByCreatedAtDesc(p.getId()));
       orders.flush();
       inventories.deleteAll(inventories.findByProjectId(p.getId()));

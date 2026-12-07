@@ -21,6 +21,18 @@ public interface MaterialOrderRepository extends JpaRepository<MaterialOrder, UU
 
   Page<MaterialOrder> findByProjectId(UUID projectId, Pageable pageable);
 
+  Optional<MaterialOrder> findByProductOrderId(UUID productOrderId);
+
+  /** Orders the organization supplies, plus orders placed for any of the given projects. */
+  @Query("SELECT o FROM MaterialOrder o WHERE o.supplierId = :orgId OR o.project.id IN :projectIds")
+  Page<MaterialOrder> findForOrganizationOrProjects(
+      @Param("orgId") UUID orgId, @Param("projectIds") java.util.Collection<UUID> projectIds, Pageable pageable);
+
+  @Query("SELECT o FROM MaterialOrder o WHERE (o.supplierId = :orgId OR o.project.id IN :projectIds) AND o.status = :status")
+  Page<MaterialOrder> findForOrganizationOrProjectsAndStatus(
+      @Param("orgId") UUID orgId, @Param("projectIds") java.util.Collection<UUID> projectIds,
+      @Param("status") MaterialOrder.OrderStatus status, Pageable pageable);
+
   Page<MaterialOrder> findByStatus(MaterialOrder.OrderStatus status, Pageable pageable);
 
   @Query("SELECT o FROM MaterialOrder o WHERE o.supplierId = :supplierId AND o.status = :status")

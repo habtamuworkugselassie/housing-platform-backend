@@ -75,12 +75,7 @@ public class MaterialOrderController {
     } else if (projectId != null) {
       orders = orderService.getOrdersByProject(projectId, pageable);
     } else {
-      // Get orders for current user's organization
-      UUID companyId =
-          UserContext.getCurrentUserOrganizationId()
-              .orElseThrow(
-                  () -> new IllegalStateException("User must be associated with an organization"));
-      orders = orderService.getOrdersBySupplier(companyId, status, pageable);
+      orders = orderService.getMyOrders(status, pageable);
     }
 
     return ResponseEntity.ok(orders);
