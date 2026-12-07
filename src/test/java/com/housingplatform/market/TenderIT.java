@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.housingplatform.BaseIntegrationTest;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
+import com.housingplatform.identity.repository.SponsorshipApplicationRepository;
+import com.housingplatform.identity.repository.SponsorshipRepository;
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.domain.Tender;
 import com.housingplatform.market.domain.TenderBid;
@@ -37,6 +39,8 @@ class TenderIT extends BaseIntegrationTest {
   @Autowired TenderService tenders;
   @Autowired TenderBidService bids;
   @Autowired OrganizationRepository organizations;
+  @Autowired SponsorshipRepository sponsorships;
+  @Autowired SponsorshipApplicationRepository sponsorshipApplications;
 
   private Organization developer;
   private Organization contractorA; // verified, lists in the category -> invited
@@ -49,6 +53,7 @@ class TenderIT extends BaseIntegrationTest {
     categories.seedIfMissing();
     developer = organizations.save(org("Ayat Real Estate", Organization.OrganizationType.REAL_ESTATE_COMPANY, true));
     contractorA = organizations.save(org("Alpha Builders", Organization.OrganizationType.CONTRACTOR, true));
+    MarketTestSupport.sponsor(sponsorships, sponsorshipApplications, contractorA);
     contractorB = organizations.save(org("Beta Civil", Organization.OrganizationType.CONTRACTOR, true));
     contractorC = organizations.save(org("Gamma Works", Organization.OrganizationType.CONTRACTOR, false));
     supplier = organizations.save(org("Derba Distributors", Organization.OrganizationType.SUPPLIER, true));

@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.housingplatform.BaseIntegrationTest;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
+import com.housingplatform.identity.repository.SponsorshipApplicationRepository;
+import com.housingplatform.identity.repository.SponsorshipRepository;
 import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.dto.MarketDtos.*;
@@ -22,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -32,9 +35,13 @@ class MarketListingIT extends BaseIntegrationTest {
   @Autowired MarketCategoryService categories;
   @Autowired MarketListingService listings;
   @Autowired OrganizationRepository organizations;
+  @Autowired SponsorshipRepository sponsorships;
+  @Autowired SponsorshipApplicationRepository sponsorshipApplications;
 
   private Organization supplier;
   private Organization unverified;
+  /** Approved and fully verified, but without a sponsorship: still goes through review. */
+  private Organization verifiedOnly;
 
   @BeforeEach
   void setUp() {
@@ -55,6 +62,23 @@ class MarketListingIT extends BaseIntegrationTest {
                 .vatNumber("3")
                 .tinNumber("4")
                 .city("Addis Ababa")
+                .build());
+    MarketTestSupport.sponsor(sponsorships, sponsorshipApplications, supplier);
+    verifiedOnly =
+        organizations.save(
+            Organization.builder()
+                .name("Verified Supplies")
+                .registrationNumber("REG-" + UUID.randomUUID())
+                .type(Organization.OrganizationType.SUPPLIER)
+                .status(Organization.OrganizationStatus.APPROVED)
+                .businessRegistration("doc")
+                .license("doc")
+                .vatRegistration("doc")
+                .tinRegistration("doc")
+                .businessRegistrationNumber("1")
+                .licenseNumber("2")
+                .vatNumber("3")
+                .tinNumber("4")
                 .build());
     unverified =
         organizations.save(
@@ -81,6 +105,11 @@ class MarketListingIT extends BaseIntegrationTest {
             .build();
     SecurityContextHolder.getContext()
         .setAuthentication(new TestingAuthenticationToken(jwt, null, "ROLE_SUPPLIER"));
+  }
+
+  private void actAsAdmin() {
+    Jwt jwt = Jwt.withTokenValue("t").header("alg", "none").subject(UUID.randomUUID().toString()).claim("scope", "admin").build();
+    SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken(jwt, null, "ROLE_ADMIN"));
   }
 
   private UUID cementCategory() {
@@ -115,7 +144,7 @@ class MarketListingIT extends BaseIntegrationTest {
   }
 
   @Test
-  void verifiedSellerPublishesDirectlyAndListingIsSearchableByFacet() {
+  void sponsoredSellerPublishesDirectlyAndListingIsSearchableByFacet() {
     actAs(supplier);
     ListingResponse a = listings.create(cement("Derba OPC 42.5N", "42.5N", new BigDecimal("1150"), true));
     ListingResponse b = listings.create(cement("Dangote PPC 32.5R", "32.5R", new BigDecimal("1000"), false));
@@ -149,6 +178,69 @@ class MarketListingIT extends BaseIntegrationTest {
     assertThat(cmp.getNormalisedPrice()).containsEntry(b.getId(), new BigDecimal("1150.00"));
     assertThat(cmp.getBest()).containsKey("price");
     assertThat(listings.priceHistory(a.getId())).hasSize(1);
+  }
+
+  @Test
+  void unsponsoredSellerGoesToReviewEvenWhenVerified() {
+    actAs(verifiedOnly);
+    ListingResponse r = listings.create(cement("Verified cement", "32.5N", new BigDecimal("950"), true));
+    assertThat(r.getStatus()).isEqualTo(MarketListing.Status.PENDING_REVIEW);
+    assertThat(listings.existsPublic(r.getSlug())).isFalse();
+  }
+
+  @Test
+  void adminCreatesAListingForAnOrganizationAndItPublishesAtOnce() {
+    actAsAdmin();
+    ListingRequest r = cement("Admin-entered cement", "42.5N", new BigDecimal("1200"), true);
+    r.setOrganizationId(verifiedOnly.getId());
+    ListingResponse created = listings.createForOrganization(r);
+    assertThat(created.getStatus()).isEqualTo(MarketListing.Status.PUBLISHED);
+    assertThat(created.getSeller().getId()).isEqualTo(verifiedOnly.getId());
+
+    actAs(verifiedOnly);
+    assertThatThrownBy(() -> listings.createForOrganization(r)).isInstanceOf(ForbiddenOperationException.class);
+  }
+
+  @Test
+  void serviceListingCarriesScopeDeliverablesAndDrawings() {
+    Organization architects =
+        organizations.save(
+            Organization.builder()
+                .name("Addis Design Studio")
+                .registrationNumber("REG-" + UUID.randomUUID())
+                .type(Organization.OrganizationType.CONSULTANT_ARCHITECT)
+                .status(Organization.OrganizationStatus.APPROVED)
+                .build());
+    actAs(architects);
+    ListingRequest r = new ListingRequest();
+    r.setCategoryId(categories.loadBySlug("services-architectural-design").getId());
+    r.setTitle("Residential design package");
+    r.setPriceModel(MarketListing.PriceModel.ON_REQUEST);
+    r.setScopeOfWork("Concept to permit drawings for villas and apartment blocks.");
+    r.setDeliverables("Floor plans, elevations, 3D renders, municipal submission set");
+    r.setProfessionalLicence("EAIA-1234");
+    r.setYearsExperience(12);
+    r.setPortfolioUrl("https://example.com/portfolio");
+    r.setAttributes(Map.of("buildingTypes", "Residential"));
+    ListingResponse created = listings.create(r);
+    assertThat(created.getScopeOfWork()).startsWith("Concept");
+    assertThat(created.getDeliverables()).contains("3D renders");
+    assertThat(created.getProfessionalLicence()).isEqualTo("EAIA-1234");
+    assertThat(created.getYearsExperience()).isEqualTo(12);
+
+    MockMultipartFile plan = new MockMultipartFile("files", "ground-floor.dwg", "application/octet-stream", new byte[] {1, 2, 3});
+    MockMultipartFile render = new MockMultipartFile("files", "front.pdf", "application/pdf", new byte[] {4, 5});
+    ListingResponse withDocs = listings.addDocuments(created.getId(), List.of(plan, render), List.of("Ground floor plan", ""));
+    assertThat(withDocs.getDocuments()).hasSize(2);
+    assertThat(withDocs.getDocuments().get(0).getFileName()).isEqualTo("ground-floor.dwg");
+    assertThat(withDocs.getDocuments().get(0).getCaption()).isEqualTo("Ground floor plan");
+    assertThat(withDocs.getImages()).as("drawings are not photos").isEmpty();
+
+    MockMultipartFile exe = new MockMultipartFile("files", "setup.exe", "application/octet-stream", new byte[] {9});
+    assertThatThrownBy(() -> listings.addDocuments(created.getId(), List.of(exe), null)).isInstanceOf(BusinessException.class).hasMessageContaining("Unsupported file type");
+
+    ListingResponse afterRemove = listings.removeDocument(created.getId(), withDocs.getDocuments().get(0).getId());
+    assertThat(afterRemove.getDocuments()).extracting(DocumentResponse::getFileName).containsExactly("front.pdf");
   }
 
   @Test
