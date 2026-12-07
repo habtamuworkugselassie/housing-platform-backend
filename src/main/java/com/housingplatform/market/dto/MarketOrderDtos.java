@@ -138,6 +138,33 @@ public final class MarketOrderDtos {
     private String notes;
   }
 
+  /** Order the listed bill-of-quantities lines from their suppliers, one order per supplier. */
+  @Data
+  public static class BoqOrderRequest {
+    @NotNull private UUID boqId;
+    @jakarta.validation.constraints.NotEmpty private java.util.List<BoqOrderLine> lines;
+    @NotNull private ProductOrder.PaymentMethod paymentMethod;
+    /** Defaults to the project's site address when blank. */
+    private String deliveryAddress;
+    private String deliveryRegion;
+    private String contactPhone;
+    private String contactEmail;
+    private String notes;
+  }
+
+  @Data
+  public static class BoqOrderLine {
+    @NotNull private UUID boqItemId;
+    @NotNull @DecimalMin(value = "0.01", message = "Quantity must be positive") private BigDecimal quantity;
+  }
+
+  @Data
+  @Builder
+  public static class BoqOrderResponse {
+    private java.util.List<ProductOrderResponse> orders;
+    private BigDecimal total;
+  }
+
   @Data
   public static class NoteRequest {
     private String note;
@@ -153,6 +180,7 @@ public final class MarketOrderDtos {
   public static class OrderItemResponse {
     private UUID id;
     private UUID listingId;
+    private UUID boqItemId;
     private String listingSlug;
     private String title;
     private String unit;
@@ -180,6 +208,10 @@ public final class MarketOrderDtos {
     private SellerSummary seller;
     private BuyerSummary buyer;
     private UUID quoteId;
+    /** Construction project and bill of quantities the order was placed for, if any. */
+    private UUID projectId;
+    private String projectName;
+    private UUID boqId;
     private ProductOrder.Status status;
     private ProductOrder.PaymentMethod paymentMethod;
     private ProductOrder.PaymentStatus paymentStatus;

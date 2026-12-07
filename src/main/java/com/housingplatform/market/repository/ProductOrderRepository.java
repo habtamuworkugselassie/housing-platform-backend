@@ -19,5 +19,7 @@ public interface ProductOrderRepository
 
   List<ProductOrder> findBySellerIdOrderByCreatedAtDesc(UUID sellerId);
 
+  List<ProductOrder> findByProjectIdOrderByCreatedAtDesc(UUID projectId);
+
   long countBySellerIdAndStatus(UUID sellerId, ProductOrder.Status status);
 }
