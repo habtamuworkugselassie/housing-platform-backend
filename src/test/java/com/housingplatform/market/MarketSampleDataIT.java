@@ -3,7 +3,11 @@ package com.housingplatform.market;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.housingplatform.BaseIntegrationTest;
+import com.housingplatform.construction.repository.BillOfQuantitiesRepository;
+import com.housingplatform.construction.repository.ConstructionProjectRepository;
+import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
+import com.housingplatform.market.repository.ProductOrderRepository;
 import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.domain.Tender;
 import com.housingplatform.market.dto.MarketDtos.ListingResponse;
@@ -23,6 +27,9 @@ class MarketSampleDataIT extends BaseIntegrationTest {
   @Autowired MarketListingService listings;
   @Autowired TenderService tenders;
   @Autowired OrganizationRepository organizations;
+  @Autowired ConstructionProjectRepository projects;
+  @Autowired BillOfQuantitiesRepository boqs;
+  @Autowired ProductOrderRepository orders;
 
   @Test
   void seedsListingsQuotesOrdersAndTendersThenRemovesThem() {
@@ -52,5 +59,28 @@ class MarketSampleDataIT extends BaseIntegrationTest {
     assertThat(organizations.count()).isEqualTo(orgsBefore);
     assertThat(tenders.board(new TenderService.BoardFilters(null, null, null, null), 0, 10).getTotalElements()).isZero();
     assertThat(listings.search(new MarketListingService.SearchFilters(null, null, null, null, null, null, null, null, null, Map.of(), null), 0, 5).getTotalElements()).isZero();
+  }
+
+  @Test
+  void developerDemoGivesDreamTeamsProjectsBillsAndSupplierOrdersAndRemovesCleanly() {
+    sample.seed();
+    Organization dev = organizations.save(Organization.builder().name("Dream Teams Trading PLC").registrationNumber("DTT-" + java.util.UUID.randomUUID()).type(Organization.OrganizationType.REAL_ESTATE_COMPANY).status(Organization.OrganizationStatus.APPROVED).build());
+    assertThat(sample.developerDemoPresent()).isFalse();
+
+    MarketSampleDataService.DeveloperSummary d = sample.seedDeveloper();
+    assertThat(d.projects()).isEqualTo(2);
+    assertThat(sample.developerDemoPresent()).isTrue();
+    var mine = projects.findAll().stream().filter(p -> dev.getId().equals(p.getRealEstateCompanyId())).toList();
+    assertThat(mine).hasSize(2);
+    var ayat = mine.stream().filter(p -> p.getName().startsWith("Ayat")).findFirst().orElseThrow();
+    assertThat(boqs.findByProjectId(ayat.getId())).singleElement().satisfies(b -> assertThat(b.getItems()).hasSize(4).allSatisfy(i -> assertThat(i.getListingId()).isNotNull()));
+    assertThat(orders.findByProjectIdOrderByCreatedAtDesc(ayat.getId())).hasSize(3).allSatisfy(o -> assertThat(o.getItems().get(0).getBoqItemId()).isNotNull());
+    org.assertj.core.api.Assertions.assertThatThrownBy(sample::seedDeveloper).hasMessageContaining("already present");
+
+    sample.remove();
+    assertThat(projects.findAll().stream().filter(p -> dev.getId().equals(p.getRealEstateCompanyId()))).isEmpty();
+    assertThat(boqs.findByProjectId(ayat.getId())).isEmpty();
+    assertThat(orders.findByProjectIdOrderByCreatedAtDesc(ayat.getId())).isEmpty();
+    organizations.delete(dev);
   }
 }

@@ -94,6 +94,16 @@ public class AdminMarketController {
     return ResponseEntity.ok(sampleData.seed());
   }
 
+  @PostMapping("/sample-data/developer")
+  public ResponseEntity<com.housingplatform.market.service.MarketSampleDataService.DeveloperSummary> seedDeveloperSampleData() {
+    return ResponseEntity.ok(sampleData.seedDeveloper());
+  }
+
+  @GetMapping("/sample-data/developer")
+  public ResponseEntity<Map<String, Boolean>> developerSampleDataPresent() {
+    return ResponseEntity.ok(Map.of("present", sampleData.developerDemoPresent()));
+  }
+
   @DeleteMapping("/sample-data")
   public ResponseEntity<com.housingplatform.market.service.MarketSampleDataService.Summary> removeSampleData() {
     return ResponseEntity.ok(sampleData.remove());
