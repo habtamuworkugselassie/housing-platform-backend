@@ -76,6 +76,13 @@ public class ProductOrder extends BaseAuditEntity {
   @Column(name = "quote_id")
   private UUID quoteId;
 
+  /** Construction project the order is for, when placed from its bill of quantities. */
+  @Column(name = "project_id")
+  private UUID projectId;
+
+  @Column(name = "boq_id")
+  private UUID boqId;
+
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 20)
   @Builder.Default

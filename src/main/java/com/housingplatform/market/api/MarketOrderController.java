@@ -2,6 +2,7 @@ package com.housingplatform.market.api;
 
 import com.housingplatform.market.domain.ProductOrder;
 import com.housingplatform.market.dto.MarketOrderDtos.*;
+import com.housingplatform.market.service.BoqOrderService;
 import com.housingplatform.market.service.MarketQuoteService;
 import com.housingplatform.market.service.ProductOrderService;
 import com.housingplatform.payment.chapa.ChapaPaymentMethod;
@@ -30,6 +31,7 @@ public class MarketOrderController {
 
   private final MarketQuoteService quotes;
   private final ProductOrderService orders;
+  private final BoqOrderService boqOrders;
 
   // ---- quotes
 
@@ -69,9 +71,21 @@ public class MarketOrderController {
     return ResponseEntity.status(HttpStatus.CREATED).body(orders.place(body));
   }
 
+  @GetMapping("/orders/project/{projectId}")
+  @Operation(summary = "Orders placed for a construction project")
+  public ResponseEntity<List<ProductOrderResponse>> projectOrders(@PathVariable UUID projectId) {
+    return ResponseEntity.ok(orders.forProject(projectId));
+  }
+
   @GetMapping("/orders")
   public ResponseEntity<List<ProductOrderResponse>> myOrders() {
     return ResponseEntity.ok(orders.mine());
+  }
+
+  @PostMapping("/orders/from-boq")
+  @Operation(summary = "Order bill-of-quantities lines from their suppliers, one order per supplier")
+  public ResponseEntity<BoqOrderResponse> fromBoq(@Valid @RequestBody BoqOrderRequest body) {
+    return ResponseEntity.status(HttpStatus.CREATED).body(boqOrders.order(body));
   }
 
   @GetMapping("/orders/{id}")

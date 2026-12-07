@@ -95,7 +95,7 @@ class InventoryUsageBoQMaterialAccessTest {
             inventoryRepository,
             orderRepository,
             guard);
-    boqService = new BillOfQuantitiesServiceImpl(boqRepository, boqMapper, guard, listingRepository);
+    boqService = new BillOfQuantitiesServiceImpl(boqRepository, boqMapper, guard, listingRepository, org.mockito.Mockito.mock(com.housingplatform.market.repository.ProductOrderItemRepository.class));
     materialService = new MaterialServiceImpl(materialRepository, materialMapper, guard);
 
     project =

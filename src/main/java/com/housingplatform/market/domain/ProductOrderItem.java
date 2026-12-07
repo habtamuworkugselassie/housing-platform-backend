@@ -27,6 +27,10 @@ public class ProductOrderItem {
   @JoinColumn(name = "listing_id")
   private MarketListing listing;
 
+  /** The bill-of-quantities line this item fulfils, for orders placed for a project. */
+  @Column(name = "boq_item_id")
+  private UUID boqItemId;
+
   @Column(nullable = false)
   private String title;
 

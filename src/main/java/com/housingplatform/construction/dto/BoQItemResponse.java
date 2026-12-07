@@ -33,4 +33,9 @@ public class BoQItemResponse {
   private BigDecimal currentUnitPrice;
   /** True while the listing is published; a line keeps its link when the listing goes away. */
   private Boolean listingAvailable;
+
+  /** Quantity on supplier orders so far (rejected and cancelled orders do not count). */
+  private BigDecimal orderedQuantity;
+  /** Quantity on orders already delivered. */
+  private BigDecimal deliveredQuantity;
 }

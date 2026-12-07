@@ -13,6 +13,7 @@ import com.housingplatform.construction.service.BillOfQuantitiesService;
 import com.housingplatform.construction.service.ConstructionAccessGuard;
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.repository.MarketListingRepository;
+import com.housingplatform.market.repository.ProductOrderItemRepository;
 import com.housingplatform.market.service.MarketListingService;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
@@ -39,6 +40,7 @@ public class BillOfQuantitiesServiceImpl implements BillOfQuantitiesService {
   private final BillOfQuantitiesMapper boqMapper;
   private final ConstructionAccessGuard accessGuard;
   private final MarketListingRepository listings;
+  private final ProductOrderItemRepository orderItems;
 
   /** Loads a BoQ the caller may access (see {@link ConstructionAccessGuard#canAccessBoQ}). */
   private BillOfQuantities requireBoQ(UUID id) {
@@ -133,7 +135,12 @@ public class BillOfQuantitiesServiceImpl implements BillOfQuantitiesService {
   private BillOfQuantitiesResponse enrich(BillOfQuantitiesResponse resp) {
     if (resp == null || resp.getItems() == null || resp.getItems().isEmpty()) return resp;
     Map<UUID, MarketListing> byId = listingsFor(resp.getItems().stream().map(BoQItemResponse::getListingId));
+    List<UUID> ids = resp.getItems().stream().map(BoQItemResponse::getId).filter(Objects::nonNull).toList();
+    Map<UUID, BigDecimal> ordered = orderItems.ordered(ids);
+    Map<UUID, BigDecimal> delivered = orderItems.delivered(ids);
     for (BoQItemResponse item : resp.getItems()) {
+      item.setOrderedQuantity(ordered.getOrDefault(item.getId(), BigDecimal.ZERO));
+      item.setDeliveredQuantity(delivered.getOrDefault(item.getId(), BigDecimal.ZERO));
       if (item.getListingId() == null) continue;
       MarketListing l = byId.get(item.getListingId());
       if (l == null) {

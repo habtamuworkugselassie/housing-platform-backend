@@ -3,6 +3,9 @@ package com.housingplatform.market.service;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.repository.UserRepository;
+import com.housingplatform.construction.domain.ConstructionProject;
+import com.housingplatform.construction.repository.ConstructionProjectRepository;
+import com.housingplatform.construction.service.ConstructionAccessGuard;
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.domain.ProductOrder;
 import com.housingplatform.market.domain.ProductOrder.PaymentMethod;
@@ -77,6 +80,8 @@ public class ProductOrderService {
   private final ChapaProperties chapaProperties;
   private final MediaStorageService storage;
   private final MarketNotifier notifier;
+  private final ConstructionAccessGuard projectGuard;
+  private final ConstructionProjectRepository projects;
 
   @Value("${app.frontend-base-url:http://localhost:5173}")
   private String frontendBaseUrl = "http://localhost:5173";
@@ -88,22 +93,63 @@ public class ProductOrderService {
     if (r.getListingId() == null) throw new BusinessException("Choose a listing to order");
     if (r.getQuantity() == null || r.getQuantity().signum() <= 0) throw new BusinessException("Enter a quantity");
     MarketListing l = listings.findById(r.getListingId()).orElseThrow(() -> new ResourceNotFoundException("Listing", r.getListingId()));
-    if (!l.isPublic()) throw new BusinessException("This listing is not available");
-    if (l.getPriceModel() != MarketListing.PriceModel.FIXED && l.getPriceModel() != MarketListing.PriceModel.PER_UNIT) {
-      throw new BusinessException("This listing has no fixed price; request a quote instead");
-    }
-    if (l.getUnitPrice() == null) throw new BusinessException("This listing has no price; request a quote instead");
-    if (l.getMinOrderQty() != null && r.getQuantity().compareTo(l.getMinOrderQty()) < 0) {
-      throw new BusinessException("Minimum order is " + plain(l.getMinOrderQty()) + " " + nz(l.getUnit()));
-    }
-    if (l.getStockQty() != null && l.getStockQty().signum() > 0 && r.getQuantity().compareTo(l.getStockQty()) > 0) {
-      throw new BusinessException("Only " + plain(l.getStockQty()) + " " + nz(l.getUnit()) + " in stock");
-    }
+    requireOrderable(l, r.getQuantity());
     ProductOrder o = newOrder(l.getOrganization(), r);
     addItem(o, l, l.getTitle(), l.getUnit(), r.getQuantity(), l.getUnitPrice(), l.isVatInclusive());
     o.setCurrency(l.getCurrency());
     finish(o);
     return toResponse(o);
+  }
+
+  /** A listing can be ordered straight away only when it is published, fixed-price and in stock. */
+  private static void requireOrderable(MarketListing l, BigDecimal qty) {
+    if (!l.isPublic()) throw new BusinessException("\"" + l.getTitle() + "\" is not available");
+    if (l.getPriceModel() != MarketListing.PriceModel.FIXED && l.getPriceModel() != MarketListing.PriceModel.PER_UNIT) {
+      throw new BusinessException("\"" + l.getTitle() + "\" has no fixed price; request a quote instead");
+    }
+    if (l.getUnitPrice() == null) throw new BusinessException("\"" + l.getTitle() + "\" has no price; request a quote instead");
+    if (l.getMinOrderQty() != null && qty.compareTo(l.getMinOrderQty()) < 0) {
+      throw new BusinessException("Minimum order for \"" + l.getTitle() + "\" is " + plain(l.getMinOrderQty()) + " " + nz(l.getUnit()));
+    }
+    if (l.getStockQty() != null && l.getStockQty().signum() > 0 && qty.compareTo(l.getStockQty()) > 0) {
+      throw new BusinessException("Only " + plain(l.getStockQty()) + " " + nz(l.getUnit()) + " of \"" + l.getTitle() + "\" in stock");
+    }
+  }
+
+  /** One line of a project order: the listing, how much, and the bill line it serves. */
+  public record ProjectLine(MarketListing listing, BigDecimal quantity, UUID boqItemId) {}
+
+  /**
+   * Places the lines as orders for a construction project, one order per supplier, all-or-nothing:
+   * a line that cannot be ordered rejects the whole request before anything is saved.
+   */
+  @Transactional
+  public List<ProductOrderResponse> placeForProject(UUID projectId, UUID boqId, List<ProjectLine> lines, ProductOrderCreate common) {
+    for (ProjectLine line : lines) requireOrderable(line.listing(), line.quantity());
+    java.util.Map<UUID, List<ProjectLine>> bySeller = new java.util.LinkedHashMap<>();
+    for (ProjectLine line : lines) bySeller.computeIfAbsent(line.listing().getOrganization().getId(), k -> new ArrayList<>()).add(line);
+    List<ProductOrderResponse> out = new ArrayList<>();
+    for (List<ProjectLine> group : bySeller.values()) {
+      ProductOrder o = newOrder(group.get(0).listing().getOrganization(), common);
+      o.setProjectId(projectId);
+      o.setBoqId(boqId);
+      for (ProjectLine line : group) {
+        MarketListing l = line.listing();
+        addItem(o, l, l.getTitle(), l.getUnit(), line.quantity(), l.getUnitPrice(), l.isVatInclusive());
+        o.getItems().get(o.getItems().size() - 1).setBoqItemId(line.boqItemId());
+        o.setCurrency(l.getCurrency());
+      }
+      finish(o);
+      out.add(toResponse(o));
+    }
+    return out;
+  }
+
+  /** Every order placed for a project the caller can access, newest first. */
+  @Transactional(readOnly = true)
+  public List<ProductOrderResponse> forProject(UUID projectId) {
+    projectGuard.requireProject(projectId);
+    return orders.findByProjectIdOrderByCreatedAtDesc(projectId).stream().map(this::toResponse).toList();
   }
 
   /** Called by the quote service when the buyer accepts a quote. */
@@ -298,7 +344,7 @@ public class ProductOrderService {
 
   @Transactional
   public ProductOrderResponse confirmDelivery(UUID id, String note) {
-    ProductOrder o = loadOwn(id);
+    ProductOrder o = loadBuyerSide(id);
     if (o.getStatus() != Status.DISPATCHED) throw new BusinessException("The order has not been dispatched yet");
     o.setDeliveredAt(LocalDateTime.now());
     if (o.getPaymentStatus() == PaymentStatus.PAID) {
@@ -529,7 +575,19 @@ public class ProductOrderService {
 
   private ProductOrder loadViewable(UUID id) {
     ProductOrder o = load(id);
-    if (!isBuyer(o) && !isSeller(o) && !UserContext.isAdmin()) throw new ResourceNotFoundException("ProductOrder", id);
+    if (!isBuyer(o) && !isSeller(o) && !UserContext.isAdmin() && !onProjectTeam(o)) throw new ResourceNotFoundException("ProductOrder", id);
+    return o;
+  }
+
+  /** Anyone with access to the order's construction project (site engineer, manager, company). */
+  private boolean onProjectTeam(ProductOrder o) {
+    return o.getProjectId() != null && projectGuard.canAccessProjectId(o.getProjectId());
+  }
+
+  /** The buyer, or a member of the project the order was placed for. */
+  private ProductOrder loadBuyerSide(UUID id) {
+    ProductOrder o = load(id);
+    if (!isBuyer(o) && !onProjectTeam(o)) throw new ResourceNotFoundException("ProductOrder", id);
     return o;
   }
 
@@ -575,6 +633,8 @@ public class ProductOrderService {
         if (o.getPaymentMethod() == PaymentMethod.BANK_TRANSFER) actions.add("uploadSlip");
       }
       if (o.getStatus() == Status.DISPATCHED) actions.add("confirmDelivery");
+    } else if (onProjectTeam(o) && o.getStatus() == Status.DISPATCHED) {
+      actions.add("confirmDelivery");
     }
     if (seller) {
       if (o.getStatus() == Status.PLACED) { actions.add("accept"); actions.add("reject"); }
@@ -595,6 +655,9 @@ public class ProductOrderService {
         .seller(listingService.sellerSummary(o.getSeller()))
         .buyer(seller || admin ? buyerSummary(o) : null)
         .quoteId(o.getQuoteId())
+        .projectId(o.getProjectId())
+        .projectName(o.getProjectId() == null ? null : projects.findById(o.getProjectId()).map(ConstructionProject::getName).orElse(null))
+        .boqId(o.getBoqId())
         .status(o.getStatus())
         .paymentMethod(o.getPaymentMethod())
         .paymentStatus(o.getPaymentStatus())
@@ -632,6 +695,7 @@ public class ProductOrderService {
         .items(o.getItems().stream().map(i -> OrderItemResponse.builder()
             .id(i.getId())
             .listingId(i.getListing() != null ? i.getListing().getId() : null)
+            .boqItemId(i.getBoqItemId())
             .listingSlug(i.getListing() != null ? i.getListing().getSlug() : null)
             .title(i.getTitle()).unit(i.getUnit()).quantity(i.getQuantity()).unitPrice(i.getUnitPrice())
             .vatInclusive(i.isVatInclusive()).lineTotal(i.getLineTotal())
