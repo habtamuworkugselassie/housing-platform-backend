@@ -94,11 +94,20 @@ class SitemapControllerTest {
         .doesNotContain(
             "https://ethiobuildconnect.et/exhibition",
             "https://ethiobuildconnect.et/marketplace/real-estate",
-            "https://ethiobuildconnect.et/ethio-real-estate-marketplace.html");
+            "https://ethiobuildconnect.et/ethio-real-estate-marketplace.html",
+            // The old organization listings now 301 to /directory/<category>.
+            "https://ethiobuildconnect.et/marketplace/banks",
+            "https://ethiobuildconnect.et/marketplace/contractors");
     assertThat(locs)
         .contains(
             "https://ethiobuildconnect.et/",
             "https://ethiobuildconnect.et/real-estate",
+            "https://ethiobuildconnect.et/directory",
+            "https://ethiobuildconnect.et/directory/banks",
+            "https://ethiobuildconnect.et/am/directory/contractors",
+            "https://ethiobuildconnect.et/marketplace/products",
+            "https://ethiobuildconnect.et/marketplace/services",
+            "https://ethiobuildconnect.et/marketplace/tenders",
             "https://ethiobuildconnect.et/ethiopia-real-estate-market");
   }
 

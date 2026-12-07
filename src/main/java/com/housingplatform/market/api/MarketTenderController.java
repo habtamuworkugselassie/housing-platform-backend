@@ -29,9 +29,10 @@ public class MarketTenderController {
       @RequestParam(required = false) String region,
       @RequestParam(required = false) String q,
       @RequestParam(required = false) Tender.Status status,
+      @RequestParam(required = false) UUID organizationId,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
-    return ResponseEntity.ok(tenders.board(new TenderService.BoardFilters(category, region, q, status), page, size));
+    return ResponseEntity.ok(tenders.board(new TenderService.BoardFilters(category, region, q, status, organizationId), page, size));
   }
 
   @GetMapping("/summary")
