@@ -145,6 +145,42 @@ public class ProductOrderService {
     return out;
   }
 
+  private List<ProductOrder> myProjectOrders() {
+    if (projectGuard.isAdmin()) return orders.findByProjectIdIsNotNullOrderByCreatedAtDesc();
+    java.util.Set<UUID> ids = projectGuard.accessibleProjectIds();
+    return ids.isEmpty() ? List.of() : orders.findByProjectIdInOrderByCreatedAtDesc(ids);
+  }
+
+  /** Orders placed for every construction project the caller can access. */
+  @Transactional(readOnly = true)
+  public List<ProductOrderResponse> forMyProjects() {
+    return myProjectOrders().stream().map(this::toResponse).toList();
+  }
+
+  /** Site stock per project and product, from supplier orders: received so far and still on the way. */
+  @Transactional(readOnly = true)
+  public List<ProjectStockRow> projectStock() {
+    java.util.Map<String, ProjectStockRow> rows = new java.util.LinkedHashMap<>();
+    for (ProductOrder o : myProjectOrders()) {
+      if (o.getStatus() == Status.REJECTED || o.getStatus() == Status.CANCELLED) continue;
+      boolean received = o.getStatus() == Status.DELIVERED || o.getStatus() == Status.COMPLETED;
+      String projectName = projects.findById(o.getProjectId()).map(ConstructionProject::getName).orElse(null);
+      for (ProductOrderItem i : o.getItems()) {
+        String key = o.getProjectId() + "|" + (i.getListing() != null ? i.getListing().getId() : i.getTitle()) + "|" + i.getUnit();
+        ProjectStockRow r = rows.computeIfAbsent(key, k -> ProjectStockRow.builder().projectId(o.getProjectId()).projectName(projectName)
+            .listingId(i.getListing() != null ? i.getListing().getId() : null).title(i.getTitle()).unit(i.getUnit())
+            .received(BigDecimal.ZERO).onTheWay(BigDecimal.ZERO).receivedValue(BigDecimal.ZERO).currency(o.getCurrency()).build());
+        if (received) {
+          r.setReceived(r.getReceived().add(i.getQuantity()));
+          r.setReceivedValue(r.getReceivedValue().add(i.getLineTotal()));
+        } else {
+          r.setOnTheWay(r.getOnTheWay().add(i.getQuantity()));
+        }
+      }
+    }
+    return new ArrayList<>(rows.values());
+  }
+
   /** Every order placed for a project the caller can access, newest first. */
   @Transactional(readOnly = true)
   public List<ProductOrderResponse> forProject(UUID projectId) {

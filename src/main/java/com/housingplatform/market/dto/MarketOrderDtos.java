@@ -175,6 +175,21 @@ public final class MarketOrderDtos {
     private String reference;
   }
 
+  /** What a project has received from, or is waiting for from, its suppliers for one product. */
+  @Data
+  @Builder
+  public static class ProjectStockRow {
+    private UUID projectId;
+    private String projectName;
+    private UUID listingId;
+    private String title;
+    private String unit;
+    private BigDecimal received;
+    private BigDecimal onTheWay;
+    private BigDecimal receivedValue;
+    private String currency;
+  }
+
   @Data
   @Builder
   public static class OrderItemResponse {
