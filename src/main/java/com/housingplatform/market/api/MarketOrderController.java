@@ -71,6 +71,18 @@ public class MarketOrderController {
     return ResponseEntity.status(HttpStatus.CREATED).body(orders.place(body));
   }
 
+  @GetMapping("/orders/projects")
+  @Operation(summary = "Orders placed for every construction project the caller can access")
+  public ResponseEntity<List<ProductOrderResponse>> myProjectOrders() {
+    return ResponseEntity.ok(orders.forMyProjects());
+  }
+
+  @GetMapping("/orders/projects/stock")
+  @Operation(summary = "Site stock per project and product from supplier orders")
+  public ResponseEntity<List<ProjectStockRow>> projectStock() {
+    return ResponseEntity.ok(orders.projectStock());
+  }
+
   @GetMapping("/orders/project/{projectId}")
   @Operation(summary = "Orders placed for a construction project")
   public ResponseEntity<List<ProductOrderResponse>> projectOrders(@PathVariable UUID projectId) {

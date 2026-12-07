@@ -148,6 +148,11 @@ class BoqOrderIT extends BaseIntegrationTest {
     assertThat(items.get(1).getOrderedQuantity()).isEqualByComparingTo("40");
     assertThat(items.get(0).getDeliveredQuantity()).isEqualByComparingTo("0");
     assertThat(orders.forProject(project.getId())).hasSize(3);
+    assertThat(orders.forMyProjects()).hasSize(3);
+    var stock = orders.projectStock();
+    assertThat(stock).hasSize(2);
+    assertThat(stock.stream().filter(r -> r.getTitle().startsWith("Derba")).findFirst().orElseThrow().getOnTheWay()).isEqualByComparingTo("160");
+    assertThat(stock).allSatisfy(r -> assertThat(r.getReceived()).isEqualByComparingTo("0"));
   }
 
   @Test
