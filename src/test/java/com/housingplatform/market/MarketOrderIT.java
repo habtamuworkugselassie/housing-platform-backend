@@ -9,6 +9,8 @@ import static org.mockito.Mockito.when;
 import com.housingplatform.BaseIntegrationTest;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
+import com.housingplatform.identity.repository.SponsorshipApplicationRepository;
+import com.housingplatform.identity.repository.SponsorshipRepository;
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.domain.ProductOrder;
 import com.housingplatform.market.domain.Quote;
@@ -45,6 +47,8 @@ class MarketOrderIT extends BaseIntegrationTest {
   @Autowired ProductOrderService orders;
   @Autowired MarketQuoteService quotes;
   @Autowired OrganizationRepository organizations;
+  @Autowired SponsorshipRepository sponsorships;
+  @Autowired SponsorshipApplicationRepository sponsorshipApplications;
   @MockBean ChapaClient chapa;
 
   private Organization supplier;
@@ -56,6 +60,7 @@ class MarketOrderIT extends BaseIntegrationTest {
   void setUp() {
     categories.seedIfMissing();
     supplier = organizations.save(verified("Derba Cement Distributors"));
+    MarketTestSupport.sponsor(sponsorships, sponsorshipApplications, supplier);
     other = organizations.save(verified("Other Supplies"));
     actAs(supplier);
     ListingRequest r = new ListingRequest();

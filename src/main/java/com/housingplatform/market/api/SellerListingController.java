@@ -104,4 +104,18 @@ public class SellerListingController {
   public ResponseEntity<ListingResponse> removeImage(@PathVariable UUID id, @PathVariable UUID imageId) {
     return ResponseEntity.ok(listingService.removeImage(id, imageId));
   }
+
+  @PostMapping(value = "/listings/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @Operation(summary = "Attach sample designs, drawings or brochures to a listing")
+  public ResponseEntity<ListingResponse> addDocuments(
+      @PathVariable UUID id,
+      @RequestParam("files") List<MultipartFile> files,
+      @RequestParam(value = "captions", required = false) List<String> captions) {
+    return ResponseEntity.ok(listingService.addDocuments(id, files, captions));
+  }
+
+  @DeleteMapping("/listings/{id}/documents/{documentId}")
+  public ResponseEntity<ListingResponse> removeDocument(@PathVariable UUID id, @PathVariable UUID documentId) {
+    return ResponseEntity.ok(listingService.removeDocument(id, documentId));
+  }
 }

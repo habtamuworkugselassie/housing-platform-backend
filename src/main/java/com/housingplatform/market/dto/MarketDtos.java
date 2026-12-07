@@ -86,6 +86,17 @@ public final class MarketDtos {
 
   @Data
   @Builder
+  public static class DocumentResponse {
+    private UUID id;
+    private String url;
+    private String fileName;
+    private String caption;
+    private String contentType;
+    private Integer displayOrder;
+  }
+
+  @Data
+  @Builder
   public static class SellerSummary {
     private UUID id;
     private String name;
@@ -135,6 +146,12 @@ public final class MarketDtos {
     private int ratingCount;
     private Map<String, Object> attributes;
     private List<ImageResponse> images;
+    private List<DocumentResponse> documents;
+    private String scopeOfWork;
+    private String deliverables;
+    private String professionalLicence;
+    private Integer yearsExperience;
+    private String portfolioUrl;
     private SellerSummary seller;
     private LocalDateTime publishedAt;
     private LocalDateTime createdAt;
@@ -160,6 +177,13 @@ public final class MarketDtos {
     private List<String> deliveryAreas;
     private String serviceArea;
     private String brand;
+    private String scopeOfWork;
+    private String deliverables;
+    private String professionalLicence;
+    private Integer yearsExperience;
+    private String portfolioUrl;
+    /** Admin only: the organization the listing is created for. Ignored for sellers. */
+    private UUID organizationId;
     private Map<String, Object> attributes;
     /** When true the seller wants the listing live straight away (subject to review rules). */
     private Boolean publish;

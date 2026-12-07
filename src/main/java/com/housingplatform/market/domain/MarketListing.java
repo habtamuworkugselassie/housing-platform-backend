@@ -143,10 +143,37 @@ public class MarketListing extends BaseAuditEntity {
   @Builder.Default
   private List<MarketListingAttribute> attributes = new ArrayList<>();
 
+  /** Service listings only: what the engagement covers, in the seller's words. */
+  @Column(name = "scope_of_work", columnDefinition = "TEXT")
+  private String scopeOfWork;
+
+  /** Service listings only: what the client receives (drawings, reports, site visits...). */
+  @Column(columnDefinition = "TEXT")
+  private String deliverables;
+
+  /** Professional licence or registration number of the firm or lead engineer. */
+  @Column(name = "professional_licence", length = 100)
+  private String professionalLicence;
+
+  @Column(name = "years_experience")
+  private Integer yearsExperience;
+
+  @Column(name = "portfolio_url", length = 500)
+  private String portfolioUrl;
+
+  /** Every attachment owned by the listing: photos and documents alike. */
   @OneToMany(mappedBy = "listing", cascade = CascadeType.ALL, orphanRemoval = true)
   @OrderBy("displayOrder ASC")
   @Builder.Default
   private List<MediaAttachment> images = new ArrayList<>();
+
+  public List<MediaAttachment> photos() {
+    return images.stream().filter(m -> m.getMediaKind() != MediaAttachment.MediaKind.DOCUMENT).toList();
+  }
+
+  public List<MediaAttachment> documents() {
+    return images.stream().filter(m -> m.getMediaKind() == MediaAttachment.MediaKind.DOCUMENT).toList();
+  }
 
   public boolean isPublic() {
     return status == Status.PUBLISHED;

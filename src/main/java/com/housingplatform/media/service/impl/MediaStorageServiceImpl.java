@@ -32,7 +32,9 @@ public class MediaStorageServiceImpl implements MediaStorageService {
   static final Set<String> ALLOWED_EXTENSIONS =
       Set.of(
           ".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".heif", ".avif", ".mp4", ".webm",
-          ".mov", ".m4v", ".3gp", ".pdf", ".doc", ".docx");
+          ".mov", ".m4v", ".3gp", ".pdf", ".doc", ".docx",
+          // Drawings and models for service listings: CAD exchange, BIM and sketch formats.
+          ".dwg", ".dxf", ".dwf", ".ifc", ".rvt", ".skp", ".pln", ".zip");
 
   /** Fallback extension when the client name has none (or a disallowed one) but a known type. */
   private static final Map<String, String> EXTENSION_BY_CONTENT_TYPE =
@@ -127,7 +129,7 @@ public class MediaStorageServiceImpl implements MediaStorageService {
     }
     throw new BusinessException(
         "Unsupported file type. Allowed: images (JPG, PNG, GIF, WebP, HEIC), videos (MP4, WebM,"
-            + " MOV), PDF and Word documents.");
+            + " MOV), PDF and Word documents, and drawings (DWG, DXF, DWF, IFC, RVT, SKP, PLN, ZIP).");
   }
 
   @Override

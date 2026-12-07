@@ -5,6 +5,7 @@ import com.housingplatform.market.dto.MarketDtos.*;
 import com.housingplatform.market.service.MarketCategoryService;
 import com.housingplatform.market.service.MarketListingService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -55,6 +56,12 @@ public class AdminMarketController {
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "25") int size) {
     return ResponseEntity.ok(listingService.adminList(status, q, page, size));
+  }
+
+  @PostMapping("/listings")
+  @Operation(summary = "Create a listing on behalf of an organization")
+  public ResponseEntity<ListingResponse> createListing(@Valid @RequestBody ListingRequest body) {
+    return ResponseEntity.status(HttpStatus.CREATED).body(listingService.createForOrganization(body));
   }
 
   @PostMapping("/listings/{id}/approve")

@@ -2,6 +2,7 @@ package com.housingplatform.market.service;
 
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
+import com.housingplatform.identity.repository.SponsorshipApplicationRepository;
 import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.domain.MarketListingAttribute;
@@ -58,6 +59,9 @@ public class MarketListingService {
 
   private static final long MAX_FILE_SIZE = 25L * 1024 * 1024;
   private static final int MAX_IMAGES = 12;
+  private static final int MAX_DOCUMENTS = 10;
+  /** Drawings and designs: PDF, CAD exchange formats, BIM and sketch files, plus images. */
+  private static final Set<String> DOCUMENT_EXTENSIONS = Set.of("pdf", "dwg", "dxf", "dwf", "ifc", "rvt", "skp", "pln", "png", "jpg", "jpeg", "webp", "svg", "zip");
   private static final BigDecimal VAT = new BigDecimal("0.15");
 
   private final MarketListingRepository listings;
@@ -65,6 +69,7 @@ public class MarketListingService {
   private final MarketCategoryService categoryService;
   private final MarketListingPriceHistoryRepository priceHistory;
   private final OrganizationRepository organizations;
+  private final SponsorshipApplicationRepository sponsorshipApplications;
   private final MediaAttachmentRepository media;
   private final MediaStorageService storage;
   private final ReviewRepository reviews;
@@ -241,7 +246,20 @@ public class MarketListingService {
 
   @Transactional
   public ListingResponse create(ListingRequest r) {
-    Organization org = sellerOrganization();
+    return create(sellerOrganization(), r);
+  }
+
+  /** Admin: create a listing on behalf of an organization. Published straight away when asked. */
+  @Transactional
+  public ListingResponse createForOrganization(ListingRequest r) {
+    if (!UserContext.isAdmin()) throw new ForbiddenOperationException("Admins only");
+    if (r.getOrganizationId() == null) throw new BusinessException("Choose the organization the listing belongs to");
+    Organization org = organizations.findById(r.getOrganizationId()).orElseThrow(() -> new ResourceNotFoundException("Organization", r.getOrganizationId()));
+    if (!SELLER_TYPES.contains(org.getType())) throw new BusinessException("This organization type cannot list products or services");
+    return create(org, r);
+  }
+
+  private ListingResponse create(Organization org, ListingRequest r) {
     MarketCategory cat = categoryService.load(r.getCategoryId());
     if (cat.getParent() == null) throw new BusinessException("Choose a category, not a group");
     if (!cat.isActive()) throw new BusinessException("This category is not open for listings");
@@ -288,13 +306,22 @@ public class MarketListingService {
     return toResponse(l, true);
   }
 
+  /**
+   * Admins publish straight away; so do sponsored partners (an approved organization with a
+   * sponsorship running today). Everyone else goes to the admin review queue.
+   */
   private void publish(MarketListing l) {
     validateForPublish(l);
     Organization org = l.getOrganization();
-    boolean trusted = UserContext.isAdmin() || (org.getStatus() == Organization.OrganizationStatus.APPROVED && org.getVerificationLevel() != Organization.VerificationLevel.NONE);
+    boolean trusted = UserContext.isAdmin() || isSponsored(org);
     l.setStatus(trusted ? MarketListing.Status.PUBLISHED : MarketListing.Status.PENDING_REVIEW);
     if (trusted && l.getPublishedAt() == null) l.setPublishedAt(LocalDateTime.now());
     listings.save(l);
+  }
+
+  public boolean isSponsored(Organization org) {
+    return org.getStatus() == Organization.OrganizationStatus.APPROVED
+        && sponsorshipApplications.findActiveApplication(org.getId(), LocalDateTime.now()).isPresent();
   }
 
   @Transactional
@@ -348,7 +375,7 @@ public class MarketListingService {
     MarketListing l = load(id);
     requireManage(l);
     if (files == null || files.isEmpty()) throw new BusinessException("Choose at least one image");
-    List<MediaAttachment> existing = media.findByListingIdOrderByDisplayOrderAsc(id);
+    List<MediaAttachment> existing = l.photos();
     if (existing.size() + files.size() > MAX_IMAGES) throw new BusinessException("At most " + MAX_IMAGES + " images per listing");
     int next = existing.stream().mapToInt(MediaAttachment::getDisplayOrder).max().orElse(-1) + 1;
     for (int i = 0; i < files.size(); i++) {
@@ -382,7 +409,55 @@ public class MarketListingService {
     MediaAttachment a = l.getImages().stream().filter(m -> m.getId().equals(imageId)).findFirst().orElseThrow(() -> new ResourceNotFoundException("Image", imageId));
     l.getImages().remove(a);
     storage.deleteByUrl(a.getImageUrl());
-    if (Boolean.TRUE.equals(a.getIsPrimary()) && !l.getImages().isEmpty()) l.getImages().get(0).setIsPrimary(true);
+    if (Boolean.TRUE.equals(a.getIsPrimary())) l.photos().stream().findFirst().ifPresent(p -> p.setIsPrimary(true));
+    return toResponse(listings.save(l), true);
+  }
+
+  /**
+   * Sample designs, drawings and brochures. Public like the listing itself: they are the
+   * seller's portfolio, not a client's confidential file.
+   */
+  @Transactional
+  public ListingResponse addDocuments(UUID id, List<MultipartFile> files, List<String> captions) {
+    MarketListing l = load(id);
+    requireManage(l);
+    if (files == null || files.isEmpty()) throw new BusinessException("Choose at least one file");
+    List<MediaAttachment> existing = l.documents();
+    if (existing.size() + files.size() > MAX_DOCUMENTS) throw new BusinessException("At most " + MAX_DOCUMENTS + " documents per listing");
+    int next = existing.stream().mapToInt(MediaAttachment::getDisplayOrder).max().orElse(-1) + 1;
+    for (int i = 0; i < files.size(); i++) {
+      MultipartFile f = files.get(i);
+      if (f.isEmpty()) continue;
+      if (f.getSize() > MAX_FILE_SIZE) throw new BusinessException("Documents are limited to 25 MB");
+      String name = Objects.requireNonNullElse(f.getOriginalFilename(), "");
+      String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT) : "";
+      if (!DOCUMENT_EXTENSIONS.contains(ext)) {
+        throw new BusinessException("Unsupported file type ." + ext + ". Use PDF, DWG, DXF, DWF, IFC, RVT, SKP, PLN, images or a ZIP");
+      }
+      String url = storage.save(f, "listings/" + id + "/documents");
+      String caption = captions != null && i < captions.size() && captions.get(i) != null && !captions.get(i).isBlank() ? captions.get(i).trim() : null;
+      l.getImages().add(
+          MediaAttachment.builder()
+              .listing(l)
+              .imageUrl(url)
+              .contentType(Objects.requireNonNullElse(f.getContentType(), "application/octet-stream"))
+              .fileName(name)
+              .caption(caption)
+              .displayOrder(next + i)
+              .isPrimary(false)
+              .mediaKind(MediaAttachment.MediaKind.DOCUMENT)
+              .build());
+    }
+    return toResponse(listings.save(l), true);
+  }
+
+  @Transactional
+  public ListingResponse removeDocument(UUID id, UUID documentId) {
+    MarketListing l = load(id);
+    requireManage(l);
+    MediaAttachment a = l.documents().stream().filter(m -> m.getId().equals(documentId)).findFirst().orElseThrow(() -> new ResourceNotFoundException("Document", documentId));
+    l.getImages().remove(a);
+    storage.deleteByUrl(a.getImageUrl());
     return toResponse(listings.save(l), true);
   }
 
@@ -454,6 +529,11 @@ public class MarketListingService {
     if (r.getDeliveryAreas() != null) l.setDeliveryAreas(r.getDeliveryAreas().stream().map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.joining(",")));
     if (r.getServiceArea() != null) l.setServiceArea(r.getServiceArea().trim());
     if (r.getBrand() != null) l.setBrand(r.getBrand().trim());
+    if (r.getScopeOfWork() != null) l.setScopeOfWork(blankToNull(r.getScopeOfWork()));
+    if (r.getDeliverables() != null) l.setDeliverables(blankToNull(r.getDeliverables()));
+    if (r.getProfessionalLicence() != null) l.setProfessionalLicence(blankToNull(r.getProfessionalLicence()));
+    if (r.getYearsExperience() != null) l.setYearsExperience(r.getYearsExperience() < 0 ? null : r.getYearsExperience());
+    if (r.getPortfolioUrl() != null) l.setPortfolioUrl(blankToNull(r.getPortfolioUrl()));
     if (r.getAttributes() != null) applyAttributes(l, r.getAttributes(), cat);
     for (BigDecimal p : List.of(Objects.requireNonNullElse(l.getUnitPrice(), BigDecimal.ONE), Objects.requireNonNullElse(l.getPriceFrom(), BigDecimal.ONE), Objects.requireNonNullElse(l.getPriceTo(), BigDecimal.ONE))) {
       if (p.signum() <= 0) throw new BusinessException("Prices must be positive");
@@ -463,6 +543,11 @@ public class MarketListingService {
     }
     BigDecimal after = Objects.requireNonNullElse(l.getUnitPrice(), BigDecimal.ZERO).add(Objects.requireNonNullElse(l.getPriceFrom(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(l.getPriceTo(), BigDecimal.ZERO));
     return before.compareTo(after) != 0;
+  }
+
+  private static String blankToNull(String v) {
+    String t = v.trim();
+    return t.isEmpty() ? null : t;
   }
 
   private void applyAttributes(MarketListing l, Map<String, Object> values, MarketCategory cat) {
@@ -554,9 +639,15 @@ public class MarketListingService {
     Map<String, Object> attrs = new LinkedHashMap<>();
     for (MarketListingAttribute a : l.getAttributes()) attrs.put(a.getAttrKey(), a.getValueNumber() != null ? a.getValueNumber() : a.getValueText());
     List<ImageResponse> images =
-        l.getImages().stream()
+        l.photos().stream()
             .map(m -> ImageResponse.builder().id(m.getId()).imageUrl(m.getImageUrl()).caption(m.getCaption()).displayOrder(m.getDisplayOrder()).isPrimary(m.getIsPrimary()).build())
             .toList();
+    List<DocumentResponse> documents =
+        full
+            ? l.documents().stream()
+                .map(m -> DocumentResponse.builder().id(m.getId()).url(m.getImageUrl()).fileName(m.getFileName()).caption(m.getCaption()).contentType(m.getContentType()).displayOrder(m.getDisplayOrder()).build())
+                .toList()
+            : List.of();
     return ListingResponse.builder()
         .id(l.getId())
         .slug(l.getSlug())
@@ -591,6 +682,12 @@ public class MarketListingService {
         .ratingCount(l.getRatingCount())
         .attributes(attrs)
         .images(full ? images : images.stream().limit(1).toList())
+        .documents(documents)
+        .scopeOfWork(l.getScopeOfWork())
+        .deliverables(l.getDeliverables())
+        .professionalLicence(l.getProfessionalLicence())
+        .yearsExperience(l.getYearsExperience())
+        .portfolioUrl(l.getPortfolioUrl())
         .seller(seller(o))
         .publishedAt(l.getPublishedAt())
         .createdAt(l.getCreatedAt())

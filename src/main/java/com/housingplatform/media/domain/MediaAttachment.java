@@ -89,6 +89,8 @@ public class MediaAttachment extends BaseEntity {
   public enum MediaKind {
     IMAGE,
     VIDEO,
-    LOGO
+    LOGO,
+    /** A downloadable file such as a drawing, design or brochure attached to a listing. */
+    DOCUMENT
   }
 }
