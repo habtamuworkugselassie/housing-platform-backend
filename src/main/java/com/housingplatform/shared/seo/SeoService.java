@@ -1,0 +1,224 @@
+package com.housingplatform.shared.seo;
+
+import com.housingplatform.identity.dto.OrganizationResponse;
+import com.housingplatform.identity.service.OrganizationService;
+import com.housingplatform.market.dto.MarketDtos.ListingResponse;
+import com.housingplatform.market.dto.TenderDtos.TenderResponse;
+import com.housingplatform.market.service.MarketListingService;
+import com.housingplatform.market.service.TenderService;
+import com.housingplatform.property.domain.Property;
+import com.housingplatform.property.dto.BuildingResponse;
+import com.housingplatform.property.dto.PropertyResponse;
+import com.housingplatform.property.service.BuildingService;
+import com.housingplatform.property.service.PropertyService;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+/**
+ * Builds the {@link SeoPage} for any public URL: fixed pages from {@link SeoCatalog}, record pages
+ * (products and services, tenders, properties, buildings, organizations) from the database, so a
+ * new record has correct metadata the moment it is published. One place decides title,
+ * description, canonical, alternates and robots; the renderer, and later the sitemap, read from it.
+ */
+@Service
+@RequiredArgsConstructor
+public class SeoService {
+
+  public static final String BASE_URL = "https://ethiobuildconnect.et";
+  private static final String DEFAULT_IMG = BASE_URL + "/images/branding/ethio-build-connect-marketplace-card.png";
+  private static final Pattern RECORD = Pattern.compile("^(properties|buildings|organizations)/([0-9a-fA-F-]{36})$");
+  private static final Pattern LISTING = Pattern.compile("^marketplace/listings/([A-Za-z0-9._-]+)$");
+  private static final Pattern TENDER = Pattern.compile("^marketplace/tenders/([A-Za-z0-9._-]+)$");
+
+  private final PropertyService properties;
+  private final BuildingService buildings;
+  private final OrganizationService organizations;
+  private final MarketListingService listings;
+  private final TenderService tenders;
+
+  /** The page for a request path such as {@code /am/directory/banks}; empty when the path is not one we describe. */
+  public Optional<SeoPage> resolve(String rawPath) {
+    String path = normalise(rawPath);
+    boolean am = path.equals("am") || path.startsWith("am/");
+    String key = am ? (path.equals("am") ? "" : path.substring(3)) : path;
+    Optional<SeoCatalog.Entry> section = SeoCatalog.find(key);
+    if (section.isPresent()) return Optional.of(section(key, section.get(), am));
+    Matcher m;
+    if ((m = LISTING.matcher(key)).matches()) return Optional.of(listing(m.group(1), am));
+    if ((m = TENDER.matcher(key)).matches()) return Optional.of(tender(m.group(1), am));
+    if ((m = RECORD.matcher(key)).matches()) {
+      UUID id;
+      try {
+        id = UUID.fromString(m.group(2));
+      } catch (IllegalArgumentException e) {
+        return Optional.of(gone());
+      }
+      return Optional.of(switch (m.group(1)) {
+        case "properties" -> property(id, am);
+        case "buildings" -> building(id, am);
+        default -> organization(id, am);
+      });
+    }
+    return Optional.empty();
+  }
+
+  static String normalise(String raw) {
+    String p = raw == null ? "" : raw;
+    int q = p.indexOf('?');
+    if (q >= 0) p = p.substring(0, q);
+    p = p.replaceFirst("^/seo-proxy", "");
+    while (p.startsWith("/")) p = p.substring(1);
+    while (p.endsWith("/")) p = p.substring(0, p.length() - 1);
+    return p;
+  }
+
+  // ------------------------------------------------------------------ fixed pages
+
+  private SeoPage section(String key, SeoCatalog.Entry e, boolean am) {
+    String urlPath = key.isEmpty() ? "" : "/" + key;
+    Map<String, String> alternates = new LinkedHashMap<>();
+    if (e.hasAmharic()) {
+      alternates.put("en", BASE_URL + (urlPath.isEmpty() ? "/" : urlPath));
+      alternates.put("am", BASE_URL + "/am" + urlPath);
+      alternates.put("x-default", alternates.get("en"));
+    }
+    boolean translated = !am || e.hasAmharic();
+    String title = am && e.hasAmharic() ? e.titleAm() : e.titleEn();
+    String description = am && e.hasAmharic() ? e.descriptionAm() : e.descriptionEn();
+    String canonicalPath = (am ? "/am" : "") + urlPath;
+    List<SeoPage.Link> links = new ArrayList<>();
+    links.add(new SeoPage.Link("Ethio Build Connect", BASE_URL + (am ? "/am" : "/")));
+    return SeoPage.builder().locale(am && e.hasAmharic() ? "am" : "en").title(title).description(description)
+        .canonical(BASE_URL + canonicalPath).indexable(translated).alternates(translated ? alternates : Map.of())
+        .heading(title.replaceFirst(" - Ethio Build Connect.*$", "")).intro(description).links(links).imageUrl(DEFAULT_IMG).build();
+  }
+
+  // ------------------------------------------------------------------ records
+
+  private SeoPage listing(String slug, boolean am) {
+    try {
+      ListingResponse l = listings.seoDetail(slug);
+      String desc = notBlank(l.getDescriptionEn()) ? l.getDescriptionEn() : l.getTitle() + " on Ethio Build Connect.";
+      List<String> facts = new ArrayList<>();
+      if (l.getCategoryNameEn() != null) facts.add("Category: " + l.getCategoryNameEn());
+      if (l.getSeller() != null && l.getSeller().getName() != null) facts.add("Seller: " + l.getSeller().getName());
+      if (l.getUnitPrice() != null) {
+        facts.add("Price: " + l.getUnitPrice().stripTrailingZeros().toPlainString() + " " + l.getCurrency() + (l.getUnit() != null ? " per " + l.getUnit() : "") + (l.isVatInclusive() ? " (VAT included)" : " (excluding VAT)"));
+      } else if (l.getPriceFrom() != null) {
+        facts.add("Price from " + l.getPriceFrom().stripTrailingZeros().toPlainString() + " " + l.getCurrency() + (l.getUnit() != null ? " per " + l.getUnit() : ""));
+      }
+      if (l.getDeliveryAreas() != null && !l.getDeliveryAreas().isEmpty()) facts.add("Delivers to: " + String.join(", ", l.getDeliveryAreas()));
+      if (l.getServiceArea() != null) facts.add("Service area: " + l.getServiceArea());
+      String image = l.getImages() != null && !l.getImages().isEmpty() ? absolute(l.getImages().get(0).getImageUrl()) : null;
+      return recordPage("marketplace/listings/" + slug, l.getTitle() + " | Ethio Build Connect", desc, l.getTitle(), facts, image, am);
+    } catch (Exception e) {
+      return gone();
+    }
+  }
+
+  private SeoPage tender(String reference, boolean am) {
+    try {
+      TenderResponse t = tenders.seoDetail(reference);
+      String desc = notBlank(t.getScopeEn()) ? t.getScopeEn() : t.getTitle();
+      List<String> facts = new ArrayList<>();
+      facts.add("Reference: " + t.getReference());
+      if (t.getCategoryNameEn() != null) facts.add("Category: " + t.getCategoryNameEn());
+      if (t.getSiteLocation() != null) facts.add("Site: " + t.getSiteLocation());
+      if (t.getDeveloper() != null && t.getDeveloper().getName() != null) facts.add("Developer: " + t.getDeveloper().getName());
+      if (t.isBudgetVisible() && t.getBudgetMin() != null && t.getBudgetMax() != null) {
+        facts.add("Budget: " + t.getBudgetMin().toPlainString() + " to " + t.getBudgetMax().toPlainString() + " " + t.getCurrency());
+      }
+      return recordPage("marketplace/tenders/" + reference, t.getTitle() + " | Ethio Build Connect Tenders", desc, t.getTitle(), facts, null, am);
+    } catch (Exception e) {
+      return gone();
+    }
+  }
+
+  private SeoPage property(UUID id, boolean am) {
+    try {
+      PropertyResponse p = properties.getPropertyById(id);
+      String title = notBlank(p.getTitle()) ? p.getTitle() : "Property in Ethiopia";
+      String desc = notBlank(p.getDescription()) ? p.getDescription() : "View details on Ethio Build Connect.";
+      List<String> facts = new ArrayList<>();
+      if (p.getType() != null) facts.add("Type: " + p.getType());
+      if (p.getCity() != null) facts.add("Location: " + p.getCity());
+      if (p.getBedrooms() != null) facts.add("Bedrooms: " + p.getBedrooms());
+      if (p.getBathrooms() != null) facts.add("Bathrooms: " + p.getBathrooms());
+      if (p.getArea() != null) facts.add("Area: " + p.getArea() + " m2");
+      if (p.getPriceETB() != null) facts.add("Price: " + p.getPriceETB().stripTrailingZeros().toPlainString() + " ETB");
+      if (p.getRealEstateCompanyName() != null) facts.add("Listed by: " + p.getRealEstateCompanyName());
+      String image = p.getImages() != null && !p.getImages().isEmpty() && p.getImages().get(0) != null ? absolute(p.getImages().get(0).getImageUrl()) : null;
+      SeoPage page = recordPage("properties/" + id, title + " | Ethio Build Connect", desc, title, facts, image, am);
+      // Only a property that is on the market belongs in search results.
+      return p.getStatus() == Property.PropertyStatus.AVAILABLE ? page : withIndexable(page, false);
+    } catch (Exception e) {
+      return gone();
+    }
+  }
+
+  private SeoPage building(UUID id, boolean am) {
+    try {
+      BuildingResponse b = buildings.getBuildingById(id);
+      String title = notBlank(b.getName()) ? b.getName() : "Building in Ethiopia";
+      String desc = notBlank(b.getDescription()) ? b.getDescription() : "Building details on Ethio Build Connect.";
+      List<String> facts = new ArrayList<>();
+      if (b.getCity() != null) facts.add("Location: " + b.getCity());
+      if (b.getTotalFloors() != null) facts.add("Floors: " + b.getTotalFloors());
+      if (b.getTotalUnits() != null) facts.add("Units: " + b.getTotalUnits());
+      return recordPage("buildings/" + id, title + " | Ethio Build Connect", desc, title, facts, null, am);
+    } catch (Exception e) {
+      return gone();
+    }
+  }
+
+  private SeoPage organization(UUID id, boolean am) {
+    try {
+      OrganizationResponse o = organizations.getOrganizationById(id);
+      String title = notBlank(o.getName()) ? o.getName() : "Company in Ethiopia";
+      String desc = notBlank(o.getDescription()) ? o.getDescription() : title + " on the Ethio Build Connect directory.";
+      List<String> facts = new ArrayList<>();
+      if (o.getType() != null) facts.add("Type: " + o.getType().name().replace('_', ' ').toLowerCase());
+      if (o.getCity() != null) facts.add("Location: " + o.getCity());
+      String image = absolute(o.getLogoUrl());
+      return recordPage("organizations/" + id, title + " | Ethio Build Connect", desc, title, facts, image, am);
+    } catch (Exception e) {
+      return gone();
+    }
+  }
+
+  // ------------------------------------------------------------------ helpers
+
+  /** Record pages have one edition (English): the data is whatever the company typed, so an Amharic URL points at it. */
+  private SeoPage recordPage(String path, String title, String description, String heading, List<String> facts, String image, boolean am) {
+    return SeoPage.builder().locale("en").title(title).description(description).canonical(BASE_URL + "/" + path)
+        .heading(heading).intro(description).facts(facts).imageUrl(image != null ? image : DEFAULT_IMG)
+        .links(List.of(new SeoPage.Link("Ethio Build Connect", BASE_URL + "/"))).build();
+  }
+
+  private static SeoPage withIndexable(SeoPage p, boolean indexable) {
+    return SeoPage.builder().status(p.getStatus()).locale(p.getLocale()).title(p.getTitle()).description(p.getDescription()).canonical(p.getCanonical())
+        .indexable(indexable).alternates(p.getAlternates()).heading(p.getHeading()).intro(p.getIntro()).facts(p.getFacts()).links(p.getLinks())
+        .imageUrl(p.getImageUrl()).jsonLd(p.getJsonLd()).build();
+  }
+
+  private static SeoPage gone() {
+    return SeoPage.builder().status(410).title("Page not found").description("This page no longer exists.").indexable(false).build();
+  }
+
+  private static String absolute(String url) {
+    if (url == null || url.isBlank()) return null;
+    return url.startsWith("http") ? url : BASE_URL + (url.startsWith("/") ? "" : "/") + url;
+  }
+
+  private static boolean notBlank(String s) {
+    return s != null && !s.isBlank();
+  }
+}
