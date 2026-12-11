@@ -1,6 +1,8 @@
 package com.housingplatform.shared.api;
 
 import com.housingplatform.identity.repository.OrganizationRepository;
+import com.housingplatform.market.service.MarketListingService;
+import com.housingplatform.market.service.TenderService;
 import com.housingplatform.property.repository.BuildingRepository;
 import com.housingplatform.property.repository.PropertyRepository;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
@@ -19,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Backs nginx's {@code auth_request} on detail-page URLs: a record that exists answers 204 and the
  * SPA is served; one that does not (deleted, or never existed) answers 403, which nginx turns into
- * a real 410 Gone. Search engines then drop the page instead of filing a soft 404 against the SPA
+ * a real 410 Gone. Covers properties, buildings, organizations and the public marketplace listings and tenders. Search engines then drop the page instead of filing a soft 404 against the SPA
  * shell. Paths this check does not recognise pass (204) so nothing else is affected.
  */
 @RestController
@@ -33,7 +35,12 @@ public class PublicExistsController {
       Pattern.compile(
           "^/(?:am/)?(properties|buildings|organizations)/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:[/?#].*)?$");
 
+  private static final Pattern MARKET =
+      Pattern.compile("^/(?:am/)?marketplace/(listings|tenders)/([A-Za-z0-9._-]+)(?:[/?#].*)?$");
+
   private final PropertyRepository properties;
+  private final MarketListingService listings;
+  private final TenderService tenders;
   private final BuildingRepository buildings;
   private final OrganizationRepository organizations;
 
@@ -42,6 +49,14 @@ public class PublicExistsController {
   public ResponseEntity<Void> exists(
       @RequestHeader(value = "X-Original-URI", required = false) String originalUri) {
     if (originalUri == null) return ResponseEntity.noContent().build();
+    Matcher market = MARKET.matcher(originalUri);
+    if (market.matches()) {
+      boolean found =
+          "listings".equals(market.group(1))
+              ? listings.existsPublic(market.group(2))
+              : tenders.existsPublic(market.group(2));
+      return found ? ResponseEntity.noContent().build() : ResponseEntity.status(403).build();
+    }
     Matcher m = DETAIL.matcher(originalUri);
     if (!m.matches()) return ResponseEntity.noContent().build();
     UUID id;

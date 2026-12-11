@@ -9,6 +9,7 @@ import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.repository.MarketListingRepository;
 import com.housingplatform.market.service.MarketCategoryService;
+import com.housingplatform.shared.api.SitemapController;
 import com.housingplatform.shared.seo.SeoHtmlRenderer;
 import com.housingplatform.shared.seo.SeoPage;
 import com.housingplatform.shared.seo.SeoService;
@@ -23,6 +24,7 @@ class SeoPagesIT extends BaseIntegrationTest {
   @Autowired MarketListingRepository listings;
   @Autowired MarketCategoryService categories;
   @Autowired OrganizationRepository organizations;
+  @Autowired SitemapController sitemap;
 
   @Test
   void listingPageCarriesItsOwnMetadataAndMissingOnesAre404() {
@@ -63,5 +65,46 @@ class SeoPagesIT extends BaseIntegrationTest {
     assertThat(amProducts.isIndexable()).isFalse();
     assertThat(amProducts.getAlternates()).isEmpty();
     assertThat(seo.resolve("/marketplace/products").orElseThrow().getAlternates()).isEmpty();
+  }
+
+  @Test
+  void listPagesLinkToRecordsAndRecordsCarryStructuredData() {
+    categories.seedIfMissing();
+    Organization seller = organizations.saveAndFlush(Organization.builder().name("Habesha Steel").registrationNumber("R-" + UUID.randomUUID()).type(Organization.OrganizationType.SUPPLIER).status(Organization.OrganizationStatus.APPROVED).build());
+    MarketCategory cat = categories.loadBySlug("materials-cement");
+    listings.saveAndFlush(MarketListing.builder().organization(seller).category(cat).kind(cat.getKind()).title("Rebar 12mm").slug("rebar-12-seo").descriptionEn("Deformed steel bar.")
+        .priceModel(MarketListing.PriceModel.PER_UNIT).unitPrice(new BigDecimal("500")).vatInclusive(true).unit("ton").brand("Ethio Steel").status(MarketListing.Status.PUBLISHED).build());
+
+    String products = SeoHtmlRenderer.render(seo.resolve("/marketplace/products").orElseThrow());
+    assertThat(products).contains("href=\"https://ethiobuildconnect.et/marketplace/listings/rebar-12-seo\"").contains("\"@type\":\"ItemList\"").contains("\"@type\":\"BreadcrumbList\"");
+    String suppliers = SeoHtmlRenderer.render(seo.resolve("/directory/suppliers").orElseThrow());
+    assertThat(suppliers).contains("Habesha Steel").contains("/organizations/" + organizations.findAll().get(0).getId());
+
+    String detail = SeoHtmlRenderer.render(seo.resolve("/marketplace/listings/rebar-12-seo").orElseThrow());
+    assertThat(detail).contains("\"@type\":\"Product\"").contains("\"brand\":{\"@type\":\"Brand\",\"name\":\"Ethio Steel\"}").contains("\"priceCurrency\":\"ETB\"")
+        .doesNotContain("aggregateRating"); // no reviews yet, so none is claimed
+  }
+
+  /** Every page the sitemap lists must resolve to metadata whose canonical is that very URL. */
+  @Test
+  void everySitemapUrlHasItsOwnIndexablePage() {
+    String xml = sitemap.getSitemap();
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile("<loc>([^<]+)</loc>").matcher(xml);
+    java.util.Set<String> titles = new java.util.HashSet<>();
+    int checked = 0;
+    while (m.find()) {
+      String url = m.group(1);
+      String path = url.replace("https://ethiobuildconnect.et", "");
+      if (path.isEmpty() || path.equals("/") || path.equals("/am") || path.equals("/ethiopia-real-estate-market")) continue; // prerendered by the frontend build
+      SeoPage page = seo.resolve(path).orElseThrow(() -> new AssertionError("no SEO page for " + path));
+      assertThat(page.getStatus()).as(path).isEqualTo(200);
+      assertThat(page.getCanonical()).as(path).isEqualTo(url);
+      assertThat(page.isIndexable()).as(path).isTrue();
+      assertThat(titles.add(page.getTitle())).as("duplicate title for " + path).isTrue();
+      checked++;
+    }
+    assertThat(checked).isGreaterThan(10);
+    // Amharic is listed only for pages that have Amharic text.
+    assertThat(xml).contains("/am/directory/contractors").doesNotContain("/am/marketplace/products").doesNotContain("/am/directory/media");
   }
 }

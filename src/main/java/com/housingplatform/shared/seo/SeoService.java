@@ -1,6 +1,8 @@
 package com.housingplatform.shared.seo;
 
+import com.housingplatform.identity.domain.Organization.OrganizationType;
 import com.housingplatform.identity.dto.OrganizationResponse;
+import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.identity.service.OrganizationService;
 import com.housingplatform.market.dto.MarketDtos.ListingResponse;
 import com.housingplatform.market.dto.TenderDtos.TenderResponse;
@@ -43,6 +45,7 @@ public class SeoService {
   private final OrganizationService organizations;
   private final MarketListingService listings;
   private final TenderService tenders;
+  private final PublicIndex index;
 
   /** The page for a request path such as {@code /am/directory/banks}; empty when the path is not one we describe. */
   public Optional<SeoPage> resolve(String rawPath) {
@@ -94,11 +97,52 @@ public class SeoService {
     String title = am && e.hasAmharic() ? e.titleAm() : e.titleEn();
     String description = am && e.hasAmharic() ? e.descriptionAm() : e.descriptionEn();
     String canonicalPath = (am ? "/am" : "") + urlPath;
+    String heading = title.replaceFirst(" - Ethio Build Connect.*$", "");
+    String canonical = BASE_URL + canonicalPath;
+    List<PublicIndex.Item> items = translated ? itemsFor(key) : List.of();
     List<SeoPage.Link> links = new ArrayList<>();
+    for (PublicIndex.Item it : items) links.add(new SeoPage.Link(it.label(), BASE_URL + (am ? "/am" : "") + it.path()));
     links.add(new SeoPage.Link("Ethio Build Connect", BASE_URL + (am ? "/am" : "/")));
+    List<String> ld = new ArrayList<>();
+    ld.add(SeoJsonLd.breadcrumbs(sectionTrail(key, heading, canonical)));
+    ld.add(SeoJsonLd.collection(heading, canonical, description, items));
     return SeoPage.builder().locale(am && e.hasAmharic() ? "am" : "en").title(title).description(description)
-        .canonical(BASE_URL + canonicalPath).indexable(translated).alternates(translated ? alternates : Map.of())
-        .heading(title.replaceFirst(" - Ethio Build Connect.*$", "")).intro(description).links(links).imageUrl(DEFAULT_IMG).build();
+        .canonical(canonical).indexable(translated).alternates(translated ? alternates : Map.of())
+        .heading(heading).intro(description).links(links).imageUrl(DEFAULT_IMG).jsonLd(ld).build();
+  }
+
+  private static final Map<String, List<OrganizationType>> DIRECTORY = Map.of(
+      "directory/developers", List.of(OrganizationType.REAL_ESTATE_COMPANY, OrganizationType.DEVELOPER),
+      "directory/banks", List.of(OrganizationType.BANK),
+      "directory/insurance", List.of(OrganizationType.INSURANCE),
+      "directory/contractors", List.of(OrganizationType.CONTRACTOR),
+      "directory/consultants-and-architects", List.of(OrganizationType.CONSULTANT_ARCHITECT),
+      "directory/suppliers", List.of(OrganizationType.SUPPLIER),
+      "directory/finishing-work", List.of(OrganizationType.FINISHING_CONTRACTOR),
+      "directory/media", List.of(OrganizationType.MEDIA_COMPANY));
+
+  /** The records a list page shows, so a crawler can follow links to them. */
+  private List<PublicIndex.Item> itemsFor(String key) {
+    if (DIRECTORY.containsKey(key)) return index.organizations(DIRECTORY.get(key));
+    return switch (key) {
+      case "directory" -> SeoCatalog.all().entrySet().stream().filter(en -> en.getKey().startsWith("directory/"))
+          .map(en -> new PublicIndex.Item(en.getValue().titleEn().replaceFirst(" - Ethio Build Connect.*$", ""), "/" + en.getKey())).toList();
+      case "marketplace/products" -> index.listings(MarketCategory.Kind.PRODUCT);
+      case "marketplace/services" -> index.listings(MarketCategory.Kind.SERVICE);
+      case "marketplace/tenders" -> index.tenders();
+      case "real-estate", "properties" -> index.properties();
+      case "buildings" -> index.buildings();
+      default -> List.of();
+    };
+  }
+
+  private static List<SeoJsonLd.Crumb> sectionTrail(String key, String heading, String canonical) {
+    List<SeoJsonLd.Crumb> t = new ArrayList<>();
+    t.add(new SeoJsonLd.Crumb("Home", BASE_URL + "/"));
+    if (key.startsWith("directory/")) t.add(new SeoJsonLd.Crumb("Directory", BASE_URL + "/directory"));
+    else if (key.startsWith("marketplace/")) t.add(new SeoJsonLd.Crumb("Marketplace", BASE_URL + "/marketplace"));
+    t.add(new SeoJsonLd.Crumb(heading, canonical));
+    return t;
   }
 
   // ------------------------------------------------------------------ records
@@ -118,7 +162,13 @@ public class SeoService {
       if (l.getDeliveryAreas() != null && !l.getDeliveryAreas().isEmpty()) facts.add("Delivers to: " + String.join(", ", l.getDeliveryAreas()));
       if (l.getServiceArea() != null) facts.add("Service area: " + l.getServiceArea());
       String image = l.getImages() != null && !l.getImages().isEmpty() ? absolute(l.getImages().get(0).getImageUrl()) : null;
-      return recordPage("marketplace/listings/" + slug, l.getTitle() + " | Ethio Build Connect", desc, l.getTitle(), facts, image, am);
+      String url = BASE_URL + "/marketplace/listings/" + slug;
+      List<String> images = new ArrayList<>();
+      if (l.getImages() != null) for (var im : l.getImages()) { String a = absolute(im.getImageUrl()); if (a != null) images.add(a); }
+      boolean svc = l.getKind() == MarketCategory.Kind.SERVICE;
+      List<String> ld = new ArrayList<>(breadcrumb(svc ? "Services" : "Products", svc ? "/marketplace/services" : "/marketplace/products", l.getTitle(), url));
+      ld.add(SeoJsonLd.listing(l, url, desc, images));
+      return recordPage("marketplace/listings/" + slug, l.getTitle() + " | Ethio Build Connect", desc, l.getTitle(), facts, image, am, ld);
     } catch (Exception e) {
       return gone();
     }
@@ -136,7 +186,8 @@ public class SeoService {
       if (t.isBudgetVisible() && t.getBudgetMin() != null && t.getBudgetMax() != null) {
         facts.add("Budget: " + t.getBudgetMin().toPlainString() + " to " + t.getBudgetMax().toPlainString() + " " + t.getCurrency());
       }
-      return recordPage("marketplace/tenders/" + reference, t.getTitle() + " | Ethio Build Connect Tenders", desc, t.getTitle(), facts, null, am);
+      return recordPage("marketplace/tenders/" + reference, t.getTitle() + " | Ethio Build Connect Tenders", desc, t.getTitle(), facts, null, am,
+          breadcrumb("Tenders", "/marketplace/tenders", t.getTitle(), BASE_URL + "/marketplace/tenders/" + reference));
     } catch (Exception e) {
       return gone();
     }
@@ -156,7 +207,10 @@ public class SeoService {
       if (p.getPriceETB() != null) facts.add("Price: " + p.getPriceETB().stripTrailingZeros().toPlainString() + " ETB");
       if (p.getRealEstateCompanyName() != null) facts.add("Listed by: " + p.getRealEstateCompanyName());
       String image = p.getImages() != null && !p.getImages().isEmpty() && p.getImages().get(0) != null ? absolute(p.getImages().get(0).getImageUrl()) : null;
-      SeoPage page = recordPage("properties/" + id, title + " | Ethio Build Connect", desc, title, facts, image, am);
+      String url = BASE_URL + "/properties/" + id;
+      List<String> ld = new ArrayList<>(breadcrumb("Properties", "/properties", title, url));
+      ld.add(SeoJsonLd.property(p, url, desc, image));
+      SeoPage page = recordPage("properties/" + id, title + " | Ethio Build Connect", desc, title, facts, image, am, ld);
       // Only a property that is on the market belongs in search results.
       return p.getStatus() == Property.PropertyStatus.AVAILABLE ? page : withIndexable(page, false);
     } catch (Exception e) {
@@ -173,7 +227,8 @@ public class SeoService {
       if (b.getCity() != null) facts.add("Location: " + b.getCity());
       if (b.getTotalFloors() != null) facts.add("Floors: " + b.getTotalFloors());
       if (b.getTotalUnits() != null) facts.add("Units: " + b.getTotalUnits());
-      return recordPage("buildings/" + id, title + " | Ethio Build Connect", desc, title, facts, null, am);
+      return recordPage("buildings/" + id, title + " | Ethio Build Connect", desc, title, facts, null, am,
+          breadcrumb("Buildings", "/buildings", title, BASE_URL + "/buildings/" + id));
     } catch (Exception e) {
       return gone();
     }
@@ -188,7 +243,10 @@ public class SeoService {
       if (o.getType() != null) facts.add("Type: " + o.getType().name().replace('_', ' ').toLowerCase());
       if (o.getCity() != null) facts.add("Location: " + o.getCity());
       String image = absolute(o.getLogoUrl());
-      return recordPage("organizations/" + id, title + " | Ethio Build Connect", desc, title, facts, image, am);
+      String url = BASE_URL + "/organizations/" + id;
+      List<String> ld = new ArrayList<>(breadcrumb("Directory", "/directory", title, url));
+      ld.add(SeoJsonLd.organization(o, url, image));
+      return recordPage("organizations/" + id, title + " | Ethio Build Connect", desc, title, facts, image, am, ld);
     } catch (Exception e) {
       return gone();
     }
@@ -197,10 +255,14 @@ public class SeoService {
   // ------------------------------------------------------------------ helpers
 
   /** Record pages have one edition (English): the data is whatever the company typed, so an Amharic URL points at it. */
-  private SeoPage recordPage(String path, String title, String description, String heading, List<String> facts, String image, boolean am) {
+  private SeoPage recordPage(String path, String title, String description, String heading, List<String> facts, String image, boolean am, List<String> jsonLd) {
     return SeoPage.builder().locale("en").title(title).description(description).canonical(BASE_URL + "/" + path)
         .heading(heading).intro(description).facts(facts).imageUrl(image != null ? image : DEFAULT_IMG)
-        .links(List.of(new SeoPage.Link("Ethio Build Connect", BASE_URL + "/"))).build();
+        .links(List.of(new SeoPage.Link("Ethio Build Connect", BASE_URL + "/"))).jsonLd(jsonLd).build();
+  }
+
+  private static List<String> breadcrumb(String sectionName, String sectionPath, String pageName, String pageUrl) {
+    return List.of(SeoJsonLd.breadcrumbs(List.of(new SeoJsonLd.Crumb("Home", BASE_URL + "/"), new SeoJsonLd.Crumb(sectionName, BASE_URL + sectionPath), new SeoJsonLd.Crumb(pageName, pageUrl))));
   }
 
   private static SeoPage withIndexable(SeoPage p, boolean indexable) {

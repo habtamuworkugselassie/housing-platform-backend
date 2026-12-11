@@ -40,6 +40,11 @@ class PublicExistsControllerIT extends BaseIntegrationTest {
     assertThat(status("/organizations/" + UUID.randomUUID())).isEqualTo(403);
     assertThat(status("/properties/" + UUID.randomUUID())).isEqualTo(403);
     assertThat(status("/buildings/" + UUID.randomUUID())).isEqualTo(403);
+    // Marketplace records: unknown slugs and references are gone, board pages are not this check's business.
+    assertThat(status("/marketplace/listings/no-such-listing")).isEqualTo(403);
+    assertThat(status("/am/marketplace/tenders/TND-0000-NOPE")).isEqualTo(403);
+    assertThat(status("/marketplace/tenders")).isEqualTo(204);
+    assertThat(status("/marketplace/products")).isEqualTo(204);
     // Anything that is not a detail URL is none of this check's business.
     assertThat(status("/properties")).isEqualTo(204);
     assertThat(status("/properties/not-a-uuid")).isEqualTo(204);
