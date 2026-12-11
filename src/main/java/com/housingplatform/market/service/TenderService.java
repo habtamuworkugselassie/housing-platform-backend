@@ -88,6 +88,12 @@ public class TenderService {
     return toResponse(t, true);
   }
 
+  /** Whether a tender with this reference is visible to everyone (published, public). */
+  @Transactional(readOnly = true)
+  public boolean existsPublic(String reference) {
+    return tenders.findByReference(reference).map(this::canSee).orElse(false);
+  }
+
   /** The public tender for crawlers: same visibility rule as {@link #publicDetail}, not counted as a view. */
   @Transactional(readOnly = true)
   public TenderResponse seoDetail(String reference) {

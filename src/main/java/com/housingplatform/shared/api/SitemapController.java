@@ -4,6 +4,7 @@ import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.domain.Tender;
 import com.housingplatform.property.domain.Property;
+import com.housingplatform.shared.seo.SeoCatalog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
@@ -111,28 +112,32 @@ public class SitemapController {
       String newestOrganization,
       String newestListing,
       String newestTender) {
-    return List.of(
-        // The expo landing page. Its copy is frontend-side, but the page also renders the
-        // newest public listings, so the listings' own high-water mark is a truthful lastmod.
-        new StaticRoute("/", "daily", "1.0", newestProperty, true),
-        new StaticRoute("/real-estate", "daily", "0.9", newestProperty, true),
-        new StaticRoute("/properties", "daily", "0.9", newestProperty, true),
-        new StaticRoute("/buildings", "daily", "0.8", newestBuilding, true),
-        new StaticRoute("/marketplace/products", "daily", "0.8", newestListing, true),
-        new StaticRoute("/marketplace/services", "daily", "0.8", newestListing, true),
-        new StaticRoute("/marketplace/tenders", "daily", "0.8", newestTender, true),
-        new StaticRoute("/directory", "weekly", "0.8", newestOrganization, true),
-        new StaticRoute("/directory/developers", "weekly", "0.7", newestOrganization, true),
-        new StaticRoute("/directory/contractors", "weekly", "0.8", newestOrganization, true),
-        new StaticRoute("/directory/banks", "weekly", "0.7", newestOrganization, true),
-        new StaticRoute("/directory/insurance", "weekly", "0.7", newestOrganization, true),
-        new StaticRoute(
-            "/directory/consultants-and-architects", "weekly", "0.7", newestOrganization, true),
-        new StaticRoute("/directory/suppliers", "weekly", "0.7", newestOrganization, true),
-        new StaticRoute("/directory/finishing-work", "weekly", "0.7", newestOrganization, true),
-        new StaticRoute("/directory/media", "weekly", "0.6", newestOrganization, true),
-        // Long-form editorial; it changes when someone edits the frontend, not when a row moves.
-        new StaticRoute("/ethiopia-real-estate-market", "monthly", "0.8", null, false));
+    List<StaticRoute> routes = new java.util.ArrayList<>();
+    // The expo landing page. Its copy is frontend-side, but the page also renders the
+    // newest public listings, so the listings' own high-water mark is a truthful lastmod.
+    routes.add(new StaticRoute("/", "daily", "1.0", newestProperty, true));
+    // Every fixed page the SEO catalogue describes. The catalogue is what the crawler pages are
+    // built from, so the sitemap can only list a page that has metadata, and an Amharic edition is
+    // listed only where Amharic text exists: a URL here is a claim that a translation is published.
+    for (Map.Entry<String, SeoCatalog.Entry> e : SeoCatalog.all().entrySet()) {
+      String key = e.getKey();
+      if (key.equals("marketplace")) continue; // the hub redirects people into the boards below
+      String lastmod =
+          key.startsWith("directory")
+              ? newestOrganization
+              : key.equals("marketplace/tenders")
+                  ? newestTender
+                  : key.startsWith("marketplace/")
+                      ? newestListing
+                      : key.equals("buildings") ? newestBuilding : key.equals("register-visitor") ? null : newestProperty;
+      boolean major = key.equals("real-estate") || key.equals("properties") || key.equals("directory/contractors") || key.startsWith("marketplace/");
+      String freq = key.startsWith("directory") ? "weekly" : key.equals("register-visitor") ? "monthly" : "daily";
+      String priority = major ? "0.8" : key.equals("directory/media") ? "0.6" : "0.7";
+      routes.add(new StaticRoute("/" + key, freq, priority, lastmod, e.getValue().hasAmharic()));
+    }
+    // Long-form editorial; it changes when someone edits the frontend, not when a row moves.
+    routes.add(new StaticRoute("/ethiopia-real-estate-market", "monthly", "0.8", null, false));
+    return routes;
   }
 
   @GetMapping(value = "/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
