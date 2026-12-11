@@ -88,6 +88,14 @@ public class TenderService {
     return toResponse(t, true);
   }
 
+  /** The public tender for crawlers: same visibility rule as {@link #publicDetail}, not counted as a view. */
+  @Transactional(readOnly = true)
+  public TenderResponse seoDetail(String reference) {
+    Tender t = tenders.findByReference(reference).orElseThrow(() -> new ResourceNotFoundException("Tender " + reference));
+    if (!canSee(t)) throw new ResourceNotFoundException("Tender " + reference);
+    return toResponse(t, false);
+  }
+
   @Transactional(readOnly = true)
   public TenderSummary summary() {
     long open = tenders.countByStatusAndVisibility(Tender.Status.OPEN, Tender.Visibility.PUBLIC);

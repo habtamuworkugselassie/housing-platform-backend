@@ -139,6 +139,14 @@ public class MarketListingService {
     return toResponse(l, true);
   }
 
+  /** The public listing for crawlers: same visibility rule as {@link #publicDetail}, but not counted as a view. */
+  @Transactional(readOnly = true)
+  public ListingResponse seoDetail(String slug) {
+    MarketListing l = listings.findBySlug(slug).orElseThrow(() -> new ResourceNotFoundException("Listing " + slug));
+    if (!l.isPublic()) throw new ResourceNotFoundException("Listing " + slug);
+    return toResponse(l, false);
+  }
+
   @Transactional(readOnly = true)
   public boolean existsPublic(String slug) {
     return listings.findBySlug(slug).map(MarketListing::isPublic).orElse(false);
