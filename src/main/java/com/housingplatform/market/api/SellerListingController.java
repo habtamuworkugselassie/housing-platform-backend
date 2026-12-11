@@ -31,6 +31,18 @@ public class SellerListingController {
   private final MarketListingService listingService;
   private final MarketCategoryService categoryService;
 
+  @GetMapping("/return-policy")
+  @Operation(summary = "The caller's organization return policy (no returns by default)")
+  public ResponseEntity<ReturnPolicyDto> returnPolicy() {
+    return ResponseEntity.ok(listingService.returnPolicy());
+  }
+
+  @PutMapping("/return-policy")
+  @Operation(summary = "Set the return policy shown on this organization's product pages")
+  public ResponseEntity<ReturnPolicyDto> updateReturnPolicy(@Valid @RequestBody ReturnPolicyDto body) {
+    return ResponseEntity.ok(listingService.updateReturnPolicy(body));
+  }
+
   @GetMapping("/categories")
   @Operation(summary = "Categories the caller's organization may list in")
   public ResponseEntity<List<CategoryResponse>> categories() {

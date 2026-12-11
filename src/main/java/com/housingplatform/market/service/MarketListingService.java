@@ -240,6 +240,36 @@ public class MarketListingService {
   }
 
   @Transactional(readOnly = true)
+  public ReturnPolicyDto returnPolicy() {
+    return returnPolicyOf(sellerOrganization());
+  }
+
+  /** The seller's return policy; "no returns" until they choose otherwise. */
+  @Transactional
+  public ReturnPolicyDto updateReturnPolicy(ReturnPolicyDto r) {
+    Organization org = sellerOrganization();
+    if (r.getType() == Organization.ReturnPolicy.FINITE_WINDOW) {
+      if (r.getWindowDays() == null || r.getWindowDays() < 1) throw new BusinessException("Say how many days a buyer has to return goods");
+      org.setReturnPolicy(Organization.ReturnPolicy.FINITE_WINDOW);
+      org.setReturnWindowDays(r.getWindowDays());
+      org.setReturnFees(r.getFees() != null ? r.getFees() : Organization.ReturnFees.CUSTOMER_PAYS);
+    } else {
+      org.setReturnPolicy(Organization.ReturnPolicy.NOT_PERMITTED);
+      org.setReturnWindowDays(null);
+      org.setReturnFees(null);
+    }
+    org.setReturnNotes(r.getNotes() == null || r.getNotes().isBlank() ? null : r.getNotes().trim());
+    organizations.save(org);
+    return returnPolicyOf(org);
+  }
+
+  static ReturnPolicyDto returnPolicyOf(Organization o) {
+    Organization.ReturnPolicy type = o.getReturnPolicy() == null ? Organization.ReturnPolicy.NOT_PERMITTED : o.getReturnPolicy();
+    return ReturnPolicyDto.builder().type(type).windowDays(type == Organization.ReturnPolicy.FINITE_WINDOW ? o.getReturnWindowDays() : null)
+        .fees(type == Organization.ReturnPolicy.FINITE_WINDOW ? o.getReturnFees() : null).notes(o.getReturnNotes()).build();
+  }
+
+  @Transactional(readOnly = true)
   public List<ListingResponse> mine() {
     Organization org = sellerOrganization();
     return listings.findByOrganizationIdOrderByUpdatedAtDesc(org.getId()).stream().map(l -> toResponse(l, true)).toList();
@@ -697,6 +727,7 @@ public class MarketListingService {
         .yearsExperience(l.getYearsExperience())
         .portfolioUrl(l.getPortfolioUrl())
         .seller(seller(o))
+        .returnPolicy(returnPolicyOf(o))
         .publishedAt(l.getPublishedAt())
         .createdAt(l.getCreatedAt())
         .updatedAt(l.getUpdatedAt())

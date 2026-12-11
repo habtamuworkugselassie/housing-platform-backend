@@ -73,6 +73,32 @@ public class Organization extends BaseAuditEntity {
   @Column(nullable = false)
   private OrganizationStatus status;
 
+  /** What the organization does when a buyer wants to return marketplace goods. No returns unless it says otherwise. */
+  @Enumerated(EnumType.STRING)
+  @Column(name = "return_policy", nullable = false, length = 20)
+  @lombok.Builder.Default
+  private ReturnPolicy returnPolicy = ReturnPolicy.NOT_PERMITTED;
+
+  @Column(name = "return_window_days")
+  private Integer returnWindowDays;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "return_fees", length = 20)
+  private ReturnFees returnFees;
+
+  @Column(name = "return_notes", length = 500)
+  private String returnNotes;
+
+  public enum ReturnPolicy {
+    NOT_PERMITTED,
+    FINITE_WINDOW
+  }
+
+  public enum ReturnFees {
+    FREE,
+    CUSTOMER_PAYS
+  }
+
   /** Demonstration record: shown publicly with a "Sample data" badge. */
   @Column(name = "sample", nullable = false)
   @lombok.Builder.Default

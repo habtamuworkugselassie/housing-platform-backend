@@ -102,6 +102,12 @@ final class SeoJsonLd {
       offer.put("priceCurrency", l.getCurrency());
       offer.put("availability", l.getStockQty() != null && l.getStockQty().signum() == 0 && !service ? "https://schema.org/OutOfStock" : "https://schema.org/InStock");
       if (l.getSeller() != null && l.getSeller().getName() != null) offer.put("seller", typed("Organization", "name", l.getSeller().getName()));
+      if (!service) {
+        Map<String, Object> returns = returnPolicy(l);
+        if (returns != null) offer.put("hasMerchantReturnPolicy", returns);
+        Map<String, Object> shipping = shipping(l);
+        if (shipping != null) offer.put("shippingDetails", shipping);
+      }
       m.put("offers", offer);
     }
     // Ratings only when real reviews exist: markup claiming ratings that are not shown is a violation.
@@ -113,6 +119,40 @@ final class SeoJsonLd {
       m.put("aggregateRating", r);
     }
     return write(m);
+  }
+
+  /** The seller's return policy as schema.org: no returns unless the seller set a window. */
+  private static Map<String, Object> returnPolicy(ListingResponse l) {
+    var rp = l.getReturnPolicy();
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put("@type", "MerchantReturnPolicy");
+    m.put("applicableCountry", "ET");
+    if (rp != null && rp.getType() == com.housingplatform.identity.domain.Organization.ReturnPolicy.FINITE_WINDOW && rp.getWindowDays() != null) {
+      m.put("returnPolicyCategory", "https://schema.org/MerchantReturnFiniteReturnWindow");
+      m.put("merchantReturnDays", rp.getWindowDays());
+      m.put("returnFees", rp.getFees() == com.housingplatform.identity.domain.Organization.ReturnFees.FREE ? "https://schema.org/FreeReturn" : "https://schema.org/ReturnShippingFees");
+    } else {
+      m.put("returnPolicyCategory", "https://schema.org/MerchantReturnNotPermitted");
+    }
+    return m;
+  }
+
+  /** Where and how fast the seller delivers. No price is stated: delivery is quoted per trip. */
+  private static Map<String, Object> shipping(ListingResponse l) {
+    boolean hasAreas = l.getDeliveryAreas() != null && !l.getDeliveryAreas().isEmpty();
+    if (!hasAreas && l.getLeadTimeDays() == null) return null;
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put("@type", "OfferShippingDetails");
+    m.put("shippingDestination", typed("DefinedRegion", "addressCountry", "ET"));
+    if (l.getLeadTimeDays() != null) {
+      Map<String, Object> handling = new LinkedHashMap<>();
+      handling.put("@type", "QuantitativeValue");
+      handling.put("minValue", 0);
+      handling.put("maxValue", l.getLeadTimeDays());
+      handling.put("unitCode", "DAY");
+      m.put("deliveryTime", typed("ShippingDeliveryTime", "handlingTime", handling));
+    }
+    return m;
   }
 
   static String organization(OrganizationResponse o, String url, String logo) {

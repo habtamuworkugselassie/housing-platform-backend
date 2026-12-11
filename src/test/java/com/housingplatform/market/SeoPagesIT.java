@@ -25,6 +25,7 @@ class SeoPagesIT extends BaseIntegrationTest {
   @Autowired MarketCategoryService categories;
   @Autowired OrganizationRepository organizations;
   @Autowired SitemapController sitemap;
+  @Autowired com.housingplatform.market.service.MarketListingService listingService;
 
   @Test
   void listingPageCarriesItsOwnMetadataAndMissingOnesAre404() {
@@ -73,7 +74,7 @@ class SeoPagesIT extends BaseIntegrationTest {
     Organization seller = organizations.saveAndFlush(Organization.builder().name("Habesha Steel").registrationNumber("R-" + UUID.randomUUID()).type(Organization.OrganizationType.SUPPLIER).status(Organization.OrganizationStatus.APPROVED).build());
     MarketCategory cat = categories.loadBySlug("materials-cement");
     listings.saveAndFlush(MarketListing.builder().organization(seller).category(cat).kind(cat.getKind()).title("Rebar 12mm").slug("rebar-12-seo").descriptionEn("Deformed steel bar.")
-        .priceModel(MarketListing.PriceModel.PER_UNIT).unitPrice(new BigDecimal("500")).vatInclusive(true).unit("ton").brand("Ethio Steel").status(MarketListing.Status.PUBLISHED).build());
+        .priceModel(MarketListing.PriceModel.PER_UNIT).unitPrice(new BigDecimal("500")).vatInclusive(true).unit("ton").brand("Ethio Steel").leadTimeDays(3).deliveryAreas("Addis Ababa,Oromia").status(MarketListing.Status.PUBLISHED).build());
 
     String products = SeoHtmlRenderer.render(seo.resolve("/marketplace/products").orElseThrow());
     assertThat(products).contains("href=\"https://ethiobuildconnect.et/marketplace/listings/rebar-12-seo\"").contains("\"@type\":\"ItemList\"").contains("\"@type\":\"BreadcrumbList\"");
@@ -82,7 +83,10 @@ class SeoPagesIT extends BaseIntegrationTest {
 
     String detail = SeoHtmlRenderer.render(seo.resolve("/marketplace/listings/rebar-12-seo").orElseThrow());
     assertThat(detail).contains("\"@type\":\"Product\"").contains("\"brand\":{\"@type\":\"Brand\",\"name\":\"Ethio Steel\"}").contains("\"priceCurrency\":\"ETB\"")
-        .doesNotContain("aggregateRating"); // no reviews yet, so none is claimed
+        .doesNotContain("aggregateRating") // no reviews yet, so none is claimed
+        .contains("MerchantReturnNotPermitted") // default: no returns
+        .contains("\"@type\":\"OfferShippingDetails\"").contains("\"maxValue\":3").contains("Returns: not accepted").contains("Lead time: 3 days");
+    assertThat(detail).doesNotContain("shippingRate");
   }
 
   /** Every page the sitemap lists must resolve to metadata whose canonical is that very URL. */
@@ -106,5 +110,26 @@ class SeoPagesIT extends BaseIntegrationTest {
     assertThat(checked).isGreaterThan(10);
     // Amharic is listed only for pages that have Amharic text.
     assertThat(xml).contains("/am/directory/contractors").doesNotContain("/am/marketplace/products").doesNotContain("/am/directory/media");
+  }
+
+  @Test
+  void sellerCanSetAReturnWindowAndItShowsOnItsProductPages() {
+    categories.seedIfMissing();
+    Organization seller = organizations.saveAndFlush(Organization.builder().name("Derba Cement").registrationNumber("R-" + UUID.randomUUID()).type(Organization.OrganizationType.SUPPLIER).status(Organization.OrganizationStatus.APPROVED).build());
+    MarketCategory cat = categories.loadBySlug("materials-cement");
+    listings.saveAndFlush(MarketListing.builder().organization(seller).category(cat).kind(cat.getKind()).title("Derba OPC").slug("derba-returns-seo").descriptionEn("Cement.")
+        .priceModel(MarketListing.PriceModel.PER_UNIT).unitPrice(new BigDecimal("1000")).vatInclusive(true).unit("bag").status(MarketListing.Status.PUBLISHED).build());
+    com.housingplatform.construction.ConstructionTestAuth.signIn(UUID.randomUUID(), seller.getId(), "supplier");
+    try {
+      assertThat(listingService.returnPolicy().getType()).isEqualTo(Organization.ReturnPolicy.NOT_PERMITTED);
+      var set = new com.housingplatform.market.dto.MarketDtos.ReturnPolicyDto(Organization.ReturnPolicy.FINITE_WINDOW, 7, Organization.ReturnFees.FREE, "Unopened bags only");
+      listingService.updateReturnPolicy(set);
+      org.assertj.core.api.Assertions.assertThatThrownBy(() -> listingService.updateReturnPolicy(new com.housingplatform.market.dto.MarketDtos.ReturnPolicyDto(Organization.ReturnPolicy.FINITE_WINDOW, null, null, null)))
+          .hasMessageContaining("how many days");
+    } finally {
+      com.housingplatform.construction.ConstructionTestAuth.clear();
+    }
+    String html = SeoHtmlRenderer.render(seo.resolve("/marketplace/listings/derba-returns-seo").orElseThrow());
+    assertThat(html).contains("MerchantReturnFiniteReturnWindow").contains("\"merchantReturnDays\":7").contains("FreeReturn").contains("Returns: accepted within 7 days (free return)");
   }
 }
