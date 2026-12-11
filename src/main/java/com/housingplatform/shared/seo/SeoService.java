@@ -161,6 +161,13 @@ public class SeoService {
       }
       if (l.getDeliveryAreas() != null && !l.getDeliveryAreas().isEmpty()) facts.add("Delivers to: " + String.join(", ", l.getDeliveryAreas()));
       if (l.getServiceArea() != null) facts.add("Service area: " + l.getServiceArea());
+      if (l.getLeadTimeDays() != null) facts.add("Lead time: " + l.getLeadTimeDays() + " days");
+      if (l.getKind() != MarketCategory.Kind.SERVICE && l.getReturnPolicy() != null) {
+        var rp = l.getReturnPolicy();
+        facts.add(rp.getType() == com.housingplatform.identity.domain.Organization.ReturnPolicy.FINITE_WINDOW && rp.getWindowDays() != null
+            ? "Returns: accepted within " + rp.getWindowDays() + " days" + (rp.getFees() == com.housingplatform.identity.domain.Organization.ReturnFees.FREE ? " (free return)" : " (buyer pays return shipping)")
+            : "Returns: not accepted");
+      }
       String image = l.getImages() != null && !l.getImages().isEmpty() ? absolute(l.getImages().get(0).getImageUrl()) : null;
       String url = BASE_URL + "/marketplace/listings/" + slug;
       List<String> images = new ArrayList<>();

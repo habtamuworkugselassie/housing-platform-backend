@@ -97,6 +97,17 @@ public final class MarketDtos {
 
   @Data
   @Builder
+  @lombok.NoArgsConstructor
+  @lombok.AllArgsConstructor
+  public static class ReturnPolicyDto {
+    @jakarta.validation.constraints.NotNull private Organization.ReturnPolicy type;
+    @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(90) private Integer windowDays;
+    private Organization.ReturnFees fees;
+    @jakarta.validation.constraints.Size(max = 500) private String notes;
+  }
+
+  @Data
+  @Builder
   public static class SellerSummary {
     private UUID id;
     private String name;
@@ -153,6 +164,7 @@ public final class MarketDtos {
     private Integer yearsExperience;
     private String portfolioUrl;
     private SellerSummary seller;
+    private ReturnPolicyDto returnPolicy;
     private LocalDateTime publishedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
