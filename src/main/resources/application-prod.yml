@@ -10,7 +10,7 @@ spring:
     # quietly pointed at the wrong host. Unset, Spring now refuses to start.
     url: ${SPRING_DATASOURCE_URL}
     username: ${SPRING_DATASOURCE_USERNAME:housing_platform}
-    password: ${SPRING_DATASOURCE_PASSWORD:c97fbcfe250a63b6363abe8e9df09d18140362ede4de0cc0}
+    password: ${SPRING_DATASOURCE_PASSWORD}
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:20}
       minimum-idle: ${DB_POOL_MIN_IDLE:10}
