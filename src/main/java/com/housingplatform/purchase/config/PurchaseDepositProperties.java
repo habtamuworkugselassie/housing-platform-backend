@@ -21,9 +21,11 @@ public class PurchaseDepositProperties {
     /** Percent of the listed price, e.g. 1 = 1 %. */
     private BigDecimal percent = new BigDecimal("1");
 
-    private BigDecimal minEtb = new BigDecimal("5000");
+    /** No floor by default: the deposit is the percentage of the price, whatever the price. */
+    private BigDecimal minEtb = BigDecimal.ZERO;
+
     private BigDecimal maxEtb = new BigDecimal("250000");
-    private BigDecimal minUsd = new BigDecimal("100");
+    private BigDecimal minUsd = BigDecimal.ZERO;
     private BigDecimal maxUsd = new BigDecimal("2500");
 
     /** Days after the deposit is issued until it is due. */
