@@ -7,13 +7,13 @@ import java.util.UUID;
 
 public interface SupplierSubcategoryService {
 
-  List<SupplierSubcategoryResponse> listActive();
+    List<SupplierSubcategoryResponse> listActive();
 
-  List<SupplierSubcategoryResponse> listAllForAdmin();
+    List<SupplierSubcategoryResponse> listAllForAdmin();
 
-  SupplierSubcategoryResponse create(SupplierSubcategoryRequest request);
+    SupplierSubcategoryResponse create(SupplierSubcategoryRequest request);
 
-  SupplierSubcategoryResponse update(UUID id, SupplierSubcategoryRequest request);
+    SupplierSubcategoryResponse update(UUID id, SupplierSubcategoryRequest request);
 
-  void delete(UUID id);
+    void delete(UUID id);
 }

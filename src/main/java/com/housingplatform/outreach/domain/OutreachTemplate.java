@@ -14,15 +14,15 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class OutreachTemplate extends BaseEntity {
 
-  @Column(name = "template_key", nullable = false, length = 40)
-  private String templateKey;
+    @Column(name = "template_key", nullable = false, length = 40)
+    private String templateKey;
 
-  @Column(nullable = false, length = 8)
-  private String locale;
+    @Column(nullable = false, length = 8)
+    private String locale;
 
-  @Column(nullable = false, length = 300)
-  private String subject;
+    @Column(nullable = false, length = 300)
+    private String subject;
 
-  @Column(nullable = false, columnDefinition = "TEXT")
-  private String body;
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String body;
 }

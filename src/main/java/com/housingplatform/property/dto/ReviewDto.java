@@ -12,13 +12,13 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ReviewDto {
-  private UUID id;
-  private UUID propertyId;
-  private UUID organizationId;
-  private UUID userId;
-  private String userName;
-  private String userImageUrl;
-  private Integer rating;
-  private String comment;
-  private LocalDateTime createdAt;
+    private UUID id;
+    private UUID propertyId;
+    private UUID organizationId;
+    private UUID userId;
+    private String userName;
+    private String userImageUrl;
+    private Integer rating;
+    private String comment;
+    private LocalDateTime createdAt;
 }

@@ -10,48 +10,49 @@ import com.housingplatform.identity.dto.ResetPasswordRequest;
 
 public interface AuthenticationService {
 
-  AuthResponse login(LoginRequest request);
+    AuthResponse login(LoginRequest request);
 
-  AuthResponse refreshToken(String refreshToken);
+    AuthResponse refreshToken(String refreshToken);
 
-  AuthResponse register(RegistrationRequest request);
+    AuthResponse register(RegistrationRequest request);
 
-  /**
-   * Opens a BUYER account from a full name and a phone number (email and password optional), signs
-   * the user in, and sends a WhatsApp verification code so the phone can be confirmed later.
-   */
-  AuthResponse quickRegister(QuickRegistrationRequest request);
+    /**
+     * Opens a BUYER account from a full name and a phone number (email and password optional),
+     * signs the user in, and sends a WhatsApp verification code so the phone can be confirmed
+     * later.
+     */
+    AuthResponse quickRegister(QuickRegistrationRequest request);
 
-  /**
-   * Signs in with a verified Google ID token. An unknown, verified Google email opens a BUYER
-   * account on the spot; a known email signs into the existing account.
-   */
-  AuthResponse loginWithGoogle(GoogleLoginRequest request);
+    /**
+     * Signs in with a verified Google ID token. An unknown, verified Google email opens a BUYER
+     * account on the spot; a known email signs into the existing account.
+     */
+    AuthResponse loginWithGoogle(GoogleLoginRequest request);
 
-  /**
-   * Invalidates the given access token by adding it to the in-memory blacklist for the remainder of
-   * its natural lifetime. Any subsequent request bearing this token will be rejected with 401.
-   *
-   * @param accessToken the raw JWT access token to invalidate (may be null if none was provided)
-   */
-  void logout(String accessToken);
+    /**
+     * Invalidates the given access token by adding it to the in-memory blacklist for the remainder
+     * of its natural lifetime. Any subsequent request bearing this token will be rejected with 401.
+     *
+     * @param accessToken the raw JWT access token to invalidate (may be null if none was provided)
+     */
+    void logout(String accessToken);
 
-  /**
-   * Initiates password reset: creates a token, stores it, and sends an email with the reset link.
-   * Does not reveal whether the email exists (always returns success for valid email format).
-   */
-  void requestPasswordReset(ForgotPasswordRequest request);
+    /**
+     * Initiates password reset: creates a token, stores it, and sends an email with the reset link.
+     * Does not reveal whether the email exists (always returns success for valid email format).
+     */
+    void requestPasswordReset(ForgotPasswordRequest request);
 
-  /** Resets password using the token from the email link. Invalidates the token after use. */
-  void resetPassword(ResetPasswordRequest request);
+    /** Resets password using the token from the email link. Invalidates the token after use. */
+    void resetPassword(ResetPasswordRequest request);
 
-  /**
-   * Records what a correct one-time code proved for the account registered with this phone: the
-   * phone itself (code went by SMS/WhatsApp) and/or its email address (code went by email).
-   */
-  void markContactVerified(String phoneNumber, boolean phoneProven, boolean emailProven);
+    /**
+     * Records what a correct one-time code proved for the account registered with this phone: the
+     * phone itself (code went by SMS/WhatsApp) and/or its email address (code went by email).
+     */
+    void markContactVerified(String phoneNumber, boolean phoneProven, boolean emailProven);
 
-  void requestOtpLogin(String phoneNumber, String lang);
+    void requestOtpLogin(String phoneNumber, String lang);
 
-  AuthResponse confirmOtpLogin(String phoneNumber, String code);
+    AuthResponse confirmOtpLogin(String phoneNumber, String code);
 }

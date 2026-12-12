@@ -23,36 +23,39 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class PurchaseDepositController {
 
-  private final PurchaseDepositService depositService;
-  private final PurchaseOrderActorResolver actors;
+    private final PurchaseDepositService depositService;
+    private final PurchaseOrderActorResolver actors;
 
-  @GetMapping
-  @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
-  @Operation(summary = "Reservation deposit on an order")
-  public ResponseEntity<PurchaseDepositResponse> get(@PathVariable UUID orderId) {
-    return ResponseEntity.ok(depositService.get(actors.current(), orderId));
-  }
+    @GetMapping
+    @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
+    @Operation(summary = "Reservation deposit on an order")
+    public ResponseEntity<PurchaseDepositResponse> get(@PathVariable UUID orderId) {
+        return ResponseEntity.ok(depositService.get(actors.current(), orderId));
+    }
 
-  @PostMapping("/checkout")
-  @AuthPolicyScope(AuthPolicyScope.Policy.BUYER_SECURED)
-  @Operation(
-      summary = "Start paying the reservation deposit",
-      description =
-          "Opens a hosted checkout at the payment provider (Chapa) and returns its URL. Cards are"
-              + " entered there, never on this platform. Requires the deposit terms to be signed.")
-  public ResponseEntity<DepositCheckoutResponse> checkout(
-      @PathVariable UUID orderId, @RequestBody(required = false) DepositCheckoutRequest request) {
-    return ResponseEntity.ok(
-        depositService.startCheckout(
-            actors.current(), orderId, request != null ? request.getPaymentMethod() : null));
-  }
+    @PostMapping("/checkout")
+    @AuthPolicyScope(AuthPolicyScope.Policy.BUYER_SECURED)
+    @Operation(
+            summary = "Start paying the reservation deposit",
+            description =
+                    "Opens a hosted checkout at the payment provider (Chapa) and returns its URL. Cards are"
+                            + " entered there, never on this platform. Requires the deposit terms to be signed.")
+    public ResponseEntity<DepositCheckoutResponse> checkout(
+            @PathVariable UUID orderId,
+            @RequestBody(required = false) DepositCheckoutRequest request) {
+        return ResponseEntity.ok(
+                depositService.startCheckout(
+                        actors.current(),
+                        orderId,
+                        request != null ? request.getPaymentMethod() : null));
+    }
 
-  @PostMapping("/confirm")
-  @AuthPolicyScope(AuthPolicyScope.Policy.BUYER_SECURED)
-  @Operation(
-      summary = "Confirm the deposit after returning from the provider",
-      description = "Asks the provider for the transaction result; idempotent.")
-  public ResponseEntity<PurchaseDepositResponse> confirm(@PathVariable UUID orderId) {
-    return ResponseEntity.ok(depositService.confirm(actors.current(), orderId));
-  }
+    @PostMapping("/confirm")
+    @AuthPolicyScope(AuthPolicyScope.Policy.BUYER_SECURED)
+    @Operation(
+            summary = "Confirm the deposit after returning from the provider",
+            description = "Asks the provider for the transaction result; idempotent.")
+    public ResponseEntity<PurchaseDepositResponse> confirm(@PathVariable UUID orderId) {
+        return ResponseEntity.ok(depositService.confirm(actors.current(), orderId));
+    }
 }

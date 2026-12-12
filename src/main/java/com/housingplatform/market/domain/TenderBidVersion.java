@@ -15,26 +15,26 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class TenderBidVersion {
-  @Id
-  @GeneratedValue(strategy = GenerationType.UUID)
-  private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "bid_id")
-  private TenderBid bid;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "bid_id")
+    private TenderBid bid;
 
-  @Column(name = "version_no", nullable = false)
-  private int versionNo;
+    @Column(name = "version_no", nullable = false)
+    private int versionNo;
 
-  @Column(name = "total_amount", precision = 19, scale = 2)
-  private BigDecimal totalAmount;
+    @Column(name = "total_amount", precision = 19, scale = 2)
+    private BigDecimal totalAmount;
 
-  @Column(name = "duration_days")
-  private Integer durationDays;
+    @Column(name = "duration_days")
+    private Integer durationDays;
 
-  @Column(name = "submitted_at", nullable = false)
-  private LocalDateTime submittedAt;
+    @Column(name = "submitted_at", nullable = false)
+    private LocalDateTime submittedAt;
 
-  @Column(columnDefinition = "TEXT")
-  private String snapshot;
+    @Column(columnDefinition = "TEXT")
+    private String snapshot;
 }

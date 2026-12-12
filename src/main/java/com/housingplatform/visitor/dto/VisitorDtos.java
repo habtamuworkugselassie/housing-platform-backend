@@ -12,96 +12,96 @@ import lombok.Data;
 import lombok.Value;
 
 public final class VisitorDtos {
-  private VisitorDtos() {}
+    private VisitorDtos() {}
 
-  @Data
-  public static class RegisterRequest {
-    @NotBlank(message = "Name is required")
-    @Size(max = 200)
-    private String fullName;
+    @Data
+    public static class RegisterRequest {
+        @NotBlank(message = "Name is required")
+        @Size(max = 200)
+        private String fullName;
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Invalid email format")
-    @Size(max = 255)
-    private String email;
+        @NotBlank(message = "Email is required")
+        @Email(message = "Invalid email format")
+        @Size(max = 255)
+        private String email;
 
-    @Size(max = 50)
-    private String phone;
+        @Size(max = 50)
+        private String phone;
 
-    @Size(max = 200)
-    private String organization;
+        @Size(max = 200)
+        private String organization;
 
-    /** One of VisitorRegistration.VisitorType; unknown values become OTHER. */
-    @Size(max = 40)
-    private String visitorType;
+        /** One of VisitorRegistration.VisitorType; unknown values become OTHER. */
+        @Size(max = 40)
+        private String visitorType;
 
-    @Size(max = 1000)
-    private String interests;
+        @Size(max = 1000)
+        private String interests;
 
-    @Size(max = 8)
-    private String locale;
+        @Size(max = 8)
+        private String locale;
 
-    @Size(max = 40)
-    private String source;
+        @Size(max = 40)
+        private String source;
 
-    /** Honeypot: humans never see it, bots fill it. */
-    private String website;
-  }
+        /** Honeypot: humans never see it, bots fill it. */
+        private String website;
+    }
 
-  /** What the visitor (or anyone holding the code) may see. */
-  @Value
-  @Builder
-  public static class Badge {
-    String code;
-    String fullName;
-    String organization;
-    String visitorType;
-    String status;
-    String locale;
-    LocalDateTime checkedInAt;
-    LocalDateTime createdAt;
-    String badgeUrl;
-    String qrUrl;
-    boolean alreadyRegistered;
-  }
+    /** What the visitor (or anyone holding the code) may see. */
+    @Value
+    @Builder
+    public static class Badge {
+        String code;
+        String fullName;
+        String organization;
+        String visitorType;
+        String status;
+        String locale;
+        LocalDateTime checkedInAt;
+        LocalDateTime createdAt;
+        String badgeUrl;
+        String qrUrl;
+        boolean alreadyRegistered;
+    }
 
-  @Value
-  @Builder
-  public static class AdminRow {
-    UUID id;
-    String code;
-    String fullName;
-    String email;
-    String phone;
-    String organization;
-    String visitorType;
-    String interests;
-    String locale;
-    String status;
-    String source;
-    LocalDateTime checkedInAt;
-    String checkedInBy;
-    LocalDateTime badgeSentAt;
-    LocalDateTime createdAt;
-  }
+    @Value
+    @Builder
+    public static class AdminRow {
+        UUID id;
+        String code;
+        String fullName;
+        String email;
+        String phone;
+        String organization;
+        String visitorType;
+        String interests;
+        String locale;
+        String status;
+        String source;
+        LocalDateTime checkedInAt;
+        String checkedInBy;
+        LocalDateTime badgeSentAt;
+        LocalDateTime createdAt;
+    }
 
-  @Value
-  @Builder
-  public static class Stats {
-    long total;
-    long checkedIn;
-    long today;
-    long checkedInToday;
-    long last7Days;
-    Map<String, Long> byType;
-    List<DayCount> byDay;
-  }
+    @Value
+    @Builder
+    public static class Stats {
+        long total;
+        long checkedIn;
+        long today;
+        long checkedInToday;
+        long last7Days;
+        Map<String, Long> byType;
+        List<DayCount> byDay;
+    }
 
-  public record DayCount(String day, long count) {}
+    public record DayCount(String day, long count) {}
 
-  @Data
-  public static class CheckInRequest {
-    /** Badge code, or the full badge URL as a phone camera reads it. */
-    private String code;
-  }
+    @Data
+    public static class CheckInRequest {
+        /** Badge code, or the full badge URL as a phone camera reads it. */
+        private String code;
+    }
 }

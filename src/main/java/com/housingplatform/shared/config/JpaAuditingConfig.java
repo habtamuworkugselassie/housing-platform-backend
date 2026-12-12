@@ -15,16 +15,17 @@ import org.springframework.data.domain.AuditorAware;
 @Configuration
 public class JpaAuditingConfig {
 
-  @Bean
-  public AuditorAware<String> auditorAware() {
-    return () -> {
-      try {
-        String email = UserContext.getCurrentUserEmail();
-        return Optional.ofNullable(email).filter(e -> !e.isBlank());
-      } catch (Exception e) {
-        // Unauthenticated writes (migrations, scheduled jobs, public registration) have no auditor.
-        return Optional.empty();
-      }
-    };
-  }
+    @Bean
+    public AuditorAware<String> auditorAware() {
+        return () -> {
+            try {
+                String email = UserContext.getCurrentUserEmail();
+                return Optional.ofNullable(email).filter(e -> !e.isBlank());
+            } catch (Exception e) {
+                // Unauthenticated writes (migrations, scheduled jobs, public registration) have no
+                // auditor.
+                return Optional.empty();
+            }
+        };
+    }
 }

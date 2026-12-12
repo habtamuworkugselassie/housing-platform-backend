@@ -14,23 +14,23 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface MaterialUsageRepository extends JpaRepository<MaterialUsage, UUID> {
 
-  List<MaterialUsage> findByProjectId(UUID projectId);
+    List<MaterialUsage> findByProjectId(UUID projectId);
 
-  List<MaterialUsage> findByPhaseId(UUID phaseId);
+    List<MaterialUsage> findByPhaseId(UUID phaseId);
 
-  List<MaterialUsage> findByMaterialId(UUID materialId);
+    List<MaterialUsage> findByMaterialId(UUID materialId);
 
-  @Query(
-      "SELECT u FROM MaterialUsage u WHERE u.projectId = :projectId AND u.usageDate BETWEEN :startDate AND :endDate")
-  List<MaterialUsage> findByProjectAndDateRange(
-      @Param("projectId") UUID projectId,
-      @Param("startDate") LocalDate startDate,
-      @Param("endDate") LocalDate endDate);
+    @Query(
+            "SELECT u FROM MaterialUsage u WHERE u.projectId = :projectId AND u.usageDate BETWEEN :startDate AND :endDate")
+    List<MaterialUsage> findByProjectAndDateRange(
+            @Param("projectId") UUID projectId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
 
-  @Query(
-      "SELECT SUM(u.quantity) FROM MaterialUsage u WHERE u.materialId = :materialId AND u.projectId = :projectId")
-  java.math.BigDecimal getTotalUsageByMaterialAndProject(
-      @Param("materialId") UUID materialId, @Param("projectId") UUID projectId);
+    @Query(
+            "SELECT SUM(u.quantity) FROM MaterialUsage u WHERE u.materialId = :materialId AND u.projectId = :projectId")
+    java.math.BigDecimal getTotalUsageByMaterialAndProject(
+            @Param("materialId") UUID materialId, @Param("projectId") UUID projectId);
 
-  Page<MaterialUsage> findByProjectId(UUID projectId, Pageable pageable);
+    Page<MaterialUsage> findByProjectId(UUID projectId, Pageable pageable);
 }

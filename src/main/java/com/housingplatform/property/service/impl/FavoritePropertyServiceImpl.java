@@ -20,41 +20,41 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class FavoritePropertyServiceImpl implements FavoritePropertyService {
 
-  private final FavoritePropertyRepository favoritePropertyRepository;
-  private final UserRepository userRepository;
-  private final PropertyRepository propertyRepository;
-  private final PropertyMapper propertyMapper;
+    private final FavoritePropertyRepository favoritePropertyRepository;
+    private final UserRepository userRepository;
+    private final PropertyRepository propertyRepository;
+    private final PropertyMapper propertyMapper;
 
-  @Override
-  @Transactional(readOnly = true)
-  public List<PropertyResponse> getFavorites(UUID userId) {
-    return favoritePropertyRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
-        .map(FavoriteProperty::getProperty)
-        .map(propertyMapper::toResponseWithImages)
-        .toList();
-  }
-
-  @Override
-  @Transactional
-  public void addFavorite(UUID userId, UUID propertyId) {
-    if (favoritePropertyRepository.existsByUserIdAndPropertyId(userId, propertyId)) {
-      return;
+    @Override
+    @Transactional(readOnly = true)
+    public List<PropertyResponse> getFavorites(UUID userId) {
+        return favoritePropertyRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(FavoriteProperty::getProperty)
+                .map(propertyMapper::toResponseWithImages)
+                .toList();
     }
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User", userId));
-    Property property =
-        propertyRepository
-            .findById(propertyId)
-            .orElseThrow(() -> new ResourceNotFoundException("Property", propertyId));
-    favoritePropertyRepository.save(
-        FavoriteProperty.builder().user(user).property(property).build());
-  }
 
-  @Override
-  @Transactional
-  public void removeFavorite(UUID userId, UUID propertyId) {
-    favoritePropertyRepository.deleteByUserIdAndPropertyId(userId, propertyId);
-  }
+    @Override
+    @Transactional
+    public void addFavorite(UUID userId, UUID propertyId) {
+        if (favoritePropertyRepository.existsByUserIdAndPropertyId(userId, propertyId)) {
+            return;
+        }
+        User user =
+                userRepository
+                        .findById(userId)
+                        .orElseThrow(() -> new ResourceNotFoundException("User", userId));
+        Property property =
+                propertyRepository
+                        .findById(propertyId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Property", propertyId));
+        favoritePropertyRepository.save(
+                FavoriteProperty.builder().user(user).property(property).build());
+    }
+
+    @Override
+    @Transactional
+    public void removeFavorite(UUID userId, UUID propertyId) {
+        favoritePropertyRepository.deleteByUserIdAndPropertyId(userId, propertyId);
+    }
 }

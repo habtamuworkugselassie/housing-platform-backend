@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface SupplierSubcategoryRepository extends JpaRepository<SupplierSubcategory, UUID> {
 
-  List<SupplierSubcategory> findByActiveTrueOrderBySortOrderAscNameAsc();
+    List<SupplierSubcategory> findByActiveTrueOrderBySortOrderAscNameAsc();
 
-  List<SupplierSubcategory> findAllByOrderBySortOrderAscNameAsc();
+    List<SupplierSubcategory> findAllByOrderBySortOrderAscNameAsc();
 }

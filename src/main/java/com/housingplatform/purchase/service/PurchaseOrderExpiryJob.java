@@ -11,13 +11,13 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class PurchaseOrderExpiryJob {
 
-  private final PurchaseOrderService purchaseOrderService;
+    private final PurchaseOrderService purchaseOrderService;
 
-  @Scheduled(cron = "${purchase.orders.expiry-cron:0 */15 * * * *}")
-  public void expireStaleOrders() {
-    int expired = purchaseOrderService.expireStaleOrders();
-    if (expired > 0) {
-      log.info("Expired {} purchase order(s) awaiting seller review", expired);
+    @Scheduled(cron = "${purchase.orders.expiry-cron:0 */15 * * * *}")
+    public void expireStaleOrders() {
+        int expired = purchaseOrderService.expireStaleOrders();
+        if (expired > 0) {
+            log.info("Expired {} purchase order(s) awaiting seller review", expired);
+        }
     }
-  }
 }

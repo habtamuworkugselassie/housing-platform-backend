@@ -21,41 +21,41 @@ import java.util.List;
  * would be the fastest way to lose the credibility this page is meant to build.
  */
 public record MarketStatisticsResponse(
-    LocalDate generatedOn,
-    String currency,
-    int minimumSampleSize,
-    int totalListings,
-    List<CategoryStatistics> byCategory,
-    List<MixEntry> inventoryMix,
-    List<MixEntry> constructionMix) {
+        LocalDate generatedOn,
+        String currency,
+        int minimumSampleSize,
+        int totalListings,
+        List<CategoryStatistics> byCategory,
+        List<MixEntry> inventoryMix,
+        List<MixEntry> constructionMix) {
 
-  /** Everything for one side of the market; sale and rental prices are never pooled. */
-  public record CategoryStatistics(
-      String category,
-      int listingCount,
-      int pricedListingCount,
-      Long medianPrice,
-      Long lowerQuartilePrice,
-      Long upperQuartilePrice,
-      int measuredListingCount,
-      Long medianPricePerSqm,
-      List<Breakdown> byType,
-      List<Breakdown> byCity) {}
+    /** Everything for one side of the market; sale and rental prices are never pooled. */
+    public record CategoryStatistics(
+            String category,
+            int listingCount,
+            int pricedListingCount,
+            Long medianPrice,
+            Long lowerQuartilePrice,
+            Long upperQuartilePrice,
+            int measuredListingCount,
+            Long medianPricePerSqm,
+            List<Breakdown> byType,
+            List<Breakdown> byCity) {}
 
-  /**
-   * One row of a breakdown.
-   *
-   * <p>{@code measuredListingCount} counts only listings that published a floor area, which is why
-   * it is reported next to the per-square-metre figure rather than left implicit: the two counts
-   * differ, often widely, and a reader deserves to know which of them a number rests on.
-   */
-  public record Breakdown(
-      String label,
-      int listingCount,
-      Long medianPrice,
-      int measuredListingCount,
-      Long medianPricePerSqm) {}
+    /**
+     * One row of a breakdown.
+     *
+     * <p>{@code measuredListingCount} counts only listings that published a floor area, which is
+     * why it is reported next to the per-square-metre figure rather than left implicit: the two
+     * counts differ, often widely, and a reader deserves to know which of them a number rests on.
+     */
+    public record Breakdown(
+            String label,
+            int listingCount,
+            Long medianPrice,
+            int measuredListingCount,
+            Long medianPricePerSqm) {}
 
-  /** A share-of-inventory row. {@code share} is a fraction of the total, not a percentage. */
-  public record MixEntry(String label, int listingCount, double share) {}
+    /** A share-of-inventory row. {@code share} is a fraction of the total, not a percentage. */
+    public record MixEntry(String label, int listingCount, double share) {}
 }

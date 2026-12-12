@@ -8,15 +8,15 @@ import lombok.Data;
 @Data
 public class LoanDisbursementRequest {
 
-  @NotNull(message = "Loan application ID is required")
-  private UUID loanApplicationId;
+    @NotNull(message = "Loan application ID is required")
+    private UUID loanApplicationId;
 
-  @NotNull(message = "Amount is required")
-  @DecimalMin(value = "0.01", message = "Amount must be greater than 0")
-  private BigDecimal amount;
+    @NotNull(message = "Amount is required")
+    @DecimalMin(value = "0.01", message = "Amount must be greater than 0")
+    private BigDecimal amount;
 
-  @NotBlank(message = "Currency is required")
-  private String currency;
+    @NotBlank(message = "Currency is required")
+    private String currency;
 
-  private String description;
+    private String description;
 }

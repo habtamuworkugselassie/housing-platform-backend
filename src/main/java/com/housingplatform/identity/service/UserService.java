@@ -11,25 +11,26 @@ import org.springframework.web.multipart.MultipartFile;
 
 public interface UserService {
 
-  UserResponse getUserById(UUID id);
+    UserResponse getUserById(UUID id);
 
-  UserResponse getCurrentUser(UUID userId);
+    UserResponse getCurrentUser(UUID userId);
 
-  UserResponse getCurrentUserFromContext();
+    UserResponse getCurrentUserFromContext();
 
-  /** Create a new user (admin only). Allows any role including ADMIN. */
-  UserResponse createUser(UserCreateRequest request);
+    /** Create a new user (admin only). Allows any role including ADMIN. */
+    UserResponse createUser(UserCreateRequest request);
 
-  Page<UserResponse> getAllUsers(String search, String role, String status, Pageable pageable);
+    Page<UserResponse> getAllUsers(String search, String role, String status, Pageable pageable);
 
-  UserResponse updateUser(UUID id, UserUpdateRequest request);
+    UserResponse updateUser(UUID id, UserUpdateRequest request);
 
-  UserResponse uploadProfileImage(UUID userId, MultipartFile file);
+    UserResponse uploadProfileImage(UUID userId, MultipartFile file);
 
-  /**
-   * Self-service account deletion: scrub the signed-in user's personal data and close the account.
-   */
-  void deleteOwnAccount();
+    /**
+     * Self-service account deletion: scrub the signed-in user's personal data and close the
+     * account.
+     */
+    void deleteOwnAccount();
 
-  ResponseEntity<byte[]> getUserProfileImage(UUID userId, UUID attachmentId);
+    ResponseEntity<byte[]> getUserProfileImage(UUID userId, UUID attachmentId);
 }

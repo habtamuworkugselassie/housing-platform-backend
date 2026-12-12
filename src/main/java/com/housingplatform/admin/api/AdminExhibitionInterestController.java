@@ -24,45 +24,46 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/admin/exhibition-interests")
 @Tag(
-    name = "Admin — Exhibition",
-    description = "Admin listing of exhibition interest registrations")
+        name = "Admin — Exhibition",
+        description = "Admin listing of exhibition interest registrations")
 @RequiredArgsConstructor
 @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
 public class AdminExhibitionInterestController {
 
-  private final AdminExhibitionInterestService adminExhibitionInterestService;
+    private final AdminExhibitionInterestService adminExhibitionInterestService;
 
-  @GetMapping
-  @Operation(
-      summary = "List exhibition interest registrations",
-      description =
-          "Paginated list of exhibition leads (exhibitor/visitor, optional package, linked organization). Admin only.")
-  public ResponseEntity<Page<AdminExhibitionInterestResponse>> list(
-      @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
-          Pageable pageable,
-      @org.springframework.web.bind.annotation.RequestParam(required = false) String q,
-      @org.springframework.web.bind.annotation.RequestParam(required = false) String type) {
-    return ResponseEntity.ok(adminExhibitionInterestService.list(pageable, q, type));
-  }
+    @GetMapping
+    @Operation(
+            summary = "List exhibition interest registrations",
+            description =
+                    "Paginated list of exhibition leads (exhibitor/visitor, optional package, linked organization). Admin only.")
+    public ResponseEntity<Page<AdminExhibitionInterestResponse>> list(
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
+                    Pageable pageable,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String q,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String type) {
+        return ResponseEntity.ok(adminExhibitionInterestService.list(pageable, q, type));
+    }
 
-  @org.springframework.web.bind.annotation.PostMapping("/{id}/invite-to-reserve")
-  @Operation(
-      summary = "Email the lead a link to reserve a package",
-      description = "Package, organization and contact are prefilled in the link.")
-  public ResponseEntity<AdminExhibitionInterestResponse> inviteToReserve(@PathVariable UUID id) {
-    return ResponseEntity.ok(adminExhibitionInterestService.inviteToReserve(id));
-  }
+    @org.springframework.web.bind.annotation.PostMapping("/{id}/invite-to-reserve")
+    @Operation(
+            summary = "Email the lead a link to reserve a package",
+            description = "Package, organization and contact are prefilled in the link.")
+    public ResponseEntity<AdminExhibitionInterestResponse> inviteToReserve(@PathVariable UUID id) {
+        return ResponseEntity.ok(adminExhibitionInterestService.inviteToReserve(id));
+    }
 
-  @PutMapping("/{id}/verify-contact")
-  @Operation(
-      summary = "Verify exhibition lead and provision organization primary user",
-      description =
-          "Creates the organization's primary contact user with the password set by the admin (same "
-              + "email as the registration). For REAL_ESTATE_COMPANY, also creates a super-agent "
-              + "record. Idempotent if a primary user already exists (only marks contact verified). "
-              + "Then approve the organization from the Exhibition Leads flow as before.")
-  public ResponseEntity<AdminExhibitionInterestResponse> verifyContact(
-      @PathVariable UUID id, @Valid @RequestBody ProvisionOrganizationPrimaryUserRequest body) {
-    return ResponseEntity.ok(adminExhibitionInterestService.verifyContact(id, body));
-  }
+    @PutMapping("/{id}/verify-contact")
+    @Operation(
+            summary = "Verify exhibition lead and provision organization primary user",
+            description =
+                    "Creates the organization's primary contact user with the password set by the admin (same "
+                            + "email as the registration). For REAL_ESTATE_COMPANY, also creates a super-agent "
+                            + "record. Idempotent if a primary user already exists (only marks contact verified). "
+                            + "Then approve the organization from the Exhibition Leads flow as before.")
+    public ResponseEntity<AdminExhibitionInterestResponse> verifyContact(
+            @PathVariable UUID id,
+            @Valid @RequestBody ProvisionOrganizationPrimaryUserRequest body) {
+        return ResponseEntity.ok(adminExhibitionInterestService.verifyContact(id, body));
+    }
 }

@@ -8,14 +8,14 @@ import lombok.Value;
 @Value
 @Builder
 public class PropertyConversationResponse {
-  UUID id;
-  UUID propertyId;
-  String propertyTitle;
-  UUID buyerUserId;
-  String buyerName;
-  UUID agentId;
-  UUID agentUserId;
-  String agentName;
-  LocalDateTime createdAt;
-  LocalDateTime updatedAt;
+    UUID id;
+    UUID propertyId;
+    String propertyTitle;
+    UUID buyerUserId;
+    String buyerName;
+    UUID agentId;
+    UUID agentUserId;
+    String agentName;
+    LocalDateTime createdAt;
+    LocalDateTime updatedAt;
 }

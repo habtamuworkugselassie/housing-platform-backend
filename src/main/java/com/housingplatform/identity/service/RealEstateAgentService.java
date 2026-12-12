@@ -9,19 +9,19 @@ import java.util.List;
 import java.util.UUID;
 
 public interface RealEstateAgentService {
-  AgentResponse registerAgent(UUID userId, AgentRegistrationRequest request);
+    AgentResponse registerAgent(UUID userId, AgentRegistrationRequest request);
 
-  AgentResponse createAgentForOrganization(CreateAgentRequest request);
+    AgentResponse createAgentForOrganization(CreateAgentRequest request);
 
-  AgentResponse getAgentByUserId(UUID userId);
+    AgentResponse getAgentByUserId(UUID userId);
 
-  AgentResponse getAgentById(UUID agentId);
+    AgentResponse getAgentById(UUID agentId);
 
-  List<AgentResponse> getAgentsByOrganizationId(UUID organizationId);
+    List<AgentResponse> getAgentsByOrganizationId(UUID organizationId);
 
-  AgentResponse updateAgentStatus(UUID agentId, RealEstateAgent.AgentStatus status);
+    AgentResponse updateAgentStatus(UUID agentId, RealEstateAgent.AgentStatus status);
 
-  AgentResponse updateAgent(UUID agentId, UpdateAgentRequest request);
+    AgentResponse updateAgent(UUID agentId, UpdateAgentRequest request);
 
-  void validateAgentCanManageProperty(UUID agentId, UUID propertyCompanyId);
+    void validateAgentCanManageProperty(UUID agentId, UUID propertyCompanyId);
 }

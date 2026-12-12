@@ -13,16 +13,16 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AgreementTemplateResponse {
-  private UUID id;
-  private AgreementTemplate.AgreementType type;
-  private Integer version;
-  private String title;
-  private String body;
-  private AgreementTemplate.IssueTrigger issueTrigger;
-  private AgreementTemplate.AppliesTo appliesTo;
-  private Integer sequence;
-  private Boolean blocksCompletion;
-  private Boolean active;
-  private LocalDateTime createdAt;
-  private LocalDateTime updatedAt;
+    private UUID id;
+    private AgreementTemplate.AgreementType type;
+    private Integer version;
+    private String title;
+    private String body;
+    private AgreementTemplate.IssueTrigger issueTrigger;
+    private AgreementTemplate.AppliesTo appliesTo;
+    private Integer sequence;
+    private Boolean blocksCompletion;
+    private Boolean active;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

@@ -16,22 +16,22 @@ import org.springframework.stereotype.Component;
 @Setter
 public class PurchaseDepositProperties {
 
-  private boolean enabled = true;
+    private boolean enabled = true;
 
-  /** Percent of the listed price, e.g. 1 = 1 %. */
-  private BigDecimal percent = new BigDecimal("1");
+    /** Percent of the listed price, e.g. 1 = 1 %. */
+    private BigDecimal percent = new BigDecimal("1");
 
-  private BigDecimal minEtb = new BigDecimal("5000");
-  private BigDecimal maxEtb = new BigDecimal("250000");
-  private BigDecimal minUsd = new BigDecimal("100");
-  private BigDecimal maxUsd = new BigDecimal("2500");
+    private BigDecimal minEtb = new BigDecimal("5000");
+    private BigDecimal maxEtb = new BigDecimal("250000");
+    private BigDecimal minUsd = new BigDecimal("100");
+    private BigDecimal maxUsd = new BigDecimal("2500");
 
-  /** Days after the deposit is issued until it is due. */
-  private int dueDays = 3;
+    /** Days after the deposit is issued until it is due. */
+    private int dueDays = 3;
 
-  /**
-   * Birr per US dollar for buyers who pay an ETB deposit in USD by international card. Unset (null)
-   * turns the USD option off; there is deliberately no built-in rate.
-   */
-  private BigDecimal etbPerUsd;
+    /**
+     * Birr per US dollar for buyers who pay an ETB deposit in USD by international card. Unset
+     * (null) turns the USD option off; there is deliberately no built-in rate.
+     */
+    private BigDecimal etbPerUsd;
 }

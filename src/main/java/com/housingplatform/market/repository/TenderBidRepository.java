@@ -9,11 +9,11 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface TenderBidRepository extends JpaRepository<TenderBid, UUID> {
-  List<TenderBid> findByTenderIdOrderBySubmittedAtAsc(UUID tenderId);
+    List<TenderBid> findByTenderIdOrderBySubmittedAtAsc(UUID tenderId);
 
-  Optional<TenderBid> findByTenderIdAndBidderId(UUID tenderId, UUID bidderId);
+    Optional<TenderBid> findByTenderIdAndBidderId(UUID tenderId, UUID bidderId);
 
-  List<TenderBid> findByBidderIdOrderByUpdatedAtDesc(UUID bidderId);
+    List<TenderBid> findByBidderIdOrderByUpdatedAtDesc(UUID bidderId);
 
-  long countByTenderIdAndStatusIn(UUID tenderId, List<TenderBid.Status> statuses);
+    long countByTenderIdAndStatusIn(UUID tenderId, List<TenderBid.Status> statuses);
 }

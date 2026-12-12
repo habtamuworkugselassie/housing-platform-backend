@@ -12,32 +12,32 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface MediaAttachmentRepository extends JpaRepository<MediaAttachment, UUID> {
 
-  @Query("SELECT m FROM MediaAttachment m WHERE m.user.id = :userId ORDER BY m.displayOrder ASC")
-  List<MediaAttachment> findByUserIdOrderByDisplayOrderAsc(@Param("userId") UUID userId);
+    @Query("SELECT m FROM MediaAttachment m WHERE m.user.id = :userId ORDER BY m.displayOrder ASC")
+    List<MediaAttachment> findByUserIdOrderByDisplayOrderAsc(@Param("userId") UUID userId);
 
-  List<MediaAttachment> findByPropertyIdOrderByDisplayOrderAsc(UUID propertyId);
+    List<MediaAttachment> findByPropertyIdOrderByDisplayOrderAsc(UUID propertyId);
 
-  List<MediaAttachment> findByListingIdOrderByDisplayOrderAsc(UUID listingId);
+    List<MediaAttachment> findByListingIdOrderByDisplayOrderAsc(UUID listingId);
 
-  List<MediaAttachment> findByOrganizationIdOrderByDisplayOrderAsc(UUID organizationId);
+    List<MediaAttachment> findByOrganizationIdOrderByDisplayOrderAsc(UUID organizationId);
 
-  @Query("SELECT m FROM MediaAttachment m WHERE m.id = :id AND m.user.id = :userId")
-  Optional<MediaAttachment> findByIdAndUserId(@Param("id") UUID id, @Param("userId") UUID userId);
+    @Query("SELECT m FROM MediaAttachment m WHERE m.id = :id AND m.user.id = :userId")
+    Optional<MediaAttachment> findByIdAndUserId(@Param("id") UUID id, @Param("userId") UUID userId);
 
-  Optional<MediaAttachment> findByIdAndPropertyId(UUID id, UUID propertyId);
+    Optional<MediaAttachment> findByIdAndPropertyId(UUID id, UUID propertyId);
 
-  Optional<MediaAttachment> findByIdAndOrganizationId(UUID id, UUID organizationId);
+    Optional<MediaAttachment> findByIdAndOrganizationId(UUID id, UUID organizationId);
 
-  void deleteByPropertyId(UUID propertyId);
+    void deleteByPropertyId(UUID propertyId);
 
-  void deleteByOrganizationId(UUID organizationId);
+    void deleteByOrganizationId(UUID organizationId);
 
-  @Query(
-      "SELECT m FROM MediaAttachment m JOIN FETCH m.organization o WHERE m.reviewStatus ="
-          + " com.housingplatform.media.domain.MediaAttachment$ReviewStatus.PENDING ORDER BY"
-          + " m.createdAt ASC")
-  List<MediaAttachment> findPendingOrganizationMedia();
+    @Query(
+            "SELECT m FROM MediaAttachment m JOIN FETCH m.organization o WHERE m.reviewStatus ="
+                    + " com.housingplatform.media.domain.MediaAttachment$ReviewStatus.PENDING ORDER BY"
+                    + " m.createdAt ASC")
+    List<MediaAttachment> findPendingOrganizationMedia();
 
-  long countByReviewStatusAndOrganizationIsNotNull(
-      com.housingplatform.media.domain.MediaAttachment.ReviewStatus reviewStatus);
+    long countByReviewStatusAndOrganizationIsNotNull(
+            com.housingplatform.media.domain.MediaAttachment.ReviewStatus reviewStatus);
 }

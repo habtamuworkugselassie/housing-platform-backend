@@ -6,13 +6,13 @@ import java.util.List;
 import java.util.UUID;
 
 public interface BillOfQuantitiesService {
-  BillOfQuantitiesResponse createBoQ(BillOfQuantitiesRequest request);
+    BillOfQuantitiesResponse createBoQ(BillOfQuantitiesRequest request);
 
-  BillOfQuantitiesResponse getBoQById(UUID id);
+    BillOfQuantitiesResponse getBoQById(UUID id);
 
-  List<BillOfQuantitiesResponse> getAllBoQs(UUID propertyId, UUID projectId);
+    List<BillOfQuantitiesResponse> getAllBoQs(UUID propertyId, UUID projectId);
 
-  BillOfQuantitiesResponse updateBoQ(UUID id, BillOfQuantitiesRequest request);
+    BillOfQuantitiesResponse updateBoQ(UUID id, BillOfQuantitiesRequest request);
 
-  void deleteBoQ(UUID id);
+    void deleteBoQ(UUID id);
 }

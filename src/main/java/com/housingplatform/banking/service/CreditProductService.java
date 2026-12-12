@@ -6,16 +6,16 @@ import java.util.List;
 import java.util.UUID;
 
 public interface CreditProductService {
-  CreditProductResponse createCreditProduct(UUID bankId, CreditProductRequest request);
+    CreditProductResponse createCreditProduct(UUID bankId, CreditProductRequest request);
 
-  CreditProductResponse getCreditProductById(UUID id);
+    CreditProductResponse getCreditProductById(UUID id);
 
-  List<CreditProductResponse> getCreditProductsByBankId(UUID bankId);
+    List<CreditProductResponse> getCreditProductsByBankId(UUID bankId);
 
-  List<CreditProductResponse> getAllActiveCreditProducts();
+    List<CreditProductResponse> getAllActiveCreditProducts();
 
-  CreditProductResponse updateCreditProduct(
-      UUID bankId, UUID productId, CreditProductRequest request);
+    CreditProductResponse updateCreditProduct(
+            UUID bankId, UUID productId, CreditProductRequest request);
 
-  void deleteCreditProduct(UUID bankId, UUID productId);
+    void deleteCreditProduct(UUID bankId, UUID productId);
 }

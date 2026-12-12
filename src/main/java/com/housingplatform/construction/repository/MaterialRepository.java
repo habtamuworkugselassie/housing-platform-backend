@@ -9,12 +9,12 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface MaterialRepository
-    extends JpaRepository<Material, UUID>, JpaSpecificationExecutor<Material> {
-  List<Material> findBySupplierId(UUID supplierId);
+        extends JpaRepository<Material, UUID>, JpaSpecificationExecutor<Material> {
+    List<Material> findBySupplierId(UUID supplierId);
 
-  List<Material> findByCategory(String category);
+    List<Material> findByCategory(String category);
 
-  List<Material> findByStatus(Material.MaterialStatus status);
+    List<Material> findByStatus(Material.MaterialStatus status);
 
-  List<Material> findBySupplierIdAndStatus(UUID supplierId, Material.MaterialStatus status);
+    List<Material> findBySupplierIdAndStatus(UUID supplierId, Material.MaterialStatus status);
 }

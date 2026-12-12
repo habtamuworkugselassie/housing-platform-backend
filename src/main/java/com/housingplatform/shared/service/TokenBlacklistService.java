@@ -11,19 +11,19 @@ import java.util.Date;
  */
 public interface TokenBlacklistService {
 
-  /**
-   * Adds a token to the blacklist. The TTL is set to the token's remaining lifetime so that the
-   * cache entry is removed once the token would have expired anyway.
-   *
-   * @param token the raw JWT access token string
-   * @param expiration the token's expiration date (from its claims)
-   */
-  void blacklist(String token, Date expiration);
+    /**
+     * Adds a token to the blacklist. The TTL is set to the token's remaining lifetime so that the
+     * cache entry is removed once the token would have expired anyway.
+     *
+     * @param token the raw JWT access token string
+     * @param expiration the token's expiration date (from its claims)
+     */
+    void blacklist(String token, Date expiration);
 
-  /**
-   * Returns true if the given token has been blacklisted (i.e. the user has logged out).
-   *
-   * @param token the raw JWT access token string
-   */
-  boolean isBlacklisted(String token);
+    /**
+     * Returns true if the given token has been blacklisted (i.e. the user has logged out).
+     *
+     * @param token the raw JWT access token string
+     */
+    boolean isBlacklisted(String token);
 }

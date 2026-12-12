@@ -26,24 +26,24 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/public/market-statistics")
 @Tag(
-    name = "Public market statistics",
-    description = "Aggregate asking-price statistics over live listings (read-only)")
+        name = "Public market statistics",
+        description = "Aggregate asking-price statistics over live listings (read-only)")
 @RequiredArgsConstructor
 @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
 public class PublicMarketStatisticsController {
 
-  private final MarketStatisticsService marketStatisticsService;
+    private final MarketStatisticsService marketStatisticsService;
 
-  @GetMapping
-  @Operation(
-      summary = "Get market statistics",
-      description =
-          "Median asking prices, price per square metre and inventory mix over AVAILABLE listings"
-              + " from APPROVED organizations. Asking prices on this platform, not transaction"
-              + " prices. Buckets below the reported minimum sample size return null prices.")
-  public ResponseEntity<MarketStatisticsResponse> getMarketStatistics() {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.maxAge(java.time.Duration.ofMinutes(15)).cachePublic())
-        .body(marketStatisticsService.getMarketStatistics());
-  }
+    @GetMapping
+    @Operation(
+            summary = "Get market statistics",
+            description =
+                    "Median asking prices, price per square metre and inventory mix over AVAILABLE listings"
+                            + " from APPROVED organizations. Asking prices on this platform, not transaction"
+                            + " prices. Buckets below the reported minimum sample size return null prices.")
+    public ResponseEntity<MarketStatisticsResponse> getMarketStatistics() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(java.time.Duration.ofMinutes(15)).cachePublic())
+                .body(marketStatisticsService.getMarketStatistics());
+    }
 }

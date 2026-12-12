@@ -21,21 +21,21 @@ import org.springframework.web.bind.annotation.RestController;
 @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
 class PublicCreditProductController {
 
-  private final CreditProductService creditProductService;
+    private final CreditProductService creditProductService;
 
-  @GetMapping
-  @Operation(
-      summary = "List active credit products",
-      description = "Retrieve all active credit products from all banks")
-  public ResponseEntity<List<CreditProductResponse>> getActiveCreditProducts() {
-    List<CreditProductResponse> products = creditProductService.getAllActiveCreditProducts();
-    return ResponseEntity.ok(products);
-  }
+    @GetMapping
+    @Operation(
+            summary = "List active credit products",
+            description = "Retrieve all active credit products from all banks")
+    public ResponseEntity<List<CreditProductResponse>> getActiveCreditProducts() {
+        List<CreditProductResponse> products = creditProductService.getAllActiveCreditProducts();
+        return ResponseEntity.ok(products);
+    }
 
-  @GetMapping("/{productId}")
-  @Operation(summary = "Get credit product", description = "Retrieve a specific credit product")
-  public ResponseEntity<CreditProductResponse> getCreditProduct(@PathVariable UUID productId) {
-    CreditProductResponse product = creditProductService.getCreditProductById(productId);
-    return ResponseEntity.ok(product);
-  }
+    @GetMapping("/{productId}")
+    @Operation(summary = "Get credit product", description = "Retrieve a specific credit product")
+    public ResponseEntity<CreditProductResponse> getCreditProduct(@PathVariable UUID productId) {
+        CreditProductResponse product = creditProductService.getCreditProductById(productId);
+        return ResponseEntity.ok(product);
+    }
 }

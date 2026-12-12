@@ -8,12 +8,12 @@ import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(
-    componentModel = "spring",
-    nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+        componentModel = "spring",
+        nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 public interface FinancingOfferMapper {
-  FinancingOffer toEntity(FinancingOfferRequest request);
+    FinancingOffer toEntity(FinancingOfferRequest request);
 
-  FinancingOfferResponse toResponse(FinancingOffer offer);
+    FinancingOfferResponse toResponse(FinancingOffer offer);
 
-  void updateEntity(@MappingTarget FinancingOffer offer, FinancingOfferRequest request);
+    void updateEntity(@MappingTarget FinancingOffer offer, FinancingOfferRequest request);
 }

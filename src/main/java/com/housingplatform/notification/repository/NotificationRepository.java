@@ -13,17 +13,17 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface NotificationRepository
-    extends JpaRepository<Notification, UUID>, JpaSpecificationExecutor<Notification> {
-  List<Notification> findByUserId(UUID userId);
+        extends JpaRepository<Notification, UUID>, JpaSpecificationExecutor<Notification> {
+    List<Notification> findByUserId(UUID userId);
 
-  List<Notification> findByUserIdAndIsRead(UUID userId, Boolean isRead);
+    List<Notification> findByUserIdAndIsRead(UUID userId, Boolean isRead);
 
-  List<Notification> findByStatus(Notification.NotificationStatus status);
+    List<Notification> findByStatus(Notification.NotificationStatus status);
 
-  Long countByUserIdAndIsReadFalse(UUID userId);
+    Long countByUserIdAndIsReadFalse(UUID userId);
 
-  @Modifying
-  @Query(
-      "UPDATE Notification n SET n.isRead = true, n.readAt = :readAt WHERE n.userId = :userId AND n.isRead = false")
-  void markAllAsRead(@Param("userId") UUID userId, @Param("readAt") LocalDateTime readAt);
+    @Modifying
+    @Query(
+            "UPDATE Notification n SET n.isRead = true, n.readAt = :readAt WHERE n.userId = :userId AND n.isRead = false")
+    void markAllAsRead(@Param("userId") UUID userId, @Param("readAt") LocalDateTime readAt);
 }

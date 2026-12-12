@@ -22,46 +22,48 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class AdminServiceImpl implements AdminService {
 
-  private final UserRepository userRepository;
-  private final OrganizationRepository organizationRepository;
-  private final PropertyRepository propertyRepository;
-  private final BuildingRepository buildingRepository;
-  private final ConstructionProjectRepository constructionProjectRepository;
-  private final LoanApplicationRepository loanApplicationRepository;
-  private final SponsorshipApplicationRepository sponsorshipApplicationRepository;
+    private final UserRepository userRepository;
+    private final OrganizationRepository organizationRepository;
+    private final PropertyRepository propertyRepository;
+    private final BuildingRepository buildingRepository;
+    private final ConstructionProjectRepository constructionProjectRepository;
+    private final LoanApplicationRepository loanApplicationRepository;
+    private final SponsorshipApplicationRepository sponsorshipApplicationRepository;
 
-  @Override
-  public AdminStatsResponse getStats() {
-    long totalUsers = userRepository.count();
-    long totalOrganizations = organizationRepository.count();
-    long totalProperties = propertyRepository.count();
-    long totalBuildings = buildingRepository.count();
-    long totalProjects = constructionProjectRepository.count();
-    long totalLoanApplications = loanApplicationRepository.count();
+    @Override
+    public AdminStatsResponse getStats() {
+        long totalUsers = userRepository.count();
+        long totalOrganizations = organizationRepository.count();
+        long totalProperties = propertyRepository.count();
+        long totalBuildings = buildingRepository.count();
+        long totalProjects = constructionProjectRepository.count();
+        long totalLoanApplications = loanApplicationRepository.count();
 
-    // Count pending approvals (organizations with PENDING_APPROVAL status)
-    long pendingApprovals =
-        organizationRepository
-            .findByStatus(Organization.OrganizationStatus.PENDING_APPROVAL)
-            .size();
+        // Count pending approvals (organizations with PENDING_APPROVAL status)
+        long pendingApprovals =
+                organizationRepository
+                        .findByStatus(Organization.OrganizationStatus.PENDING_APPROVAL)
+                        .size();
 
-    // Count active sponsorships
-    long activeSponsorships =
-        sponsorshipApplicationRepository.findAllActiveApplications(LocalDateTime.now()).size();
+        // Count active sponsorships
+        long activeSponsorships =
+                sponsorshipApplicationRepository
+                        .findAllActiveApplications(LocalDateTime.now())
+                        .size();
 
-    // Recent activity (simplified - can be enhanced later with audit logs)
-    List<AdminStatsResponse.ActivityItem> recentActivity = new ArrayList<>();
+        // Recent activity (simplified - can be enhanced later with audit logs)
+        List<AdminStatsResponse.ActivityItem> recentActivity = new ArrayList<>();
 
-    return AdminStatsResponse.builder()
-        .totalUsers(totalUsers)
-        .totalOrganizations(totalOrganizations)
-        .totalProperties(totalProperties)
-        .totalBuildings(totalBuildings)
-        .totalProjects(totalProjects)
-        .totalLoanApplications(totalLoanApplications)
-        .pendingApprovals(pendingApprovals)
-        .activeSponsorships(activeSponsorships)
-        .recentActivity(recentActivity)
-        .build();
-  }
+        return AdminStatsResponse.builder()
+                .totalUsers(totalUsers)
+                .totalOrganizations(totalOrganizations)
+                .totalProperties(totalProperties)
+                .totalBuildings(totalBuildings)
+                .totalProjects(totalProjects)
+                .totalLoanApplications(totalLoanApplications)
+                .pendingApprovals(pendingApprovals)
+                .activeSponsorships(activeSponsorships)
+                .recentActivity(recentActivity)
+                .build();
+    }
 }

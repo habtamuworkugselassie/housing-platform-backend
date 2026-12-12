@@ -1,0 +1,471 @@
+{
+  "_about": "Confirmed sponsors of the expo, from the organizer's 'confirmed lists' document. Company details were researched on the public web on the date given in each entry, from the sources listed. Only facts found on a page that was opened are included; anything that could not be confirmed is absent and listed under needsConfirmation. The loader (ConfirmedSponsorSeedService) reads key, seed, name, type, organizationStatus, description, address, city, country, email, website, phones, the social URLs, sponsorTier, reservationStatus, amountPaid, booths, projects and offers; the other fields are notes for people.",
+  "companies": [
+    {
+      "key": "merit-properties",
+      "name": "Merit Properties PLC",
+      "type": "REAL_ESTATE_COMPANY",
+      "description": "Merit Properties PLC is a real estate developer in Addis Ababa. It sells one-, two- and three-bedroom apartments and retail shops in Piassa, and modular commercial shops at Merit Commercial Center in Teklehaymanot, on instalment payment plans. Its sales office is on the second floor of the Ethio Ceramics Building in Piassa.",
+      "address": "Ethio Ceramics Building, 2nd Floor, Piassa",
+      "city": "Addis Ababa",
+      "country": "Ethiopia",
+      "email": "contact@meritproperties.et",
+      "website": "https://www.meritproperties.et/",
+      "phones": [
+        "+251911975548",
+        "+251911971336"
+      ],
+      "instagramUrl": "https://www.instagram.com/meritproperties.et",
+      "linkedinUrl": "https://www.linkedin.com/company/merit-properties-plc",
+      "youtubeUrl": "https://www.youtube.com/@MeritPropertiesEthiopia",
+      "sponsorTier": "PLATINUM",
+      "booths": [
+        "C101",
+        "C102",
+        "C103",
+        "C104",
+        "C105",
+        "C106"
+      ],
+      "projects": [
+        {
+          "name": "Merit Commercial Center",
+          "description": "Modular retail and office shops of 11 to 32 m² with road or corridor access, on a site of about 8,000 m². The building has escalators, passenger elevators, cargo handling, multi-level structured parking and 24/7 security. Prices are on request.",
+          "address": "Teklehaymanot",
+          "city": "Addis Ababa",
+          "totalFloors": 7,
+          "totalUnits": 335,
+          "buildingType": null,
+          "status": null,
+          "amenities": "Escalators, passenger elevators, cargo handling, multi-level parking, 24/7 security"
+        },
+        {
+          "name": "Merit Piassa Apartments",
+          "description": "One-, two- and three-bedroom apartments in Piassa. The one-bedroom plan is 49 m² gross (44 m² net). Listed amenities: gymnasium, parking, standby generator, communal kitchen, car lift, swimming pool, kids playground, garbage chutes and 24/7 security. Prices are on request.",
+          "address": "Piassa",
+          "city": "Addis Ababa",
+          "totalFloors": null,
+          "totalUnits": null,
+          "buildingType": "APARTMENT_COMPLEX",
+          "status": null,
+          "amenities": "Gymnasium, parking, standby generator, communal kitchen, car lift, swimming pool, kids playground, garbage chutes, 24/7 security"
+        },
+        {
+          "name": "Merit Piassa Shops (Green Village Commercial Center)",
+          "description": "Retail shops of 12 to 210 m² over five levels (semi-basement, ground, first, second and third floor) on the main road in Piassa, opposite Arada Park. Now selling. Published prices start at ETB 3,000,000 for a 12 m² shop on the third floor; ground-floor shops are listed at ETB 400,000 to 500,000 per m², up to ETB 84,000,000 for 210 m². Payment plan: 15% at signing, then 25%, 20%, 15%, 10%, 10% and 5% at months 3, 6, 9, 12, 15 and 18.",
+          "address": "Main road, Piassa, opposite Arada Park",
+          "city": "Addis Ababa",
+          "totalFloors": null,
+          "totalUnits": null,
+          "buildingType": null,
+          "status": null
+        }
+      ],
+      "logoSourceUrl": "https://www.meritproperties.et/images/logo.svg",
+      "researchConfidence": "high",
+      "researchedOn": "2026-12-12",
+      "sources": [
+        "https://www.meritproperties.et/",
+        "https://www.meritproperties.et/contact",
+        "https://www.meritproperties.et/properties/piassa-apartments",
+        "https://www.meritproperties.et/properties/piassa-shops",
+        "https://www.meritproperties.et/properties/commercial-center"
+      ],
+      "needsConfirmation": [
+        "Floors and unit count of the Piassa apartments and Piassa shops (not published), so they cannot be loaded as buildings yet",
+        "Construction status of all three projects (not published)",
+        "Two- and three-bedroom apartment sizes: the site gives 75/109 m² in one place and 95/130 m² in another",
+        "Sub-city of the office; Facebook and Telegram pages (none linked from the site)",
+        "Second email seen on the site: meritpropertiesplc@gmail.com"
+      ]
+    },
+    {
+      "key": "elfro",
+      "name": "Elfro Import",
+      "type": "SUPPLIER",
+      "description": "Elfro is an Ethiopian-owned electrical supplies distributor established in 2005, with branches at Sengatera and Sarbet in Addis Ababa. It supplies lighting, wires and cables, switchgear, switches, fans and electrical accessories for commercial and residential use, and states that it is the sole distributor of RR Global products in Ethiopia. Its listed partner manufacturers also include Euro Cable PLC and Elsewedy Electric.",
+      "address": "Yobek Commercial Center, Ground floor AG-08, Sengatera",
+      "city": "Addis Ababa",
+      "country": "Ethiopia",
+      "email": "sales@elfro.net",
+      "website": "http://www.elfro.net/",
+      "phones": [
+        "+251115506128",
+        "+251929918276",
+        "+251113848088",
+        "+251903171717",
+        "+251930366626"
+      ],
+      "sponsorTier": "GOLD",
+      "booths": [
+        "A106",
+        "A108"
+      ],
+      "offers": [
+        {
+          "category": "materials-electrical",
+          "title": "RR LED lighting, indoor and outdoor",
+          "brand": "RR Lighting",
+          "description": "LED lighting from RR Global: ceiling-mounted COB down lights (20 W and 25 W), round surface-mounted panel down lights (4 to 30 W), spot and panel lights, flood and street lights, high bay fittings, weatherproof battens, and emergency and exit lights."
+        },
+        {
+          "category": "materials-electrical",
+          "title": "RR miniature circuit breakers and isolators",
+          "brand": "RR Switchgears",
+          "description": "Miniature circuit breakers in single, double and three pole versions (for example 6 A single pole, 10 kA, C curve) and isolators in double, three and four pole versions."
+        },
+        {
+          "category": "materials-electrical",
+          "title": "RR wall switches, Carnation and Vivan ranges",
+          "brand": "RR Switches",
+          "description": "Wall switch ranges from RR Global, sold under the Carnation and Vivan names."
+        },
+        {
+          "category": "materials-electrical",
+          "title": "Digital clamp meters and multimeters",
+          "brand": "Mastech, UNI-T",
+          "description": "Testing and measuring tools: Mastech MS2001 clamp meter, Mastech multimeter and UNI-T UT55 multimeter, plus hydraulic crimping tools."
+        }
+      ],
+      "logoSourceUrl": "http://www.elfro.net/media/sk5iznih/elfro-logo-right-black-with-red.png",
+      "researchConfidence": "medium",
+      "researchedOn": "2026-12-12",
+      "sources": [
+        "http://www.elfro.net/",
+        "http://www.elfro.net/about-us",
+        "http://www.elfro.net/locations",
+        "http://www.elfro.net/manufacturers",
+        "http://www.elfro.net/lighting",
+        "http://www.elfro.net/switchgears",
+        "http://www.elfro.net/Switches",
+        "http://www.elfro.net/tools-testing-and-measuring"
+      ],
+      "needsConfirmation": [
+        "That 'Elfro Import' on the list is the Elfro of elfro.net (same spelling and trade; the registered name could not be opened)",
+        "Which branch is the head office: Yobek Commercial Center is listed first",
+        "Other branches: Sarbet, near Canada Embassy; Sengatera, Unions Traders shop, Ground floor SBA-011",
+        "Social pages: the site's links look like unedited template slots, so none are loaded",
+        "Cable products: RR Kabel, Euro Cable and Elsewedy are named as partners but no individual cable products are listed"
+      ]
+    },
+    {
+      "key": "hast-enterprise",
+      "name": "HAST Enterprise (Horn of Africa Steel Trading)",
+      "type": "SUPPLIER",
+      "description": "HAST Enterprise imports, wholesales, distributes and retails steel and metal products across Ethiopia, mainly structural steel and construction inputs. It sources from China, Turkey, Ukraine, Dubai, Singapore, India and Belgium, and is a distribution agent for local steel producers including Abyssinia Integrated Steel, Walia Steel Industry, Sunny Steel, Mame Steel, CC Steel and Aarti Steel. The business was started in 2000 by Seid Hassen and his family.",
+      "address": "Uganda Street, about 600 m from Teklehaimanot roundabout towards Abinet, Merkato (opposite Walia Building)",
+      "city": "Addis Ababa",
+      "country": "Ethiopia",
+      "email": "haststeel@gmail.com",
+      "website": "https://hast-enterprise.com/",
+      "phones": [
+        "+251963565656",
+        "+251911529188",
+        "+251911221294"
+      ],
+      "sponsorTier": "SILVER",
+      "booths": [
+        "D101"
+      ],
+      "offers": [
+        {
+          "category": "materials-steel",
+          "title": "Steel sheets and plates",
+          "description": "Hot rolled sheets and heavy plates, cold rolled sheets, and floor plates in teardrop and diamond patterns."
+        },
+        {
+          "category": "materials-steel",
+          "title": "Square and rectangular hollow sections",
+          "description": "Welded steel square and rectangular hollow sections for structural use."
+        },
+        {
+          "category": "materials-steel",
+          "title": "Hot rolled angles, bars and channels",
+          "description": "Equal and unequal angles, flat bars, round and square bars, and hot rolled channels."
+        },
+        {
+          "category": "materials-steel",
+          "title": "European standard steel profiles",
+          "description": "UPN, IPE, IPN, HEA (IPBL) and HEB (IPB) beam and channel profiles."
+        },
+        {
+          "category": "materials-steel",
+          "title": "Seamless and welded steel pipes",
+          "description": "Seamless steel pipes and welded round steel pipes."
+        },
+        {
+          "category": "materials-steel",
+          "title": "Wire rod and deformed reinforcing steel",
+          "description": "Wire rod and deformed reinforcing bars (rebar) for reinforced concrete."
+        }
+      ],
+      "researchConfidence": "high",
+      "researchedOn": "2026-12-12",
+      "sources": [
+        "https://hast-enterprise.com/",
+        "https://hast-enterprise.com/about/",
+        "https://hast-enterprise.com/gallery/",
+        "https://hast-enterprise.com/contact/"
+      ],
+      "needsConfirmation": [
+        "Logo: the company site has no logo image",
+        "Sub-city (directories say Addis Ketema; the company site does not) and a warehouse in Alem Gena (directory only)",
+        "Landlines +251 11 275 8275 / 8276 appear in directories only, so they are not loaded",
+        "Facebook page facebook.com/steel.trading.ethiopia matched by title only and is not linked from the site, so it is not loaded",
+        "Founding year: the site says 2000, a directory says 1995 E.C."
+      ]
+    },
+    {
+      "key": "wise-plc",
+      "name": "Wise PLC",
+      "type": "REAL_ESTATE_COMPANY",
+      "organizationStatus": "PENDING_APPROVAL",
+      "city": "Addis Ababa",
+      "country": "Ethiopia",
+      "phones": [],
+      "sponsorTier": "SILVER",
+      "booths": [
+        "D102"
+      ],
+      "researchConfidence": "none",
+      "researchedOn": "2026-12-12",
+      "sources": [],
+      "needsConfirmation": [
+        "The company could not be identified: no Ethiopian real estate company called Wise was found in English or Amharic searches",
+        "Loaded with its name only and kept unpublished (pending approval) so that it holds booth D102",
+        "Two organizations named 'Wise Building Solution' (consultant and architect, pending approval) already exist on the platform: confirm whether one of them is this company",
+        "Needed from the organizer: the Amharic name, a phone number, a website or a social page"
+      ]
+    },
+    {
+      "key": "compass-properties",
+      "name": "Compass Properties",
+      "type": "REAL_ESTATE_COMPANY",
+      "description": "Compass Properties is an Addis Ababa property developer and construction contractor that grew out of Yasmin Jemal Mohammed Construction. It develops residential apartments and commercial projects in Addis Ababa, with projects advertised at Meskel Flower, Wollo Sefer (behind Bole Matemiya), Bole Atlas, Kazanchis and around Century Mall, and also offers general contracting. It runs a joint home-savings scheme with Goh Betoch Bank in which a buyer's deposits stay in the buyer's own bank account until handover.",
+      "address": "Office No. 204, Amanella Building, 2nd Floor, Wolo Sefer (down from INSA Headquarters)",
+      "city": "Addis Ababa",
+      "country": "Ethiopia",
+      "email": "info@compass-et.com",
+      "phones": [
+        "+251907717273",
+        "+251114701287"
+      ],
+      "facebookUrl": "https://www.facebook.com/profile.php?id=61575589120727",
+      "sponsorTier": "SILVER",
+      "booths": [
+        "A101",
+        "A102"
+      ],
+      "projects": [
+        {
+          "name": "Apartments at Meskel Flower",
+          "description": "Residential apartments with one to three bedrooms, advertised at 120 to 180 m². The company's site marked them 'few units remaining'.",
+          "address": "Meskel Flower",
+          "city": "Addis Ababa",
+          "totalFloors": null,
+          "totalUnits": null,
+          "buildingType": "APARTMENT_COMPLEX",
+          "status": null
+        },
+        {
+          "name": "Apartments behind Bole Matemiya (Wollo Sefer)",
+          "description": "Residential apartments with two to four bedrooms, advertised at 150 to 250 m².",
+          "address": "Wollo Sefer, behind Bole Matemiya",
+          "city": "Addis Ababa",
+          "totalFloors": null,
+          "totalUnits": null,
+          "buildingType": "APARTMENT_COMPLEX",
+          "status": null
+        },
+        {
+          "name": "Bole Atlas apartments and shops",
+          "description": "Residential apartments and commercial shops at Bole Atlas. A business news report describes it as under construction with foundation works complete.",
+          "address": "Bole Atlas",
+          "city": "Addis Ababa",
+          "totalFloors": null,
+          "totalUnits": null,
+          "buildingType": "COMMERCIAL_RESIDENTIAL",
+          "status": "UNDER_CONSTRUCTION"
+        },
+        {
+          "name": "Kazanchis apartments and shops",
+          "description": "Residential apartments and commercial shops in Kazanchis. A business news report describes five basement levels as complete and construction at ground floor.",
+          "address": "Kazanchis",
+          "city": "Addis Ababa",
+          "totalFloors": null,
+          "totalUnits": null,
+          "buildingType": "COMMERCIAL_RESIDENTIAL",
+          "status": "UNDER_CONSTRUCTION"
+        }
+      ],
+      "logoSourceUrl": null,
+      "researchConfidence": "medium-high",
+      "researchedOn": "2026-12-12",
+      "sources": [
+        "http://web.archive.org/web/20260325231954/https://compass-et.com/",
+        "http://web.archive.org/web/20260328182213/https://compass-et.com/about/",
+        "https://www.fsxbusiness.com/compass-properties-puts-new-projects",
+        "https://www.2merkato.com/news/construction/8654-ethiopia-compass-properties-and-goh-homes-bank-announce-new-collaborative-home-construction-scheme"
+      ],
+      "needsConfirmation": [
+        "That 'Compas Real estate' on the list is Compass Properties: it is the only Addis Ababa developer found with this name",
+        "The company website compass-et.com was suspended by its host on the research date; facts come from archived copies, and no website link is loaded",
+        "Logo: the image did not load from the suspended site",
+        "Floors and unit counts of every project (not published), so none can be loaded as a building yet",
+        "Prices: one news report gives 'from 80,500 birr per m²' for Bole Atlas and Kazanchis, but its dates are inconsistent, so no price is loaded",
+        "Registered legal name and form; sub-city of the office"
+      ]
+    },
+    {
+      "key": "blue-power-cable",
+      "name": "Power Blue Nile Cable and Wire Manufacturing PLC",
+      "type": "SUPPLIER",
+      "description": "Power Blue Nile Cable and Wire Manufacturing PLC, also known as Blue Nile Cable, is an Ethiopian wire and cable manufacturer with its office in the Sengatera area of Addis Ababa. It makes electrical, data, coaxial, fire alarm, communication, industrial and specialty cables, including CAT 6 UTP, RG-6 coaxial cable and PVC insulated wire.",
+      "address": "Trade Union building, 10th floor, Sengatera",
+      "city": "Addis Ababa",
+      "country": "Ethiopia",
+      "phones": [
+        "+251997224231"
+      ],
+      "sponsorTier": "SILVER",
+      "booths": [
+        "A105"
+      ],
+      "offers": [
+        {
+          "category": "materials-electrical",
+          "title": "CAT 6 UTP data cable",
+          "description": "Unshielded twisted pair data cable for structured cabling."
+        },
+        {
+          "category": "materials-electrical",
+          "title": "RG-6 coaxial cable",
+          "description": "Coaxial cable for audiovisual signal transmission."
+        },
+        {
+          "category": "materials-electrical",
+          "title": "PVC insulated wires",
+          "description": "Insulated wire for internal building wiring and general connections."
+        },
+        {
+          "category": "materials-electrical",
+          "title": "Fire alarm and communication cables",
+          "description": "Fire alarm cable and communication cables, named in the company's directory listing."
+        }
+      ],
+      "researchConfidence": "medium",
+      "researchedOn": "2026-12-12",
+      "sources": [
+        "https://www.2merkato.com/directory/41288-power-blue-nile-cable-and-wire-manufacturing-plc",
+        "http://web.archive.org/web/20240611033519/https://bluenilecable.com/",
+        "https://jobwebethiopia.com/jobs/senior-accountant-power-blue-nile-cable-wire-factory/"
+      ],
+      "needsConfirmation": [
+        "The organizer confirmed that 'Blue power Cable' on the list is this company",
+        "Its website bluenilecable.com redirected to unrelated spam sites on the research date, so no website is loaded; details come from a business directory, an archived copy of the site and a job advert",
+        "Email: none found",
+        "Floor of the office: the directory and a job advert say 10th floor (the advert names the building Hajj Yonis Building, office 10B); a search snippet of the old site said 24th floor",
+        "Factory location (a snippet said Mekelle, Tigray; not confirmed)",
+        "Cable sizes and standards, and low, medium or high voltage lines: not on any page that could be opened",
+        "Logo: the image did not load",
+        "Other numbers seen in a recruitment advert only: 0914206964, 0994930014"
+      ]
+    },
+    {
+      "key": "midroc-construction",
+      "name": "MIDROC Construction Ethiopia PLC",
+      "type": "CONTRACTOR",
+      "description": "MIDROC Construction Ethiopia PLC is a building and civil engineering contractor founded in 1993 and part of the Construction and Real Estate cluster of MIDROC Investment Group. It builds buildings, roads, bridges and other civil works, and supplies ready-mix concrete and hot-mix asphalt concrete.",
+      "address": "Akaki Kality Sub-city, next to the Cork Factory",
+      "city": "Addis Ababa",
+      "country": "Ethiopia",
+      "email": "mcgm@midrocinvestmentgroup.com",
+      "website": "https://www.midrocinvestmentgroup.com/midroc-construction/",
+      "phones": [
+        "+251911200241"
+      ],
+      "sponsorTier": "GOLD",
+      "booths": [
+        "B107",
+        "B108",
+        "B109"
+      ],
+      "offers": [
+        {
+          "category": "services-general-contracting",
+          "title": "Building construction",
+          "description": "Construction of buildings, the company's main line of business alongside civil engineering works."
+        },
+        {
+          "category": "services-structural",
+          "title": "Road, bridge and civil works",
+          "description": "Road construction, bridge construction and other civil engineering works."
+        }
+      ],
+      "researchConfidence": "high",
+      "researchedOn": "2026-12-12",
+      "sources": [
+        "https://www.midrocinvestmentgroup.com/midroc-construction/",
+        "https://www.midrocinvestmentgroup.com/midroc-construction-ethiopia-plc/",
+        "https://www.midrocinvestmentgroup.com/construction-and-real-estate-cluster/",
+        "https://www.midrocinvestmentgroup.com/contact-us/"
+      ],
+      "needsConfirmation": [
+        "The company has no reachable website of its own; the link is its profile page on the group's site",
+        "Logo: no company-specific logo was found (only the group's)",
+        "Named projects: the official pages name none",
+        "Social pages: none found. facebook.com/MidrocConstruction appears to be an unrelated company and must not be used",
+        "Group head office, for reference only: Nani Building, near Ghion Hotel, Stadium; +251 11 554 9791"
+      ]
+    },
+    {
+      "key": "gemshu-beyene-construction",
+      "name": "Gemshu Beyene Construction (GEBECON) PLC",
+      "type": "CONTRACTOR",
+      "description": "Gemshu Beyene Construction (GEBECON) PLC is an Ethiopian contractor specialising in asphalt road construction, upgrading and maintenance, with completed roads including Maytsebry to Dima (76.6 km) and Azezo to Gorgora (52.7 km). It also builds buildings, among them the Elilly International Hotel in Kazanchis, completed in 2016. Its sister company Elilly Grand Real Estate, established in 2022, markets apartments and commercial space on Guinea Conakry Street in Kazanchis.",
+      "address": "G.T Building, behind Bole Preparatory School, Bole Medhanialem",
+      "city": "Addis Ababa",
+      "country": "Ethiopia",
+      "email": "info@gebeconstruction.com",
+      "website": "https://gebeconstruction.com/",
+      "phones": [
+        "+251116189550"
+      ],
+      "sponsorTier": "GOLD",
+      "booths": [
+        "C107",
+        "C108",
+        "C109"
+      ],
+      "offers": [
+        {
+          "category": "services-structural",
+          "title": "Asphalt road construction and maintenance",
+          "description": "Asphalt road construction, upgrading and term maintenance, the company's stated specialisation."
+        },
+        {
+          "category": "services-general-contracting",
+          "title": "Building construction",
+          "description": "Building works, shown by its projects: a five-star hotel, a mixed-use mall, a university building, an apartment building and a bottling factory."
+        }
+      ],
+      "logoSourceUrl": "https://gebeconstruction.com/wp-content/uploads/2018/09/Logo.jpg",
+      "researchConfidence": "high",
+      "researchedOn": "2026-12-12",
+      "sources": [
+        "https://gebeconstruction.com/",
+        "https://gebeconstruction.com/?page_id=222",
+        "https://gebeconstruction.com/?page_id=386",
+        "https://gebeconstruction.com/?page_id=461",
+        "https://elillyrealestate.com/about/",
+        "https://elillyrealestate.com/contact/"
+      ],
+      "needsConfirmation": [
+        "Real estate is sold by the sister company Elilly Grand Real Estate (elillyrealestate.com; +251 944 878 750; info@elillyrealestate.com), not by the contractor. Say if it should be loaded as its own company",
+        "Elilly apartment plans seen: two-bedroom 154 m² and three-bedroom 193 m²; no prices, floor count or unit count are published, and its listing pages contradict each other",
+        "Social pages for the contractor: none found",
+        "Sub-city of the head office; contractor grade and founding year (not on the site)"
+      ]
+    }
+  ]
+}

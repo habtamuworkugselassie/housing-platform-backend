@@ -12,57 +12,57 @@ import lombok.Data;
 @Data
 public class ConstructionProjectResponse {
 
-  private UUID id;
+    private UUID id;
 
-  private String name;
+    private String name;
 
-  private String description;
+    private String description;
 
-  private UUID propertyId;
+    private UUID propertyId;
 
-  private UUID buildingId;
+    private UUID buildingId;
 
-  private UUID realEstateCompanyId;
+    private UUID realEstateCompanyId;
 
-  private String realEstateCompanyName;
+    private String realEstateCompanyName;
 
-  private UUID projectManagerId;
+    private UUID projectManagerId;
 
-  private String projectManagerName;
+    private String projectManagerName;
 
-  private ConstructionProject.ProjectStatus status;
+    private ConstructionProject.ProjectStatus status;
 
-  private ConstructionProject.ProjectType type;
+    private ConstructionProject.ProjectType type;
 
-  private LocalDate startDate;
+    private LocalDate startDate;
 
-  private LocalDate plannedEndDate;
+    private LocalDate plannedEndDate;
 
-  private LocalDate actualEndDate;
+    private LocalDate actualEndDate;
 
-  private BigDecimal budget;
+    private BigDecimal budget;
 
-  private BigDecimal totalCost;
+    private BigDecimal totalCost;
 
-  private Currency currency;
+    private Currency currency;
 
-  private String locationAddress;
+    private String locationAddress;
 
-  private String locationCity;
+    private String locationCity;
 
-  private String locationState;
+    private String locationState;
 
-  private String locationCountry;
+    private String locationCountry;
 
-  private List<ConstructionPhaseResponse> phases;
+    private List<ConstructionPhaseResponse> phases;
 
-  private Integer totalPhases;
+    private Integer totalPhases;
 
-  private Integer completedPhases;
+    private Integer completedPhases;
 
-  private Integer overallCompletionPercentage;
+    private Integer overallCompletionPercentage;
 
-  private LocalDateTime createdAt;
+    private LocalDateTime createdAt;
 
-  private LocalDateTime updatedAt;
+    private LocalDateTime updatedAt;
 }

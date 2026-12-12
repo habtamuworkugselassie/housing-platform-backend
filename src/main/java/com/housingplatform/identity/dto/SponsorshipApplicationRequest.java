@@ -12,18 +12,18 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SponsorshipApplicationRequest {
-  @NotNull(message = "Sponsorship ID is required")
-  private java.util.UUID sponsorshipId;
+    @NotNull(message = "Sponsorship ID is required")
+    private java.util.UUID sponsorshipId;
 
-  @NotNull(message = "Start date is required")
-  private LocalDateTime startDate;
+    @NotNull(message = "Start date is required")
+    private LocalDateTime startDate;
 
-  @NotNull(message = "End date is required")
-  private LocalDateTime endDate;
+    @NotNull(message = "End date is required")
+    private LocalDateTime endDate;
 
-  private String notes;
+    private String notes;
 
-  private java.math.BigDecimal amount;
+    private java.math.BigDecimal amount;
 
-  private String paymentReference;
+    private String paymentReference;
 }

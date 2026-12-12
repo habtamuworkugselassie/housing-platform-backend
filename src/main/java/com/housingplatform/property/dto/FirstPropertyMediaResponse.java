@@ -14,6 +14,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class FirstPropertyMediaResponse {
-  private String imageUrl;
-  private String videoUrl;
+    private String imageUrl;
+    private String videoUrl;
 }

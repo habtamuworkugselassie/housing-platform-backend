@@ -21,29 +21,30 @@ import org.springframework.web.bind.annotation.*;
 @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
 public class AdminMarketTenderController {
 
-  private final TenderService tenders;
+    private final TenderService tenders;
 
-  @GetMapping
-  public ResponseEntity<Page<TenderResponse>> list(
-      @RequestParam(required = false) Tender.Status status,
-      @RequestParam(required = false) String q,
-      @RequestParam(defaultValue = "0") int page,
-      @RequestParam(defaultValue = "20") int size) {
-    return ResponseEntity.ok(tenders.adminList(status, q, page, size));
-  }
+    @GetMapping
+    public ResponseEntity<Page<TenderResponse>> list(
+            @RequestParam(required = false) Tender.Status status,
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(tenders.adminList(status, q, page, size));
+    }
 
-  @GetMapping("/{id}")
-  public ResponseEntity<TenderResponse> one(@PathVariable UUID id) {
-    return ResponseEntity.ok(tenders.toResponse(tenders.load(id), true));
-  }
+    @GetMapping("/{id}")
+    public ResponseEntity<TenderResponse> one(@PathVariable UUID id) {
+        return ResponseEntity.ok(tenders.toResponse(tenders.load(id), true));
+    }
 
-  @GetMapping("/{id}/bids")
-  public ResponseEntity<List<BidResponse>> bids(@PathVariable UUID id) {
-    return ResponseEntity.ok(tenders.bidsOf(id));
-  }
+    @GetMapping("/{id}/bids")
+    public ResponseEntity<List<BidResponse>> bids(@PathVariable UUID id) {
+        return ResponseEntity.ok(tenders.bidsOf(id));
+    }
 
-  @PostMapping("/{id}/cancel")
-  public ResponseEntity<TenderResponse> cancel(@PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
-    return ResponseEntity.ok(tenders.cancel(id, body == null ? null : body.getReason()));
-  }
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<TenderResponse> cancel(
+            @PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
+        return ResponseEntity.ok(tenders.cancel(id, body == null ? null : body.getReason()));
+    }
 }

@@ -8,5 +8,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PurchaseAgreementRepository extends JpaRepository<PurchaseAgreement, UUID> {
-  Optional<PurchaseAgreement> findByIdAndPurchaseOrderId(UUID id, UUID purchaseOrderId);
+    Optional<PurchaseAgreement> findByIdAndPurchaseOrderId(UUID id, UUID purchaseOrderId);
 }

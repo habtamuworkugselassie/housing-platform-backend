@@ -12,16 +12,16 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PropertyDocumentRepository extends JpaRepository<PropertyDocument, UUID> {
 
-  List<PropertyDocument> findByPropertyIdOrderByCreatedAtAsc(UUID propertyId);
+    List<PropertyDocument> findByPropertyIdOrderByCreatedAtAsc(UUID propertyId);
 
-  List<PropertyDocument> findByPropertyIdAndStatusOrderByCreatedAtAsc(
-      UUID propertyId, DocumentStatus status);
+    List<PropertyDocument> findByPropertyIdAndStatusOrderByCreatedAtAsc(
+            UUID propertyId, DocumentStatus status);
 
-  Optional<PropertyDocument> findByIdAndPropertyId(UUID id, UUID propertyId);
+    Optional<PropertyDocument> findByIdAndPropertyId(UUID id, UUID propertyId);
 
-  @EntityGraph(attributePaths = "property")
-  Page<PropertyDocument> findByStatus(DocumentStatus status, Pageable pageable);
+    @EntityGraph(attributePaths = "property")
+    Page<PropertyDocument> findByStatus(DocumentStatus status, Pageable pageable);
 
-  @EntityGraph(attributePaths = "property")
-  Page<PropertyDocument> findAllBy(Pageable pageable);
+    @EntityGraph(attributePaths = "property")
+    Page<PropertyDocument> findAllBy(Pageable pageable);
 }

@@ -16,56 +16,56 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class ExhibitionInterest extends BaseEntity {
 
-  @Column(nullable = false)
-  private String email;
+    @Column(nullable = false)
+    private String email;
 
-  @Column(name = "phone_number", length = 50)
-  private String phoneNumber;
+    @Column(name = "phone_number", length = 50)
+    private String phoneNumber;
 
-  @Column(name = "interest_type", nullable = false, length = 50)
-  private String interestType; // "exhibitor" | "visitor" | "partner"
+    @Column(name = "interest_type", nullable = false, length = 50)
+    private String interestType; // "exhibitor" | "visitor" | "partner"
 
-  @Enumerated(EnumType.STRING)
-  @Column(name = "partner_role", length = 32)
-  private Sponsorship.PartnerRole partnerRole;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "partner_role", length = 32)
+    private Sponsorship.PartnerRole partnerRole;
 
-  @Enumerated(EnumType.STRING)
-  @Column(name = "visibility_scope", length = 32)
-  private Sponsorship.VisibilityScope visibilityScope;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "visibility_scope", length = 32)
+    private Sponsorship.VisibilityScope visibilityScope;
 
-  @Enumerated(EnumType.STRING)
-  @Column(name = "contribution_mode", length = 32)
-  private Sponsorship.ContributionMode contributionMode;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "contribution_mode", length = 32)
+    private Sponsorship.ContributionMode contributionMode;
 
-  @Column(length = 500)
-  private String company;
+    @Column(length = 500)
+    private String company;
 
-  @Column(columnDefinition = "TEXT")
-  private String message;
+    @Column(columnDefinition = "TEXT")
+    private String message;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "organization_id")
-  private Organization organization;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organization_id")
+    private Organization organization;
 
-  /** When interest is exhibitor: which sponsorship tier they are interested in (optional FK). */
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "sponsorship_id")
-  private Sponsorship sponsorship;
+    /** When interest is exhibitor: which sponsorship tier they are interested in (optional FK). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sponsorship_id")
+    private Sponsorship sponsorship;
 
-  /** Set when an admin confirms the registrant email/phone (exhibition lead workflow). */
-  @Column(name = "contact_verified_at")
-  private LocalDateTime contactVerifiedAt;
+    /** Set when an admin confirms the registrant email/phone (exhibition lead workflow). */
+    @Column(name = "contact_verified_at")
+    private LocalDateTime contactVerifiedAt;
 
-  /** When an admin last emailed this lead a link to reserve a package. */
-  @Column(name = "reserve_invited_at")
-  private LocalDateTime reserveInvitedAt;
+    /** When an admin last emailed this lead a link to reserve a package. */
+    @Column(name = "reserve_invited_at")
+    private LocalDateTime reserveInvitedAt;
 
-  /** Automatic reserve nudges sent so far (manual invitations count too). */
-  @Column(name = "nudge_count", nullable = false)
-  @lombok.Builder.Default
-  private int nudgeCount = 0;
+    /** Automatic reserve nudges sent so far (manual invitations count too). */
+    @Column(name = "nudge_count", nullable = false)
+    @lombok.Builder.Default
+    private int nudgeCount = 0;
 
-  /** Language the registrant used (en / am); the receipt is sent in it. */
-  @Column(length = 8)
-  private String locale;
+    /** Language the registrant used (en / am); the receipt is sent in it. */
+    @Column(length = 8)
+    private String locale;
 }

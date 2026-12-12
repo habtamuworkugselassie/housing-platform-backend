@@ -9,26 +9,26 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface ConstructionProjectService {
-  ConstructionProjectResponse createProject(UUID companyId, ConstructionProjectRequest request);
+    ConstructionProjectResponse createProject(UUID companyId, ConstructionProjectRequest request);
 
-  ConstructionProjectResponse getProjectById(UUID id);
+    ConstructionProjectResponse getProjectById(UUID id);
 
-  Page<ConstructionProjectResponse> getProjectsByCompany(
-      UUID companyId, ConstructionProject.ProjectStatus status, Pageable pageable);
+    Page<ConstructionProjectResponse> getProjectsByCompany(
+            UUID companyId, ConstructionProject.ProjectStatus status, Pageable pageable);
 
-  List<ConstructionProjectResponse> getProjectsByProperty(UUID propertyId);
+    List<ConstructionProjectResponse> getProjectsByProperty(UUID propertyId);
 
-  List<ConstructionProjectResponse> getProjectsByBuilding(UUID buildingId);
+    List<ConstructionProjectResponse> getProjectsByBuilding(UUID buildingId);
 
-  Page<ConstructionProjectResponse> getProjectsByManager(UUID managerId, Pageable pageable);
+    Page<ConstructionProjectResponse> getProjectsByManager(UUID managerId, Pageable pageable);
 
-  ConstructionProjectResponse updateProject(
-      UUID companyId, UUID projectId, ConstructionProjectRequest request);
+    ConstructionProjectResponse updateProject(
+            UUID companyId, UUID projectId, ConstructionProjectRequest request);
 
-  ConstructionProjectResponse updateProjectStatus(
-      UUID projectId, ConstructionProject.ProjectStatus status);
+    ConstructionProjectResponse updateProjectStatus(
+            UUID projectId, ConstructionProject.ProjectStatus status);
 
-  void deleteProject(UUID companyId, UUID projectId);
+    void deleteProject(UUID companyId, UUID projectId);
 
-  ConstructionProjectResponse calculateProjectCosts(UUID projectId);
+    ConstructionProjectResponse calculateProjectCosts(UUID projectId);
 }

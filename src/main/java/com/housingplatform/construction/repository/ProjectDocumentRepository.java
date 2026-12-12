@@ -11,22 +11,22 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ProjectDocumentRepository extends JpaRepository<ProjectDocument, UUID> {
 
-  @Query(
-      "SELECT d FROM ProjectDocument d WHERE d.project.id = :projectId AND d.isLatest = true ORDER BY d.uploadedAt DESC")
-  List<ProjectDocument> findLatestDocumentsByProjectId(@Param("projectId") UUID projectId);
+    @Query(
+            "SELECT d FROM ProjectDocument d WHERE d.project.id = :projectId AND d.isLatest = true ORDER BY d.uploadedAt DESC")
+    List<ProjectDocument> findLatestDocumentsByProjectId(@Param("projectId") UUID projectId);
 
-  @Query(
-      "SELECT d FROM ProjectDocument d WHERE d.phase.id = :phaseId AND d.isLatest = true ORDER BY d.uploadedAt DESC")
-  List<ProjectDocument> findLatestDocumentsByPhaseId(@Param("phaseId") UUID phaseId);
+    @Query(
+            "SELECT d FROM ProjectDocument d WHERE d.phase.id = :phaseId AND d.isLatest = true ORDER BY d.uploadedAt DESC")
+    List<ProjectDocument> findLatestDocumentsByPhaseId(@Param("phaseId") UUID phaseId);
 
-  @Query(
-      "SELECT d FROM ProjectDocument d WHERE d.project.id = :projectId AND d.documentType = :documentType AND d.isLatest = true")
-  List<ProjectDocument> findByProjectIdAndDocumentType(
-      @Param("projectId") UUID projectId,
-      @Param("documentType") ProjectDocument.DocumentType documentType);
+    @Query(
+            "SELECT d FROM ProjectDocument d WHERE d.project.id = :projectId AND d.documentType = :documentType AND d.isLatest = true")
+    List<ProjectDocument> findByProjectIdAndDocumentType(
+            @Param("projectId") UUID projectId,
+            @Param("documentType") ProjectDocument.DocumentType documentType);
 
-  @Query(
-      "SELECT d FROM ProjectDocument d WHERE d.project.id = :projectId AND d.name = :name ORDER BY d.versionNumber DESC")
-  List<ProjectDocument> findVersionsByProjectIdAndName(
-      @Param("projectId") UUID projectId, @Param("name") String name);
+    @Query(
+            "SELECT d FROM ProjectDocument d WHERE d.project.id = :projectId AND d.name = :name ORDER BY d.versionNumber DESC")
+    List<ProjectDocument> findVersionsByProjectIdAndName(
+            @Param("projectId") UUID projectId, @Param("name") String name);
 }

@@ -25,116 +25,118 @@ import org.mockito.ArgumentCaptor;
 
 class VisitorServiceTest {
 
-  private final VisitorRegistrationRepository repo = mock(VisitorRegistrationRepository.class);
-  private final VisitorBadgeMailService mail = mock(VisitorBadgeMailService.class);
-  private final VisitorService service =
-      new VisitorService(
-          repo,
-          mail,
-          mock(com.housingplatform.exhibition.repository.ExhibitionInterestRepository.class));
+    private final VisitorRegistrationRepository repo = mock(VisitorRegistrationRepository.class);
+    private final VisitorBadgeMailService mail = mock(VisitorBadgeMailService.class);
+    private final VisitorService service =
+            new VisitorService(
+                    repo,
+                    mail,
+                    mock(
+                            com.housingplatform.exhibition.repository.ExhibitionInterestRepository
+                                    .class));
 
-  private RegisterRequest request() {
-    RegisterRequest r = new RegisterRequest();
-    r.setFullName("Sara Tesfaye");
-    r.setEmail("sara@example.com");
-    r.setVisitorType("homebuyer");
-    r.setLocale("am");
-    return r;
-  }
+    private RegisterRequest request() {
+        RegisterRequest r = new RegisterRequest();
+        r.setFullName("Sara Tesfaye");
+        r.setEmail("sara@example.com");
+        r.setVisitorType("homebuyer");
+        r.setLocale("am");
+        return r;
+    }
 
-  @Test
-  void registersWithAFreshUnambiguousCodeAndEmailsTheBadge() {
-    when(repo.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
-    when(repo.existsByCodeIgnoreCase(anyString())).thenReturn(false);
-    when(repo.save(any()))
-        .thenAnswer(
-            inv -> {
-              VisitorRegistration v = inv.getArgument(0);
-              v.setId(UUID.randomUUID());
-              return v;
-            });
-    when(mail.badgeUrl(any())).thenReturn("https://ethiobuildconnect.et/am/badge/EBC-ABC234");
+    @Test
+    void registersWithAFreshUnambiguousCodeAndEmailsTheBadge() {
+        when(repo.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
+        when(repo.existsByCodeIgnoreCase(anyString())).thenReturn(false);
+        when(repo.save(any()))
+                .thenAnswer(
+                        inv -> {
+                            VisitorRegistration v = inv.getArgument(0);
+                            v.setId(UUID.randomUUID());
+                            return v;
+                        });
+        when(mail.badgeUrl(any())).thenReturn("https://ethiobuildconnect.et/am/badge/EBC-ABC234");
 
-    Badge b = service.register(request());
+        Badge b = service.register(request());
 
-    assertThat(b.getCode()).matches("EBC-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}");
-    assertThat(b.getVisitorType()).isEqualTo("HOMEBUYER");
-    assertThat(b.getLocale()).isEqualTo("am");
-    assertThat(b.isAlreadyRegistered()).isFalse();
-    ArgumentCaptor<VisitorRegistration> c = ArgumentCaptor.forClass(VisitorRegistration.class);
-    verify(mail).sendBadge(c.capture());
-    assertThat(c.getValue().getEmail()).isEqualTo("sara@example.com");
-  }
+        assertThat(b.getCode()).matches("EBC-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}");
+        assertThat(b.getVisitorType()).isEqualTo("HOMEBUYER");
+        assertThat(b.getLocale()).isEqualTo("am");
+        assertThat(b.isAlreadyRegistered()).isFalse();
+        ArgumentCaptor<VisitorRegistration> c = ArgumentCaptor.forClass(VisitorRegistration.class);
+        verify(mail).sendBadge(c.capture());
+        assertThat(c.getValue().getEmail()).isEqualTo("sara@example.com");
+    }
 
-  @Test
-  void sameEmailKeepsItsCodeAndResendsInsteadOfDuplicating() {
-    VisitorRegistration existing =
-        VisitorRegistration.builder()
-            .code("EBC-QWERTY")
-            .fullName("Old")
-            .email("sara@example.com")
-            .visitorType(VisitorRegistration.VisitorType.OTHER)
-            .locale("en")
-            .status(VisitorRegistration.Status.REGISTERED)
-            .build();
-    when(repo.findByEmailIgnoreCase("sara@example.com")).thenReturn(Optional.of(existing));
-    when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
-    when(mail.badgeUrl(any())).thenReturn("https://x/badge/EBC-QWERTY");
+    @Test
+    void sameEmailKeepsItsCodeAndResendsInsteadOfDuplicating() {
+        VisitorRegistration existing =
+                VisitorRegistration.builder()
+                        .code("EBC-QWERTY")
+                        .fullName("Old")
+                        .email("sara@example.com")
+                        .visitorType(VisitorRegistration.VisitorType.OTHER)
+                        .locale("en")
+                        .status(VisitorRegistration.Status.REGISTERED)
+                        .build();
+        when(repo.findByEmailIgnoreCase("sara@example.com")).thenReturn(Optional.of(existing));
+        when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(mail.badgeUrl(any())).thenReturn("https://x/badge/EBC-QWERTY");
 
-    Badge b = service.register(request());
+        Badge b = service.register(request());
 
-    assertThat(b.getCode()).isEqualTo("EBC-QWERTY");
-    assertThat(b.isAlreadyRegistered()).isTrue();
-    assertThat(existing.getFullName()).isEqualTo("Sara Tesfaye");
-    verify(mail).sendBadge(existing);
-  }
+        assertThat(b.getCode()).isEqualTo("EBC-QWERTY");
+        assertThat(b.isAlreadyRegistered()).isTrue();
+        assertThat(existing.getFullName()).isEqualTo("Sara Tesfaye");
+        verify(mail).sendBadge(existing);
+    }
 
-  @Test
-  void honeypotStoresNothing() {
-    RegisterRequest r = request();
-    r.setWebsite("http://spam");
-    service.register(r);
-    verify(repo, never()).save(any());
-    verify(mail, never()).sendBadge(any());
-  }
+    @Test
+    void honeypotStoresNothing() {
+        RegisterRequest r = request();
+        r.setWebsite("http://spam");
+        service.register(r);
+        verify(repo, never()).save(any());
+        verify(mail, never()).sendBadge(any());
+    }
 
-  @Test
-  void checkInAcceptsScannedUrlAndRefusesASecondTime() {
-    VisitorRegistration v =
-        VisitorRegistration.builder()
-            .code("EBC-ABC234")
-            .fullName("Sara")
-            .email("s@x")
-            .visitorType(VisitorRegistration.VisitorType.OTHER)
-            .locale("en")
-            .status(VisitorRegistration.Status.REGISTERED)
-            .build();
-    when(repo.findByCodeIgnoreCase("EBC-ABC234")).thenReturn(Optional.of(v));
-    when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    @Test
+    void checkInAcceptsScannedUrlAndRefusesASecondTime() {
+        VisitorRegistration v =
+                VisitorRegistration.builder()
+                        .code("EBC-ABC234")
+                        .fullName("Sara")
+                        .email("s@x")
+                        .visitorType(VisitorRegistration.VisitorType.OTHER)
+                        .locale("en")
+                        .status(VisitorRegistration.Status.REGISTERED)
+                        .build();
+        when(repo.findByCodeIgnoreCase("EBC-ABC234")).thenReturn(Optional.of(v));
+        when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-    service.checkIn("https://ethiobuildconnect.et/am/badge/ebc-abc234", "door@ebc");
-    assertThat(v.getStatus()).isEqualTo(VisitorRegistration.Status.CHECKED_IN);
-    assertThat(v.getCheckedInAt()).isBeforeOrEqualTo(LocalDateTime.now());
-    assertThat(v.getCheckedInBy()).isEqualTo("door@ebc");
+        service.checkIn("https://ethiobuildconnect.et/am/badge/ebc-abc234", "door@ebc");
+        assertThat(v.getStatus()).isEqualTo(VisitorRegistration.Status.CHECKED_IN);
+        assertThat(v.getCheckedInAt()).isBeforeOrEqualTo(LocalDateTime.now());
+        assertThat(v.getCheckedInBy()).isEqualTo("door@ebc");
 
-    assertThatThrownBy(() -> service.checkIn("abc234", "door@ebc"))
-        .isInstanceOf(BusinessException.class)
-        .hasMessageContaining("Already checked in");
-  }
+        assertThatThrownBy(() -> service.checkIn("abc234", "door@ebc"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Already checked in");
+    }
 
-  @Test
-  void codeExtractionIsForgiving() {
-    assertThat(VisitorService.extractCode(" ebc-abc234 ")).isEqualTo("EBC-ABC234");
-    assertThat(VisitorService.extractCode("ABC 234")).isEqualTo("EBC-ABC234");
-    assertThatThrownBy(() -> VisitorService.extractCode("hello"))
-        .isInstanceOf(BusinessException.class);
-  }
+    @Test
+    void codeExtractionIsForgiving() {
+        assertThat(VisitorService.extractCode(" ebc-abc234 ")).isEqualTo("EBC-ABC234");
+        assertThat(VisitorService.extractCode("ABC 234")).isEqualTo("EBC-ABC234");
+        assertThatThrownBy(() -> VisitorService.extractCode("hello"))
+                .isInstanceOf(BusinessException.class);
+    }
 
-  @Test
-  void qrIsAPng() {
-    byte[] png = QrCodes.png("https://ethiobuildconnect.et/badge/EBC-ABC234", 200);
-    assertThat(png).hasSizeGreaterThan(100);
-    assertThat(png[1]).isEqualTo((byte) 'P');
-    assertThat(png[2]).isEqualTo((byte) 'N');
-  }
+    @Test
+    void qrIsAPng() {
+        byte[] png = QrCodes.png("https://ethiobuildconnect.et/badge/EBC-ABC234", 200);
+        assertThat(png).hasSizeGreaterThan(100);
+        assertThat(png[1]).isEqualTo((byte) 'P');
+        assertThat(png[2]).isEqualTo((byte) 'N');
+    }
 }

@@ -21,32 +21,36 @@ import org.springframework.web.bind.annotation.*;
 @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
 public class MarketTenderController {
 
-  private final TenderService tenders;
+    private final TenderService tenders;
 
-  @GetMapping
-  public ResponseEntity<Page<TenderResponse>> board(
-      @RequestParam(required = false) String category,
-      @RequestParam(required = false) String region,
-      @RequestParam(required = false) String q,
-      @RequestParam(required = false) Tender.Status status,
-      @RequestParam(required = false) UUID organizationId,
-      @RequestParam(defaultValue = "0") int page,
-      @RequestParam(defaultValue = "20") int size) {
-    return ResponseEntity.ok(tenders.board(new TenderService.BoardFilters(category, region, q, status, organizationId), page, size));
-  }
+    @GetMapping
+    public ResponseEntity<Page<TenderResponse>> board(
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String region,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Tender.Status status,
+            @RequestParam(required = false) UUID organizationId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(
+                tenders.board(
+                        new TenderService.BoardFilters(category, region, q, status, organizationId),
+                        page,
+                        size));
+    }
 
-  @GetMapping("/summary")
-  public ResponseEntity<TenderSummary> summary() {
-    return ResponseEntity.ok(tenders.summary());
-  }
+    @GetMapping("/summary")
+    public ResponseEntity<TenderSummary> summary() {
+        return ResponseEntity.ok(tenders.summary());
+    }
 
-  @GetMapping("/{reference}")
-  public ResponseEntity<TenderResponse> detail(@PathVariable String reference) {
-    return ResponseEntity.ok(tenders.publicDetail(reference));
-  }
+    @GetMapping("/{reference}")
+    public ResponseEntity<TenderResponse> detail(@PathVariable String reference) {
+        return ResponseEntity.ok(tenders.publicDetail(reference));
+    }
 
-  @GetMapping("/{id}/documents/{docId}")
-  public ResponseEntity<Resource> document(@PathVariable UUID id, @PathVariable UUID docId) {
-    return DocumentFileResponses.inline(tenders.document(id, docId));
-  }
+    @GetMapping("/{id}/documents/{docId}")
+    public ResponseEntity<Resource> document(@PathVariable UUID id, @PathVariable UUID docId) {
+        return DocumentFileResponses.inline(tenders.document(id, docId));
+    }
 }

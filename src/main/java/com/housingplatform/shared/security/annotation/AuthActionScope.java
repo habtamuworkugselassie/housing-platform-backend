@@ -9,9 +9,9 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface AuthActionScope {
 
-  /**
-   * The action/scope required for this endpoint Examples: "properties.read", "properties.write",
-   * "loans.approve", etc.
-   */
-  String value();
+    /**
+     * The action/scope required for this endpoint Examples: "properties.read", "properties.write",
+     * "loans.approve", etc.
+     */
+    String value();
 }

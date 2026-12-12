@@ -13,30 +13,30 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class TenderBidItem {
-  @Id
-  @GeneratedValue(strategy = GenerationType.UUID)
-  private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "bid_id")
-  private TenderBid bid;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "bid_id")
+    private TenderBid bid;
 
-  @Column(nullable = false, length = 500)
-  private String description;
+    @Column(nullable = false, length = 500)
+    private String description;
 
-  @Column(length = 40)
-  private String unit;
+    @Column(length = 40)
+    private String unit;
 
-  @Column(precision = 19, scale = 3)
-  private BigDecimal quantity;
+    @Column(precision = 19, scale = 3)
+    private BigDecimal quantity;
 
-  @Column(name = "unit_price", precision = 19, scale = 2)
-  private BigDecimal unitPrice;
+    @Column(name = "unit_price", precision = 19, scale = 2)
+    private BigDecimal unitPrice;
 
-  @Column(name = "line_total", precision = 19, scale = 2)
-  private BigDecimal lineTotal;
+    @Column(name = "line_total", precision = 19, scale = 2)
+    private BigDecimal lineTotal;
 
-  @Column(name = "sort_order", nullable = false)
-  @Builder.Default
-  private int sortOrder = 0;
+    @Column(name = "sort_order", nullable = false)
+    @Builder.Default
+    private int sortOrder = 0;
 }

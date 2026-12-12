@@ -12,9 +12,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SponsorshipVerificationUserSummary {
-  private UUID id;
-  private String email;
-  private String firstName;
-  private String lastName;
-  private String phoneNumber;
+    private UUID id;
+    private String email;
+    private String firstName;
+    private String lastName;
+    private String phoneNumber;
 }

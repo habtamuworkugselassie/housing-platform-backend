@@ -14,30 +14,29 @@ import org.springframework.data.redis.core.StringRedisTemplate;
  */
 class RedisConfigTest {
 
-  private final WebApplicationContextRunner runner =
-      new WebApplicationContextRunner()
-          .withAllowBeanDefinitionOverriding(false)
-          .withUserConfiguration(RedisConfig.class, RateLimitingFilter.class);
+    private final WebApplicationContextRunner runner =
+            new WebApplicationContextRunner()
+                    .withAllowBeanDefinitionOverriding(false)
+                    .withUserConfiguration(RedisConfig.class, RateLimitingFilter.class);
 
-  @Test
-  void rateLimitingEnabledStartsWithOneStringRedisTemplate() {
-    runner
-        .withPropertyValues("rate.limit.auth.enabled=true")
-        .run(
-            ctx -> {
-              assertThat(ctx).hasNotFailed();
-              assertThat(ctx).hasSingleBean(StringRedisTemplate.class);
-              assertThat(ctx).hasSingleBean(RateLimitingFilter.class);
-            });
-  }
+    @Test
+    void rateLimitingEnabledStartsWithOneStringRedisTemplate() {
+        runner.withPropertyValues("rate.limit.auth.enabled=true")
+                .run(
+                        ctx -> {
+                            assertThat(ctx).hasNotFailed();
+                            assertThat(ctx).hasSingleBean(StringRedisTemplate.class);
+                            assertThat(ctx).hasSingleBean(RateLimitingFilter.class);
+                        });
+    }
 
-  @Test
-  void rateLimitingDisabledWiresNoRedisAtAll() {
-    runner.run(
-        ctx -> {
-          assertThat(ctx).hasNotFailed();
-          assertThat(ctx).doesNotHaveBean(StringRedisTemplate.class);
-          assertThat(ctx).doesNotHaveBean(RateLimitingFilter.class);
-        });
-  }
+    @Test
+    void rateLimitingDisabledWiresNoRedisAtAll() {
+        runner.run(
+                ctx -> {
+                    assertThat(ctx).hasNotFailed();
+                    assertThat(ctx).doesNotHaveBean(StringRedisTemplate.class);
+                    assertThat(ctx).doesNotHaveBean(RateLimitingFilter.class);
+                });
+    }
 }

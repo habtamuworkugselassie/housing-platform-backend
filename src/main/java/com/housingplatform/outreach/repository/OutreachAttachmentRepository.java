@@ -9,9 +9,9 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface OutreachAttachmentRepository extends JpaRepository<OutreachAttachment, UUID> {
-  List<OutreachAttachment> findByContactIdOrderByCreatedAtAsc(UUID contactId);
+    List<OutreachAttachment> findByContactIdOrderByCreatedAtAsc(UUID contactId);
 
-  Optional<OutreachAttachment> findByIdAndContactId(UUID id, UUID contactId);
+    Optional<OutreachAttachment> findByIdAndContactId(UUID id, UUID contactId);
 
-  long countByContactId(UUID contactId);
+    long countByContactId(UUID contactId);
 }

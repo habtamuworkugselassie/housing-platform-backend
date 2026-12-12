@@ -12,12 +12,12 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OrganizationLookupItem {
-  private UUID id;
-  private String name;
-  private String city;
-  private String type;
-  private String status;
+    private UUID id;
+    private String name;
+    private String city;
+    private String type;
+    private String status;
 
-  /** For a match: email, phone or name. */
-  private String matchedBy;
+    /** For a match: email, phone or name. */
+    private String matchedBy;
 }

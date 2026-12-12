@@ -26,27 +26,29 @@ import org.springframework.web.bind.annotation.*;
 @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
 public class AdminListingEnquiryController {
 
-  private final ListingEnquiryService service;
+    private final ListingEnquiryService service;
 
-  @GetMapping
-  @Operation(summary = "List enquiries", description = "Newest first; optionally filter by status.")
-  public ResponseEntity<Page<ListingEnquiryResponse>> list(
-      @RequestParam(value = "status", required = false) ListingEnquiry.Status status,
-      @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
-          Pageable pageable) {
-    return ResponseEntity.ok(service.adminList(status, pageable));
-  }
+    @GetMapping
+    @Operation(
+            summary = "List enquiries",
+            description = "Newest first; optionally filter by status.")
+    public ResponseEntity<Page<ListingEnquiryResponse>> list(
+            @RequestParam(value = "status", required = false) ListingEnquiry.Status status,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
+                    Pageable pageable) {
+        return ResponseEntity.ok(service.adminList(status, pageable));
+    }
 
-  @GetMapping("/count")
-  @Operation(summary = "Count of enquiries not yet contacted")
-  public ResponseEntity<Map<String, Long>> countNew() {
-    return ResponseEntity.ok(Map.of("newCount", service.countNew()));
-  }
+    @GetMapping("/count")
+    @Operation(summary = "Count of enquiries not yet contacted")
+    public ResponseEntity<Map<String, Long>> countNew() {
+        return ResponseEntity.ok(Map.of("newCount", service.countNew()));
+    }
 
-  @PutMapping("/{id}/status")
-  @Operation(summary = "Update enquiry status (NEW, CONTACTED, CLOSED)")
-  public ResponseEntity<ListingEnquiryResponse> updateStatus(
-      @PathVariable UUID id, @Valid @RequestBody UpdateListingEnquiryStatusRequest body) {
-    return ResponseEntity.ok(service.updateStatus(id, body.getStatus()));
-  }
+    @PutMapping("/{id}/status")
+    @Operation(summary = "Update enquiry status (NEW, CONTACTED, CLOSED)")
+    public ResponseEntity<ListingEnquiryResponse> updateStatus(
+            @PathVariable UUID id, @Valid @RequestBody UpdateListingEnquiryStatusRequest body) {
+        return ResponseEntity.ok(service.updateStatus(id, body.getStatus()));
+    }
 }

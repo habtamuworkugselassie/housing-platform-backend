@@ -4,5 +4,5 @@ import lombok.Data;
 
 @Data
 public class RejectOrganizationRequest {
-  private String reason;
+    private String reason;
 }

@@ -10,18 +10,18 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PaymentRepository
-    extends JpaRepository<Payment, UUID>, JpaSpecificationExecutor<Payment> {
-  Optional<Payment> findByPaymentReference(String paymentReference);
+        extends JpaRepository<Payment, UUID>, JpaSpecificationExecutor<Payment> {
+    Optional<Payment> findByPaymentReference(String paymentReference);
 
-  Optional<Payment> findByTransactionReference(String transactionReference);
+    Optional<Payment> findByTransactionReference(String transactionReference);
 
-  List<Payment> findByLoanApplicationId(UUID loanApplicationId);
+    List<Payment> findByLoanApplicationId(UUID loanApplicationId);
 
-  List<Payment> findByOrderId(UUID orderId);
+    List<Payment> findByOrderId(UUID orderId);
 
-  List<Payment> findByStatus(Payment.PaymentStatus status);
+    List<Payment> findByStatus(Payment.PaymentStatus status);
 
-  List<Payment> findByPayerId(UUID payerId);
+    List<Payment> findByPayerId(UUID payerId);
 
-  List<Payment> findByPayeeId(UUID payeeId);
+    List<Payment> findByPayeeId(UUID payeeId);
 }

@@ -11,8 +11,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface MaterialOrderItemRepository extends JpaRepository<MaterialOrderItem, UUID> {
 
-  List<MaterialOrderItem> findByOrderIdOrderBySequenceAsc(UUID orderId);
+    List<MaterialOrderItem> findByOrderIdOrderBySequenceAsc(UUID orderId);
 
-  @Query("SELECT i FROM MaterialOrderItem i WHERE i.materialId = :materialId")
-  List<MaterialOrderItem> findByMaterialId(@Param("materialId") UUID materialId);
+    @Query("SELECT i FROM MaterialOrderItem i WHERE i.materialId = :materialId")
+    List<MaterialOrderItem> findByMaterialId(@Param("materialId") UUID materialId);
 }

@@ -29,119 +29,128 @@ import org.springframework.web.multipart.MultipartFile;
 @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
 public class MarketOrderController {
 
-  private final MarketQuoteService quotes;
-  private final ProductOrderService orders;
-  private final BoqOrderService boqOrders;
+    private final MarketQuoteService quotes;
+    private final ProductOrderService orders;
+    private final BoqOrderService boqOrders;
 
-  // ---- quotes
+    // ---- quotes
 
-  @PostMapping("/quotes")
-  @Operation(summary = "Ask the seller of a listing for a quote")
-  public ResponseEntity<QuoteRequestResponse> requestQuote(@Valid @RequestBody QuoteRequestCreate body) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(quotes.create(body));
-  }
+    @PostMapping("/quotes")
+    @Operation(summary = "Ask the seller of a listing for a quote")
+    public ResponseEntity<QuoteRequestResponse> requestQuote(
+            @Valid @RequestBody QuoteRequestCreate body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(quotes.create(body));
+    }
 
-  @GetMapping("/quotes")
-  public ResponseEntity<List<QuoteRequestResponse>> myQuotes() {
-    return ResponseEntity.ok(quotes.mine());
-  }
+    @GetMapping("/quotes")
+    public ResponseEntity<List<QuoteRequestResponse>> myQuotes() {
+        return ResponseEntity.ok(quotes.mine());
+    }
 
-  @GetMapping("/quotes/{id}")
-  public ResponseEntity<QuoteRequestResponse> quote(@PathVariable UUID id) {
-    return ResponseEntity.ok(quotes.one(id));
-  }
+    @GetMapping("/quotes/{id}")
+    public ResponseEntity<QuoteRequestResponse> quote(@PathVariable UUID id) {
+        return ResponseEntity.ok(quotes.one(id));
+    }
 
-  @PostMapping("/quotes/{id}/cancel")
-  public ResponseEntity<QuoteRequestResponse> cancelQuote(@PathVariable UUID id) {
-    return ResponseEntity.ok(quotes.cancel(id));
-  }
+    @PostMapping("/quotes/{id}/cancel")
+    public ResponseEntity<QuoteRequestResponse> cancelQuote(@PathVariable UUID id) {
+        return ResponseEntity.ok(quotes.cancel(id));
+    }
 
-  @PostMapping("/quotes/{id}/accept/{quoteId}")
-  @Operation(summary = "Accept a quote and place the order it describes")
-  public ResponseEntity<ProductOrderResponse> acceptQuote(
-      @PathVariable UUID id, @PathVariable UUID quoteId, @Valid @RequestBody ProductOrderCreate body) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(quotes.accept(id, quoteId, body));
-  }
+    @PostMapping("/quotes/{id}/accept/{quoteId}")
+    @Operation(summary = "Accept a quote and place the order it describes")
+    public ResponseEntity<ProductOrderResponse> acceptQuote(
+            @PathVariable UUID id,
+            @PathVariable UUID quoteId,
+            @Valid @RequestBody ProductOrderCreate body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(quotes.accept(id, quoteId, body));
+    }
 
-  // ---- orders
+    // ---- orders
 
-  @PostMapping("/orders")
-  @Operation(summary = "Place an order for a listing with a fixed price")
-  public ResponseEntity<ProductOrderResponse> place(@Valid @RequestBody ProductOrderCreate body) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(orders.place(body));
-  }
+    @PostMapping("/orders")
+    @Operation(summary = "Place an order for a listing with a fixed price")
+    public ResponseEntity<ProductOrderResponse> place(@Valid @RequestBody ProductOrderCreate body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(orders.place(body));
+    }
 
-  @GetMapping("/orders/projects")
-  @Operation(summary = "Orders placed for every construction project the caller can access")
-  public ResponseEntity<List<ProductOrderResponse>> myProjectOrders() {
-    return ResponseEntity.ok(orders.forMyProjects());
-  }
+    @GetMapping("/orders/projects")
+    @Operation(summary = "Orders placed for every construction project the caller can access")
+    public ResponseEntity<List<ProductOrderResponse>> myProjectOrders() {
+        return ResponseEntity.ok(orders.forMyProjects());
+    }
 
-  @GetMapping("/orders/projects/stock")
-  @Operation(summary = "Site stock per project and product from supplier orders")
-  public ResponseEntity<List<ProjectStockRow>> projectStock() {
-    return ResponseEntity.ok(orders.projectStock());
-  }
+    @GetMapping("/orders/projects/stock")
+    @Operation(summary = "Site stock per project and product from supplier orders")
+    public ResponseEntity<List<ProjectStockRow>> projectStock() {
+        return ResponseEntity.ok(orders.projectStock());
+    }
 
-  @GetMapping("/orders/project/{projectId}")
-  @Operation(summary = "Orders placed for a construction project")
-  public ResponseEntity<List<ProductOrderResponse>> projectOrders(@PathVariable UUID projectId) {
-    return ResponseEntity.ok(orders.forProject(projectId));
-  }
+    @GetMapping("/orders/project/{projectId}")
+    @Operation(summary = "Orders placed for a construction project")
+    public ResponseEntity<List<ProductOrderResponse>> projectOrders(@PathVariable UUID projectId) {
+        return ResponseEntity.ok(orders.forProject(projectId));
+    }
 
-  @GetMapping("/orders")
-  public ResponseEntity<List<ProductOrderResponse>> myOrders() {
-    return ResponseEntity.ok(orders.mine());
-  }
+    @GetMapping("/orders")
+    public ResponseEntity<List<ProductOrderResponse>> myOrders() {
+        return ResponseEntity.ok(orders.mine());
+    }
 
-  @PostMapping("/orders/from-boq")
-  @Operation(summary = "Order bill-of-quantities lines from their suppliers, one order per supplier")
-  public ResponseEntity<BoqOrderResponse> fromBoq(@Valid @RequestBody BoqOrderRequest body) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(boqOrders.order(body));
-  }
+    @PostMapping("/orders/from-boq")
+    @Operation(
+            summary = "Order bill-of-quantities lines from their suppliers, one order per supplier")
+    public ResponseEntity<BoqOrderResponse> fromBoq(@Valid @RequestBody BoqOrderRequest body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(boqOrders.order(body));
+    }
 
-  @GetMapping("/orders/{id}")
-  public ResponseEntity<ProductOrderResponse> order(@PathVariable UUID id) {
-    return ResponseEntity.ok(orders.one(id));
-  }
+    @GetMapping("/orders/{id}")
+    public ResponseEntity<ProductOrderResponse> order(@PathVariable UUID id) {
+        return ResponseEntity.ok(orders.one(id));
+    }
 
-  @PostMapping("/orders/{id}/cancel")
-  public ResponseEntity<ProductOrderResponse> cancel(@PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
-    return ResponseEntity.ok(orders.cancel(id, body == null ? null : body.getReason()));
-  }
+    @PostMapping("/orders/{id}/cancel")
+    public ResponseEntity<ProductOrderResponse> cancel(
+            @PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
+        return ResponseEntity.ok(orders.cancel(id, body == null ? null : body.getReason()));
+    }
 
-  @PostMapping("/orders/{id}/checkout")
-  @Operation(summary = "Start (or resume) the online payment; returns the provider checkout URL")
-  public ResponseEntity<CheckoutResponse> checkout(@PathVariable UUID id, @RequestParam(required = false) ChapaPaymentMethod method) {
-    return ResponseEntity.ok(orders.checkout(id, method));
-  }
+    @PostMapping("/orders/{id}/checkout")
+    @Operation(summary = "Start (or resume) the online payment; returns the provider checkout URL")
+    public ResponseEntity<CheckoutResponse> checkout(
+            @PathVariable UUID id, @RequestParam(required = false) ChapaPaymentMethod method) {
+        return ResponseEntity.ok(orders.checkout(id, method));
+    }
 
-  @PostMapping("/orders/{id}/confirm-payment")
-  @Operation(summary = "After returning from the provider: verify and apply the payment")
-  public ResponseEntity<ProductOrderResponse> confirmPayment(@PathVariable UUID id) {
-    return ResponseEntity.ok(orders.confirmOnline(id));
-  }
+    @PostMapping("/orders/{id}/confirm-payment")
+    @Operation(summary = "After returning from the provider: verify and apply the payment")
+    public ResponseEntity<ProductOrderResponse> confirmPayment(@PathVariable UUID id) {
+        return ResponseEntity.ok(orders.confirmOnline(id));
+    }
 
-  @PostMapping(value = "/orders/{id}/slip", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-  @Operation(summary = "Upload the bank transfer receipt")
-  public ResponseEntity<ProductOrderResponse> slip(
-      @PathVariable UUID id, @RequestPart("file") MultipartFile file, @RequestParam(required = false) String reference) {
-    return ResponseEntity.ok(orders.uploadSlip(id, file, reference));
-  }
+    @PostMapping(value = "/orders/{id}/slip", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Upload the bank transfer receipt")
+    public ResponseEntity<ProductOrderResponse> slip(
+            @PathVariable UUID id,
+            @RequestPart("file") MultipartFile file,
+            @RequestParam(required = false) String reference) {
+        return ResponseEntity.ok(orders.uploadSlip(id, file, reference));
+    }
 
-  @GetMapping("/orders/{id}/slip")
-  public ResponseEntity<Resource> slipFile(@PathVariable UUID id) {
-    return DocumentFileResponses.inline(orders.slip(id));
-  }
+    @GetMapping("/orders/{id}/slip")
+    public ResponseEntity<Resource> slipFile(@PathVariable UUID id) {
+        return DocumentFileResponses.inline(orders.slip(id));
+    }
 
-  @PostMapping("/orders/{id}/confirm-delivery")
-  public ResponseEntity<ProductOrderResponse> confirmDelivery(@PathVariable UUID id, @RequestBody(required = false) NoteRequest body) {
-    return ResponseEntity.ok(orders.confirmDelivery(id, body == null ? null : body.getNote()));
-  }
+    @PostMapping("/orders/{id}/confirm-delivery")
+    public ResponseEntity<ProductOrderResponse> confirmDelivery(
+            @PathVariable UUID id, @RequestBody(required = false) NoteRequest body) {
+        return ResponseEntity.ok(orders.confirmDelivery(id, body == null ? null : body.getNote()));
+    }
 
-  /** Statuses, for filters. */
-  @GetMapping("/orders/statuses")
-  public ResponseEntity<ProductOrder.Status[]> statuses() {
-    return ResponseEntity.ok(ProductOrder.Status.values());
-  }
+    /** Statuses, for filters. */
+    @GetMapping("/orders/statuses")
+    public ResponseEntity<ProductOrder.Status[]> statuses() {
+        return ResponseEntity.ok(ProductOrder.Status.values());
+    }
 }

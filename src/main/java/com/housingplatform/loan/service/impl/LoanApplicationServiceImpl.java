@@ -27,233 +27,253 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class LoanApplicationServiceImpl implements LoanApplicationService {
 
-  private final LoanApplicationRepository loanApplicationRepository;
-  private final LoanApplicationMapper loanApplicationMapper;
-  private final ApplicationEventPublisher eventPublisher;
+    private final LoanApplicationRepository loanApplicationRepository;
+    private final LoanApplicationMapper loanApplicationMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
-  @Override
-  public LoanApplicationResponse createLoanApplication(
-      UUID buyerId, LoanApplicationRequest request) {
-    LoanApplication application = loanApplicationMapper.toEntity(request);
-    application.setBuyerId(buyerId);
-    application.setStatus(LoanApplication.LoanApplicationStatus.SUBMITTED);
+    @Override
+    public LoanApplicationResponse createLoanApplication(
+            UUID buyerId, LoanApplicationRequest request) {
+        LoanApplication application = loanApplicationMapper.toEntity(request);
+        application.setBuyerId(buyerId);
+        application.setStatus(LoanApplication.LoanApplicationStatus.SUBMITTED);
 
-    // Add status history
-    LoanApplicationStatusHistory history =
-        LoanApplicationStatusHistory.builder()
-            .loanApplication(application)
-            .fromStatus(LoanApplication.LoanApplicationStatus.DRAFT)
-            .toStatus(LoanApplication.LoanApplicationStatus.SUBMITTED)
-            .changedBy(buyerId.toString())
-            .changedAt(LocalDateTime.now())
-            .build();
-    application.getStatusHistory().add(history);
+        // Add status history
+        LoanApplicationStatusHistory history =
+                LoanApplicationStatusHistory.builder()
+                        .loanApplication(application)
+                        .fromStatus(LoanApplication.LoanApplicationStatus.DRAFT)
+                        .toStatus(LoanApplication.LoanApplicationStatus.SUBMITTED)
+                        .changedBy(buyerId.toString())
+                        .changedAt(LocalDateTime.now())
+                        .build();
+        application.getStatusHistory().add(history);
 
-    LoanApplication saved = loanApplicationRepository.save(application);
-    publishStatusChange(saved, history);
-    return loanApplicationMapper.toResponse(saved);
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public LoanApplicationResponse getLoanApplicationById(UUID id) {
-    LoanApplication application =
-        loanApplicationRepository
-            .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("LoanApplication", id));
-    return loanApplicationMapper.toResponse(application);
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public List<LoanApplicationResponse> getLoanApplicationsByBuyerId(UUID buyerId) {
-    return loanApplicationRepository.findByBuyerId(buyerId).stream()
-        .map(loanApplicationMapper::toResponse)
-        .collect(Collectors.toList());
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public List<LoanApplicationResponse> getLoanApplicationsByBankId(UUID bankId) {
-    return loanApplicationRepository.findByBankId(bankId).stream()
-        .map(loanApplicationMapper::toResponse)
-        .collect(Collectors.toList());
-  }
-
-  @Override
-  public LoanApplicationResponse updateStatusToUnderReview(UUID bankId, UUID applicationId) {
-    LoanApplication application =
-        loanApplicationRepository
-            .findById(applicationId)
-            .orElseThrow(() -> new ResourceNotFoundException("LoanApplication", applicationId));
-
-    if (!application.getBankId().equals(bankId)) {
-      throw new IllegalArgumentException("Loan application does not belong to the specified bank");
+        LoanApplication saved = loanApplicationRepository.save(application);
+        publishStatusChange(saved, history);
+        return loanApplicationMapper.toResponse(saved);
     }
 
-    if (application.getStatus() != LoanApplication.LoanApplicationStatus.SUBMITTED) {
-      throw new BusinessException(
-          "Loan application must be in SUBMITTED status to move to UNDER_REVIEW");
+    @Override
+    @Transactional(readOnly = true)
+    public LoanApplicationResponse getLoanApplicationById(UUID id) {
+        LoanApplication application =
+                loanApplicationRepository
+                        .findById(id)
+                        .orElseThrow(() -> new ResourceNotFoundException("LoanApplication", id));
+        return loanApplicationMapper.toResponse(application);
     }
 
-    application.setStatus(LoanApplication.LoanApplicationStatus.UNDER_REVIEW);
-
-    // Add status history
-    LoanApplicationStatusHistory history =
-        LoanApplicationStatusHistory.builder()
-            .loanApplication(application)
-            .fromStatus(LoanApplication.LoanApplicationStatus.SUBMITTED)
-            .toStatus(LoanApplication.LoanApplicationStatus.UNDER_REVIEW)
-            .changedBy(bankId.toString())
-            .changedAt(LocalDateTime.now())
-            .notes("Application moved to review")
-            .build();
-    application.getStatusHistory().add(history);
-
-    LoanApplication saved = loanApplicationRepository.save(application);
-    publishStatusChange(saved, history);
-    return loanApplicationMapper.toResponse(saved);
-  }
-
-  @Override
-  public LoanApplicationResponse approveLoanApplication(
-      UUID bankId, UUID applicationId, LoanApprovalRequest request) {
-    LoanApplication application =
-        loanApplicationRepository
-            .findById(applicationId)
-            .orElseThrow(() -> new ResourceNotFoundException("LoanApplication", applicationId));
-
-    if (!application.getBankId().equals(bankId)) {
-      throw new IllegalArgumentException("Loan application does not belong to the specified bank");
+    @Override
+    @Transactional(readOnly = true)
+    public List<LoanApplicationResponse> getLoanApplicationsByBuyerId(UUID buyerId) {
+        return loanApplicationRepository.findByBuyerId(buyerId).stream()
+                .map(loanApplicationMapper::toResponse)
+                .collect(Collectors.toList());
     }
 
-    if (application.getStatus() != LoanApplication.LoanApplicationStatus.UNDER_REVIEW) {
-      throw new BusinessException("Loan application must be in UNDER_REVIEW status to be approved");
+    @Override
+    @Transactional(readOnly = true)
+    public List<LoanApplicationResponse> getLoanApplicationsByBankId(UUID bankId) {
+        return loanApplicationRepository.findByBankId(bankId).stream()
+                .map(loanApplicationMapper::toResponse)
+                .collect(Collectors.toList());
     }
 
-    application.setStatus(LoanApplication.LoanApplicationStatus.APPROVED);
-    application.setApprovedAmount(request.getApprovedAmount());
-    application.setApprovedCurrency(
-        request.getApprovedCurrency() != null
-            ? request.getApprovedCurrency()
-            : application.getCurrency());
-    application.setApprovedInterestRate(request.getApprovedInterestRate());
-    application.setApprovedTenureMonths(request.getApprovedTenureMonths());
-    application.setApprovalNotes(request.getApprovalNotes());
+    @Override
+    public LoanApplicationResponse updateStatusToUnderReview(UUID bankId, UUID applicationId) {
+        LoanApplication application =
+                loanApplicationRepository
+                        .findById(applicationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "LoanApplication", applicationId));
 
-    // Add status history
-    LoanApplicationStatusHistory history =
-        LoanApplicationStatusHistory.builder()
-            .loanApplication(application)
-            .fromStatus(LoanApplication.LoanApplicationStatus.UNDER_REVIEW)
-            .toStatus(LoanApplication.LoanApplicationStatus.APPROVED)
-            .changedBy(bankId.toString())
-            .changedAt(LocalDateTime.now())
-            .notes(request.getApprovalNotes())
-            .build();
-    application.getStatusHistory().add(history);
+        if (!application.getBankId().equals(bankId)) {
+            throw new IllegalArgumentException(
+                    "Loan application does not belong to the specified bank");
+        }
 
-    LoanApplication saved = loanApplicationRepository.save(application);
-    publishStatusChange(saved, history);
-    return loanApplicationMapper.toResponse(saved);
-  }
+        if (application.getStatus() != LoanApplication.LoanApplicationStatus.SUBMITTED) {
+            throw new BusinessException(
+                    "Loan application must be in SUBMITTED status to move to UNDER_REVIEW");
+        }
 
-  @Override
-  public LoanApplicationResponse rejectLoanApplication(
-      UUID bankId, UUID applicationId, LoanRejectionRequest request) {
-    LoanApplication application =
-        loanApplicationRepository
-            .findById(applicationId)
-            .orElseThrow(() -> new ResourceNotFoundException("LoanApplication", applicationId));
+        application.setStatus(LoanApplication.LoanApplicationStatus.UNDER_REVIEW);
 
-    if (!application.getBankId().equals(bankId)) {
-      throw new IllegalArgumentException("Loan application does not belong to the specified bank");
+        // Add status history
+        LoanApplicationStatusHistory history =
+                LoanApplicationStatusHistory.builder()
+                        .loanApplication(application)
+                        .fromStatus(LoanApplication.LoanApplicationStatus.SUBMITTED)
+                        .toStatus(LoanApplication.LoanApplicationStatus.UNDER_REVIEW)
+                        .changedBy(bankId.toString())
+                        .changedAt(LocalDateTime.now())
+                        .notes("Application moved to review")
+                        .build();
+        application.getStatusHistory().add(history);
+
+        LoanApplication saved = loanApplicationRepository.save(application);
+        publishStatusChange(saved, history);
+        return loanApplicationMapper.toResponse(saved);
     }
 
-    if (application.getStatus() != LoanApplication.LoanApplicationStatus.UNDER_REVIEW) {
-      throw new BusinessException("Loan application must be in UNDER_REVIEW status to be rejected");
+    @Override
+    public LoanApplicationResponse approveLoanApplication(
+            UUID bankId, UUID applicationId, LoanApprovalRequest request) {
+        LoanApplication application =
+                loanApplicationRepository
+                        .findById(applicationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "LoanApplication", applicationId));
+
+        if (!application.getBankId().equals(bankId)) {
+            throw new IllegalArgumentException(
+                    "Loan application does not belong to the specified bank");
+        }
+
+        if (application.getStatus() != LoanApplication.LoanApplicationStatus.UNDER_REVIEW) {
+            throw new BusinessException(
+                    "Loan application must be in UNDER_REVIEW status to be approved");
+        }
+
+        application.setStatus(LoanApplication.LoanApplicationStatus.APPROVED);
+        application.setApprovedAmount(request.getApprovedAmount());
+        application.setApprovedCurrency(
+                request.getApprovedCurrency() != null
+                        ? request.getApprovedCurrency()
+                        : application.getCurrency());
+        application.setApprovedInterestRate(request.getApprovedInterestRate());
+        application.setApprovedTenureMonths(request.getApprovedTenureMonths());
+        application.setApprovalNotes(request.getApprovalNotes());
+
+        // Add status history
+        LoanApplicationStatusHistory history =
+                LoanApplicationStatusHistory.builder()
+                        .loanApplication(application)
+                        .fromStatus(LoanApplication.LoanApplicationStatus.UNDER_REVIEW)
+                        .toStatus(LoanApplication.LoanApplicationStatus.APPROVED)
+                        .changedBy(bankId.toString())
+                        .changedAt(LocalDateTime.now())
+                        .notes(request.getApprovalNotes())
+                        .build();
+        application.getStatusHistory().add(history);
+
+        LoanApplication saved = loanApplicationRepository.save(application);
+        publishStatusChange(saved, history);
+        return loanApplicationMapper.toResponse(saved);
     }
 
-    application.setStatus(LoanApplication.LoanApplicationStatus.REJECTED);
-    application.setRejectionReason(request.getRejectionReason());
+    @Override
+    public LoanApplicationResponse rejectLoanApplication(
+            UUID bankId, UUID applicationId, LoanRejectionRequest request) {
+        LoanApplication application =
+                loanApplicationRepository
+                        .findById(applicationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "LoanApplication", applicationId));
 
-    // Add status history
-    LoanApplicationStatusHistory history =
-        LoanApplicationStatusHistory.builder()
-            .loanApplication(application)
-            .fromStatus(LoanApplication.LoanApplicationStatus.UNDER_REVIEW)
-            .toStatus(LoanApplication.LoanApplicationStatus.REJECTED)
-            .changedBy(bankId.toString())
-            .changedAt(LocalDateTime.now())
-            .notes(request.getRejectionReason())
-            .build();
-    application.getStatusHistory().add(history);
+        if (!application.getBankId().equals(bankId)) {
+            throw new IllegalArgumentException(
+                    "Loan application does not belong to the specified bank");
+        }
 
-    LoanApplication saved = loanApplicationRepository.save(application);
-    publishStatusChange(saved, history);
-    return loanApplicationMapper.toResponse(saved);
-  }
+        if (application.getStatus() != LoanApplication.LoanApplicationStatus.UNDER_REVIEW) {
+            throw new BusinessException(
+                    "Loan application must be in UNDER_REVIEW status to be rejected");
+        }
 
-  @Override
-  public LoanApplicationResponse updateRequestedTerms(
-      UUID applicationId, BigDecimal requestedAmount, Integer requestedTenureMonths) {
-    LoanApplication application =
-        loanApplicationRepository
-            .findById(applicationId)
-            .orElseThrow(() -> new ResourceNotFoundException("LoanApplication", applicationId));
+        application.setStatus(LoanApplication.LoanApplicationStatus.REJECTED);
+        application.setRejectionReason(request.getRejectionReason());
 
-    if (application.getStatus() != LoanApplication.LoanApplicationStatus.SUBMITTED) {
-      throw new BusinessException(
-          "Loan application terms can only be changed while the application is SUBMITTED");
-    }
-    if (requestedAmount != null) {
-      if (requestedAmount.signum() <= 0) {
-        throw new BusinessException("Requested amount must be greater than 0");
-      }
-      application.setRequestedAmount(requestedAmount);
-    }
-    if (requestedTenureMonths != null) {
-      if (requestedTenureMonths < 1) {
-        throw new BusinessException("Requested tenure must be at least 1 month");
-      }
-      application.setRequestedTenureMonths(requestedTenureMonths);
-    }
-    return loanApplicationMapper.toResponse(loanApplicationRepository.save(application));
-  }
+        // Add status history
+        LoanApplicationStatusHistory history =
+                LoanApplicationStatusHistory.builder()
+                        .loanApplication(application)
+                        .fromStatus(LoanApplication.LoanApplicationStatus.UNDER_REVIEW)
+                        .toStatus(LoanApplication.LoanApplicationStatus.REJECTED)
+                        .changedBy(bankId.toString())
+                        .changedAt(LocalDateTime.now())
+                        .notes(request.getRejectionReason())
+                        .build();
+        application.getStatusHistory().add(history);
 
-  @Override
-  public LoanApplicationResponse withdrawLoanApplication(UUID applicationId, String reason) {
-    LoanApplication application =
-        loanApplicationRepository
-            .findById(applicationId)
-            .orElseThrow(() -> new ResourceNotFoundException("LoanApplication", applicationId));
-
-    LoanApplication.LoanApplicationStatus from = application.getStatus();
-    if (from != LoanApplication.LoanApplicationStatus.SUBMITTED
-        && from != LoanApplication.LoanApplicationStatus.UNDER_REVIEW) {
-      return loanApplicationMapper.toResponse(application);
+        LoanApplication saved = loanApplicationRepository.save(application);
+        publishStatusChange(saved, history);
+        return loanApplicationMapper.toResponse(saved);
     }
 
-    application.setStatus(LoanApplication.LoanApplicationStatus.CLOSED);
-    LoanApplicationStatusHistory history =
-        LoanApplicationStatusHistory.builder()
-            .loanApplication(application)
-            .fromStatus(from)
-            .toStatus(LoanApplication.LoanApplicationStatus.CLOSED)
-            .changedBy(application.getBuyerId().toString())
-            .changedAt(LocalDateTime.now())
-            .notes(reason != null ? reason : "Withdrawn by applicant")
-            .build();
-    application.getStatusHistory().add(history);
+    @Override
+    public LoanApplicationResponse updateRequestedTerms(
+            UUID applicationId, BigDecimal requestedAmount, Integer requestedTenureMonths) {
+        LoanApplication application =
+                loanApplicationRepository
+                        .findById(applicationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "LoanApplication", applicationId));
 
-    LoanApplication saved = loanApplicationRepository.save(application);
-    publishStatusChange(saved, history);
-    return loanApplicationMapper.toResponse(saved);
-  }
+        if (application.getStatus() != LoanApplication.LoanApplicationStatus.SUBMITTED) {
+            throw new BusinessException(
+                    "Loan application terms can only be changed while the application is SUBMITTED");
+        }
+        if (requestedAmount != null) {
+            if (requestedAmount.signum() <= 0) {
+                throw new BusinessException("Requested amount must be greater than 0");
+            }
+            application.setRequestedAmount(requestedAmount);
+        }
+        if (requestedTenureMonths != null) {
+            if (requestedTenureMonths < 1) {
+                throw new BusinessException("Requested tenure must be at least 1 month");
+            }
+            application.setRequestedTenureMonths(requestedTenureMonths);
+        }
+        return loanApplicationMapper.toResponse(loanApplicationRepository.save(application));
+    }
 
-  private void publishStatusChange(LoanApplication saved, LoanApplicationStatusHistory history) {
-    eventPublisher.publishEvent(
-        new LoanApplicationStatusChangedEvent(
-            saved.getId(), history.getFromStatus(), history.getToStatus()));
-  }
+    @Override
+    public LoanApplicationResponse withdrawLoanApplication(UUID applicationId, String reason) {
+        LoanApplication application =
+                loanApplicationRepository
+                        .findById(applicationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "LoanApplication", applicationId));
+
+        LoanApplication.LoanApplicationStatus from = application.getStatus();
+        if (from != LoanApplication.LoanApplicationStatus.SUBMITTED
+                && from != LoanApplication.LoanApplicationStatus.UNDER_REVIEW) {
+            return loanApplicationMapper.toResponse(application);
+        }
+
+        application.setStatus(LoanApplication.LoanApplicationStatus.CLOSED);
+        LoanApplicationStatusHistory history =
+                LoanApplicationStatusHistory.builder()
+                        .loanApplication(application)
+                        .fromStatus(from)
+                        .toStatus(LoanApplication.LoanApplicationStatus.CLOSED)
+                        .changedBy(application.getBuyerId().toString())
+                        .changedAt(LocalDateTime.now())
+                        .notes(reason != null ? reason : "Withdrawn by applicant")
+                        .build();
+        application.getStatusHistory().add(history);
+
+        LoanApplication saved = loanApplicationRepository.save(application);
+        publishStatusChange(saved, history);
+        return loanApplicationMapper.toResponse(saved);
+    }
+
+    private void publishStatusChange(LoanApplication saved, LoanApplicationStatusHistory history) {
+        eventPublisher.publishEvent(
+                new LoanApplicationStatusChangedEvent(
+                        saved.getId(), history.getFromStatus(), history.getToStatus()));
+    }
 }

@@ -8,9 +8,9 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface QuoteRequestRepository extends JpaRepository<QuoteRequest, UUID> {
-  List<QuoteRequest> findByBuyerUserIdOrderByCreatedAtDesc(UUID buyerUserId);
+    List<QuoteRequest> findByBuyerUserIdOrderByCreatedAtDesc(UUID buyerUserId);
 
-  List<QuoteRequest> findBySellerIdOrderByCreatedAtDesc(UUID sellerId);
+    List<QuoteRequest> findBySellerIdOrderByCreatedAtDesc(UUID sellerId);
 
-  long countBySellerIdAndStatus(UUID sellerId, QuoteRequest.Status status);
+    long countBySellerIdAndStatus(UUID sellerId, QuoteRequest.Status status);
 }

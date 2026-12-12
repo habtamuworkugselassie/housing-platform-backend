@@ -8,12 +8,13 @@ import java.util.List;
 import java.util.UUID;
 
 public interface PropertyConversationService {
-  PropertyConversationResponse create(UUID buyerUserId, CreatePropertyConversationRequest request);
+    PropertyConversationResponse create(
+            UUID buyerUserId, CreatePropertyConversationRequest request);
 
-  List<PropertyConversationResponse> getConversations(UUID actorUserId);
+    List<PropertyConversationResponse> getConversations(UUID actorUserId);
 
-  List<PropertyMessageResponse> getMessages(UUID actorUserId, UUID conversationId);
+    List<PropertyMessageResponse> getMessages(UUID actorUserId, UUID conversationId);
 
-  PropertyMessageResponse sendMessage(
-      UUID actorUserId, UUID conversationId, CreatePropertyMessageRequest request);
+    PropertyMessageResponse sendMessage(
+            UUID actorUserId, UUID conversationId, CreatePropertyMessageRequest request);
 }

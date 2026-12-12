@@ -14,19 +14,19 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PaymentResponse {
-  private UUID id;
-  private UUID loanApplicationId;
-  private UUID orderId;
-  private String paymentReference;
-  private Payment.PaymentType type;
-  private Payment.PaymentStatus status;
-  private BigDecimal amount;
-  private String currency;
-  private UUID payerId;
-  private UUID payeeId;
-  private String description;
-  private String transactionReference;
-  private String failureReason;
-  private LocalDateTime createdAt;
-  private LocalDateTime updatedAt;
+    private UUID id;
+    private UUID loanApplicationId;
+    private UUID orderId;
+    private String paymentReference;
+    private Payment.PaymentType type;
+    private Payment.PaymentStatus status;
+    private BigDecimal amount;
+    private String currency;
+    private UUID payerId;
+    private UUID payeeId;
+    private String description;
+    private String transactionReference;
+    private String failureReason;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

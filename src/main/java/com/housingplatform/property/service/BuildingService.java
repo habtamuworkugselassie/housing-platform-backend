@@ -6,20 +6,25 @@ import java.util.List;
 import java.util.UUID;
 
 public interface BuildingService {
-  BuildingResponse createBuilding(UUID companyId, BuildingRequest request);
+    BuildingResponse createBuilding(UUID companyId, BuildingRequest request);
 
-  BuildingResponse getBuildingById(UUID id);
+    BuildingResponse getBuildingById(UUID id);
 
-  List<BuildingResponse> getBuildingsByCompanyId(UUID companyId);
+    List<BuildingResponse> getBuildingsByCompanyId(UUID companyId);
 
-  List<BuildingResponse> getBuildingsByAgentId(UUID agentId);
+    List<BuildingResponse> getBuildingsByAgentId(UUID agentId);
 
-  BuildingResponse updateBuilding(UUID companyId, UUID buildingId, BuildingRequest request);
+    BuildingResponse updateBuilding(UUID companyId, UUID buildingId, BuildingRequest request);
 
-  void deleteBuilding(UUID companyId, UUID buildingId);
+    void deleteBuilding(UUID companyId, UUID buildingId);
 
-  List<BuildingResponse> getAllBuildings(String city, String buildingType);
+    List<BuildingResponse> getAllBuildings(String city, String buildingType);
 
-  List<BuildingResponse> searchBuildings(
-      String companyName, String city, String state, String country, String name, Integer limit);
+    List<BuildingResponse> searchBuildings(
+            String companyName,
+            String city,
+            String state,
+            String country,
+            String name,
+            Integer limit);
 }

@@ -14,24 +14,24 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class LoanApplicationStatusHistory extends BaseEntity {
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "loan_application_id", nullable = false)
-  private LoanApplication loanApplication;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "loan_application_id", nullable = false)
+    private LoanApplication loanApplication;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
-  private LoanApplication.LoanApplicationStatus fromStatus;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private LoanApplication.LoanApplicationStatus fromStatus;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
-  private LoanApplication.LoanApplicationStatus toStatus;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private LoanApplication.LoanApplicationStatus toStatus;
 
-  @Column(columnDefinition = "TEXT")
-  private String notes;
+    @Column(columnDefinition = "TEXT")
+    private String notes;
 
-  @Column(nullable = false)
-  private String changedBy;
+    @Column(nullable = false)
+    private String changedBy;
 
-  @Column(nullable = false)
-  private LocalDateTime changedAt;
+    @Column(nullable = false)
+    private LocalDateTime changedAt;
 }

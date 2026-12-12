@@ -8,17 +8,17 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface LoanApplicationRepository extends JpaRepository<LoanApplication, UUID> {
-  List<LoanApplication> findByBuyerId(UUID buyerId);
+    List<LoanApplication> findByBuyerId(UUID buyerId);
 
-  List<LoanApplication> findByBankId(UUID bankId);
+    List<LoanApplication> findByBankId(UUID bankId);
 
-  List<LoanApplication> findByPropertyId(UUID propertyId);
+    List<LoanApplication> findByPropertyId(UUID propertyId);
 
-  List<LoanApplication> findByStatus(LoanApplication.LoanApplicationStatus status);
+    List<LoanApplication> findByStatus(LoanApplication.LoanApplicationStatus status);
 
-  List<LoanApplication> findByBuyerIdAndStatus(
-      UUID buyerId, LoanApplication.LoanApplicationStatus status);
+    List<LoanApplication> findByBuyerIdAndStatus(
+            UUID buyerId, LoanApplication.LoanApplicationStatus status);
 
-  List<LoanApplication> findByBankIdAndStatus(
-      UUID bankId, LoanApplication.LoanApplicationStatus status);
+    List<LoanApplication> findByBankIdAndStatus(
+            UUID bankId, LoanApplication.LoanApplicationStatus status);
 }

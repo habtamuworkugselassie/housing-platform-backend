@@ -12,21 +12,21 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class LoggingPurchaseOrderContactNotifier implements PurchaseOrderContactNotifier {
 
-  @Override
-  public void notifyBuyer(PropertyPurchaseOrder order, String subject, String message) {
-    log.info(
-        "[purchase-order {}] SMS to {}: {} — {}",
-        order.getOrderNumber(),
-        order.getContactPhone(),
-        subject,
-        message);
-    if (order.getContactEmail() != null) {
-      log.info(
-          "[purchase-order {}] email to {}: {} — {}",
-          order.getOrderNumber(),
-          order.getContactEmail(),
-          subject,
-          message);
+    @Override
+    public void notifyBuyer(PropertyPurchaseOrder order, String subject, String message) {
+        log.info(
+                "[purchase-order {}] SMS to {}: {} — {}",
+                order.getOrderNumber(),
+                order.getContactPhone(),
+                subject,
+                message);
+        if (order.getContactEmail() != null) {
+            log.info(
+                    "[purchase-order {}] email to {}: {} — {}",
+                    order.getOrderNumber(),
+                    order.getContactEmail(),
+                    subject,
+                    message);
+        }
     }
-  }
 }

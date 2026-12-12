@@ -7,10 +7,10 @@ import org.mapstruct.Mapper;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(
-    componentModel = "spring",
-    nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+        componentModel = "spring",
+        nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 public interface LoanApplicationMapper {
-  LoanApplication toEntity(LoanApplicationRequest request);
+    LoanApplication toEntity(LoanApplicationRequest request);
 
-  LoanApplicationResponse toResponse(LoanApplication application);
+    LoanApplicationResponse toResponse(LoanApplication application);
 }

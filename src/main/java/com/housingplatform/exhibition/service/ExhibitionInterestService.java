@@ -5,5 +5,5 @@ import com.housingplatform.exhibition.dto.ExhibitionInterestResponse;
 
 public interface ExhibitionInterestService {
 
-  ExhibitionInterestResponse register(ExhibitionInterestRequest request);
+    ExhibitionInterestResponse register(ExhibitionInterestRequest request);
 }

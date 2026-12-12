@@ -22,90 +22,90 @@ import org.springframework.web.multipart.MultipartFile;
  */
 public interface PurchaseBalanceService {
 
-  record InstalmentLine(String label, BigDecimal amount, LocalDate dueDate) {}
+    record InstalmentLine(String label, BigDecimal amount, LocalDate dueDate) {}
 
-  PurchaseBalanceResponse get(PurchaseOrderActor actor, UUID orderId);
+    PurchaseBalanceResponse get(PurchaseOrderActor actor, UUID orderId);
 
-  // ---- seller (or admin)
+    // ---- seller (or admin)
 
-  /** Replaces the schedule; lines must add up to the balance due. Locked once money is paid. */
-  PurchaseBalanceResponse setSchedule(
-      PurchaseOrderActor seller, UUID orderId, List<InstalmentLine> lines);
+    /** Replaces the schedule; lines must add up to the balance due. Locked once money is paid. */
+    PurchaseBalanceResponse setSchedule(
+            PurchaseOrderActor seller, UUID orderId, List<InstalmentLine> lines);
 
-  /** Confirms or rejects a reported bank transfer. */
-  PurchaseBalanceResponse reviewTransfer(
-      PurchaseOrderActor seller, UUID orderId, UUID paymentId, boolean approve, String note);
+    /** Confirms or rejects a reported bank transfer. */
+    PurchaseBalanceResponse reviewTransfer(
+            PurchaseOrderActor seller, UUID orderId, UUID paymentId, boolean approve, String note);
 
-  /** Records money received outside the platform (cheque, direct transfer). */
-  default PurchaseBalanceResponse record(
-      PurchaseOrderActor seller,
-      UUID orderId,
-      BigDecimal amount,
-      String reference,
-      LocalDate paidOn,
-      String note) {
-    return record(seller, orderId, amount, reference, paidOn, note, Purpose.BALANCE);
-  }
+    /** Records money received outside the platform (cheque, direct transfer). */
+    default PurchaseBalanceResponse record(
+            PurchaseOrderActor seller,
+            UUID orderId,
+            BigDecimal amount,
+            String reference,
+            LocalDate paidOn,
+            String note) {
+        return record(seller, orderId, amount, reference, paidOn, note, Purpose.BALANCE);
+    }
 
-  PurchaseBalanceResponse record(
-      PurchaseOrderActor seller,
-      UUID orderId,
-      BigDecimal amount,
-      String reference,
-      LocalDate paidOn,
-      String note,
-      Purpose purpose);
+    PurchaseBalanceResponse record(
+            PurchaseOrderActor seller,
+            UUID orderId,
+            BigDecimal amount,
+            String reference,
+            LocalDate paidOn,
+            String note,
+            Purpose purpose);
 
-  // ---- buyer
+    // ---- buyer
 
-  default DepositCheckoutResponse startOnline(
-      PurchaseOrderActor buyer, UUID orderId, BigDecimal amount, ChapaPaymentMethod method) {
-    return startOnline(buyer, orderId, amount, method, Purpose.BALANCE);
-  }
+    default DepositCheckoutResponse startOnline(
+            PurchaseOrderActor buyer, UUID orderId, BigDecimal amount, ChapaPaymentMethod method) {
+        return startOnline(buyer, orderId, amount, method, Purpose.BALANCE);
+    }
 
-  /** {@code purpose} FEES pays the service fee (markup + VAT) instead of the balance. */
-  DepositCheckoutResponse startOnline(
-      PurchaseOrderActor buyer,
-      UUID orderId,
-      BigDecimal amount,
-      ChapaPaymentMethod method,
-      Purpose purpose);
+    /** {@code purpose} FEES pays the service fee (markup + VAT) instead of the balance. */
+    DepositCheckoutResponse startOnline(
+            PurchaseOrderActor buyer,
+            UUID orderId,
+            BigDecimal amount,
+            ChapaPaymentMethod method,
+            Purpose purpose);
 
-  /** After returning from Chapa: settles the order's pending online payments via verify. */
-  PurchaseBalanceResponse confirmOnline(PurchaseOrderActor buyer, UUID orderId);
+    /** After returning from Chapa: settles the order's pending online payments via verify. */
+    PurchaseBalanceResponse confirmOnline(PurchaseOrderActor buyer, UUID orderId);
 
-  default PurchaseBalanceResponse reportTransfer(
-      PurchaseOrderActor buyer,
-      UUID orderId,
-      BigDecimal amount,
-      String reference,
-      LocalDate paidOn,
-      MultipartFile slip) {
-    return reportTransfer(buyer, orderId, amount, reference, paidOn, slip, Purpose.BALANCE);
-  }
+    default PurchaseBalanceResponse reportTransfer(
+            PurchaseOrderActor buyer,
+            UUID orderId,
+            BigDecimal amount,
+            String reference,
+            LocalDate paidOn,
+            MultipartFile slip) {
+        return reportTransfer(buyer, orderId, amount, reference, paidOn, slip, Purpose.BALANCE);
+    }
 
-  PurchaseBalanceResponse reportTransfer(
-      PurchaseOrderActor buyer,
-      UUID orderId,
-      BigDecimal amount,
-      String reference,
-      LocalDate paidOn,
-      MultipartFile slip,
-      Purpose purpose);
+    PurchaseBalanceResponse reportTransfer(
+            PurchaseOrderActor buyer,
+            UUID orderId,
+            BigDecimal amount,
+            String reference,
+            LocalDate paidOn,
+            MultipartFile slip,
+            Purpose purpose);
 
-  DocumentFile slip(PurchaseOrderActor actor, UUID orderId, UUID paymentId) throws IOException;
+    DocumentFile slip(PurchaseOrderActor actor, UUID orderId, UUID paymentId) throws IOException;
 
-  // ---- provider
+    // ---- provider
 
-  boolean ownsTxRef(String txRef);
+    boolean ownsTxRef(String txRef);
 
-  void handleProviderNotification(String txRef);
+    void handleProviderNotification(String txRef);
 
-  // ---- order workflow
+    // ---- order workflow
 
-  /** True while an accepted order's balance is not fully paid. */
-  boolean blocksCompletion(PropertyPurchaseOrder order);
+    /** True while an accepted order's balance is not fully paid. */
+    boolean blocksCompletion(PropertyPurchaseOrder order);
 
-  /** Cancels payments in flight and flags paid ones for refund. */
-  void onOrderClosed(PropertyPurchaseOrder order);
+    /** Cancels payments in flight and flags paid ones for refund. */
+    void onOrderClosed(PropertyPurchaseOrder order);
 }

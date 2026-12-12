@@ -12,14 +12,14 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AuthResponse {
-  private String accessToken;
-  private String tokenType;
-  private Long expiresIn; // seconds
-  private String refreshToken;
-  private UUID userId;
-  private String email;
-  private String firstName;
-  private String lastName;
-  private List<String> scopes;
-  private List<String> roles;
+    private String accessToken;
+    private String tokenType;
+    private Long expiresIn; // seconds
+    private String refreshToken;
+    private UUID userId;
+    private String email;
+    private String firstName;
+    private String lastName;
+    private List<String> scopes;
+    private List<String> roles;
 }

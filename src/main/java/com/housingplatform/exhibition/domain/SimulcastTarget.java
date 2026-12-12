@@ -18,36 +18,36 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class SimulcastTarget extends BaseEntity {
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 20)
-  private Platform platform;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Platform platform;
 
-  @Column(nullable = false, length = 120)
-  private String label;
+    @Column(nullable = false, length = 120)
+    private String label;
 
-  /** RTMP(S) ingest URL, e.g. rtmp://a.rtmp.youtube.com/live2 (without the stream key). */
-  @Column(name = "rtmp_url", nullable = false, length = 512)
-  private String rtmpUrl;
+    /** RTMP(S) ingest URL, e.g. rtmp://a.rtmp.youtube.com/live2 (without the stream key). */
+    @Column(name = "rtmp_url", nullable = false, length = 512)
+    private String rtmpUrl;
 
-  /** Secret stream key. Server-only; never serialized to clients. */
-  @Column(name = "stream_key", nullable = false, length = 512)
-  private String streamKey;
+    /** Secret stream key. Server-only; never serialized to clients. */
+    @Column(name = "stream_key", nullable = false, length = 512)
+    private String streamKey;
 
-  @Column(nullable = false)
-  private boolean enabled;
+    @Column(nullable = false)
+    private boolean enabled;
 
-  /** Full RTMP URL LiveKit egress publishes to: {rtmpUrl}/{streamKey}. */
-  public String fullUrl() {
-    String base = rtmpUrl == null ? "" : rtmpUrl.trim().replaceAll("/+$", "");
-    String key = streamKey == null ? "" : streamKey.trim();
-    return base + "/" + key;
-  }
+    /** Full RTMP URL LiveKit egress publishes to: {rtmpUrl}/{streamKey}. */
+    public String fullUrl() {
+        String base = rtmpUrl == null ? "" : rtmpUrl.trim().replaceAll("/+$", "");
+        String key = streamKey == null ? "" : streamKey.trim();
+        return base + "/" + key;
+    }
 
-  public enum Platform {
-    YOUTUBE,
-    FACEBOOK,
-    TIKTOK,
-    INSTAGRAM,
-    CUSTOM
-  }
+    public enum Platform {
+        YOUTUBE,
+        FACEBOOK,
+        TIKTOK,
+        INSTAGRAM,
+        CUSTOM
+    }
 }

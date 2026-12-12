@@ -7,8 +7,8 @@ import jakarta.validation.constraints.NotBlank;
  * key (so the secret never has to round-trip to the client).
  */
 public record SimulcastTargetRequest(
-    @NotBlank String platform,
-    @NotBlank String label,
-    @NotBlank String rtmpUrl,
-    String streamKey,
-    Boolean enabled) {}
+        @NotBlank String platform,
+        @NotBlank String label,
+        @NotBlank String rtmpUrl,
+        String streamKey,
+        Boolean enabled) {}

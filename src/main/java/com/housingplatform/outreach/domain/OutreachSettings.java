@@ -16,25 +16,25 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class OutreachSettings extends BaseEntity {
 
-  @Column(nullable = false)
-  private boolean enabled;
+    @Column(nullable = false)
+    private boolean enabled;
 
-  @Column(name = "daily_cap", nullable = false)
-  private int dailyCap;
+    @Column(name = "daily_cap", nullable = false)
+    private int dailyCap;
 
-  @Column(name = "hourly_cap", nullable = false)
-  private int hourlyCap;
+    @Column(name = "hourly_cap", nullable = false)
+    private int hourlyCap;
 
-  @Column(name = "send_window_start", nullable = false)
-  private int sendWindowStart;
+    @Column(name = "send_window_start", nullable = false)
+    private int sendWindowStart;
 
-  @Column(name = "send_window_end", nullable = false)
-  private int sendWindowEnd;
+    @Column(name = "send_window_end", nullable = false)
+    private int sendWindowEnd;
 
-  @Column(name = "follow_up_after_days", nullable = false)
-  private int followUpAfterDays;
+    @Column(name = "follow_up_after_days", nullable = false)
+    private int followUpAfterDays;
 
-  /** Email NEW contacts without an explicit queue step, oldest first, under the caps. */
-  @Column(name = "auto_queue_new", nullable = false)
-  private boolean autoQueueNew;
+    /** Email NEW contacts without an explicit queue step, oldest first, under the caps. */
+    @Column(name = "auto_queue_new", nullable = false)
+    private boolean autoQueueNew;
 }

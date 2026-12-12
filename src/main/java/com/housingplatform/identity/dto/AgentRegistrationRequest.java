@@ -7,9 +7,9 @@ import lombok.Data;
 @Data
 public class AgentRegistrationRequest {
 
-  @NotNull(message = "Organization ID is required")
-  private UUID organizationId;
+    @NotNull(message = "Organization ID is required")
+    private UUID organizationId;
 
-  private String licenseNumber;
-  private String notes;
+    private String licenseNumber;
+    private String notes;
 }

@@ -9,57 +9,57 @@ import lombok.experimental.SuperBuilder;
 
 @Entity
 @Table(
-    name = "project_team_members",
-    uniqueConstraints = {@UniqueConstraint(columnNames = {"project_id", "user_id"})})
+        name = "project_team_members",
+        uniqueConstraints = {@UniqueConstraint(columnNames = {"project_id", "user_id"})})
 @Getter
 @Setter
 @NoArgsConstructor
 @SuperBuilder
 public class ProjectTeamMember extends BaseAuditEntity {
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "project_id", nullable = false)
-  private ConstructionProject project;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "project_id", nullable = false)
+    private ConstructionProject project;
 
-  @Column(name = "user_id", nullable = false)
-  private UUID userId;
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
-  @Builder.Default
-  private TeamRole role = TeamRole.TEAM_MEMBER;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private TeamRole role = TeamRole.TEAM_MEMBER;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "phase_id")
-  private ConstructionPhase phase;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "phase_id")
+    private ConstructionPhase phase;
 
-  @Column(name = "assigned_date", nullable = false)
-  @Builder.Default
-  private LocalDate assignedDate = LocalDate.now();
+    @Column(name = "assigned_date", nullable = false)
+    @Builder.Default
+    private LocalDate assignedDate = LocalDate.now();
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
-  @Builder.Default
-  private MemberStatus status = MemberStatus.ACTIVE;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private MemberStatus status = MemberStatus.ACTIVE;
 
-  @Column(columnDefinition = "TEXT")
-  private String notes;
+    @Column(columnDefinition = "TEXT")
+    private String notes;
 
-  public enum TeamRole {
-    PROJECT_MANAGER,
-    SITE_MANAGER,
-    FOREMAN,
-    ENGINEER,
-    ARCHITECT,
-    SUPERVISOR,
-    WORKER,
-    TEAM_MEMBER,
-    CONSULTANT
-  }
+    public enum TeamRole {
+        PROJECT_MANAGER,
+        SITE_MANAGER,
+        FOREMAN,
+        ENGINEER,
+        ARCHITECT,
+        SUPERVISOR,
+        WORKER,
+        TEAM_MEMBER,
+        CONSULTANT
+    }
 
-  public enum MemberStatus {
-    ACTIVE,
-    INACTIVE,
-    REMOVED
-  }
+    public enum MemberStatus {
+        ACTIVE,
+        INACTIVE,
+        REMOVED
+    }
 }

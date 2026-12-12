@@ -4,13 +4,13 @@ import java.util.UUID;
 
 public final class SupportRagIndexEvents {
 
-  private SupportRagIndexEvents() {}
+    private SupportRagIndexEvents() {}
 
-  public record RagIndexOrganizationEvent(UUID organizationId) {}
+    public record RagIndexOrganizationEvent(UUID organizationId) {}
 
-  public record RagIndexPropertyEvent(UUID propertyId) {}
+    public record RagIndexPropertyEvent(UUID propertyId) {}
 
-  public record RagIndexSponsorshipEvent(UUID sponsorshipId) {}
+    public record RagIndexSponsorshipEvent(UUID sponsorshipId) {}
 
-  public record RagDeleteRagSourceEvent(SupportRagSourceType sourceType, UUID sourceId) {}
+    public record RagDeleteRagSourceEvent(SupportRagSourceType sourceType, UUID sourceId) {}
 }

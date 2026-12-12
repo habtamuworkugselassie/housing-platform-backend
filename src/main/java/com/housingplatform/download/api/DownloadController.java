@@ -44,107 +44,118 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Downloads", description = "Public app downloads (Android APK + iOS TestFlight)")
 public class DownloadController {
 
-  private static final String APK_MEDIA_TYPE = "application/vnd.android.package-archive";
+    private static final String APK_MEDIA_TYPE = "application/vnd.android.package-archive";
 
-  @Value("${app.downloads.dir:./downloads}")
-  private String dir;
+    @Value("${app.downloads.dir:./downloads}")
+    private String dir;
 
-  @Value("${app.downloads.android-file:ethio-build-connect.apk}")
-  private String androidFile;
+    @Value("${app.downloads.android-file:ethio-build-connect.apk}")
+    private String androidFile;
 
-  @Value("${app.downloads.android-version:}")
-  private String androidVersion;
+    @Value("${app.downloads.android-version:}")
+    private String androidVersion;
 
-  @Value("${app.downloads.ios-url:}")
-  private String iosUrl;
+    @Value("${app.downloads.ios-url:}")
+    private String iosUrl;
 
-  @GetMapping
-  @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
-  @Operation(
-      summary = "Get the app",
-      description = "Redirects to the right store/file for the device.")
-  public ResponseEntity<Void> get(
-      @RequestHeader(value = "User-Agent", required = false) String userAgent) {
-    String ua = userAgent == null ? "" : userAgent.toLowerCase();
-    boolean ios = ua.contains("iphone") || ua.contains("ipad") || ua.contains("ipod");
-    String target = ios ? "/api/v1/public/download/ios" : "/api/v1/public/download/android";
-    return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(target)).build();
-  }
-
-  @GetMapping("/android")
-  @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
-  @Operation(summary = "Download the Android APK", description = "Streams the APK for sideloading.")
-  public ResponseEntity<Resource> android() {
-    Path file = apkPath();
-    if (file == null || !Files.isReadable(file)) {
-      return ResponseEntity.notFound().build();
-    }
-    long length;
-    try {
-      length = Files.size(file);
-    } catch (IOException e) {
-      log.error("Failed to stat APK at {}", file, e);
-      return ResponseEntity.notFound().build();
-    }
-    return ResponseEntity.ok()
-        .contentType(MediaType.parseMediaType(APK_MEDIA_TYPE))
-        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + androidFile + "\"")
-        .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-        .contentLength(length)
-        .body(new PathResource(file));
-  }
-
-  @GetMapping("/ios")
-  @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
-  @Operation(summary = "Open the iOS app", description = "Redirects to TestFlight / the App Store.")
-  public ResponseEntity<?> ios() {
-    if (iosUrl == null || iosUrl.isBlank()) {
-      return ResponseEntity.status(HttpStatus.NOT_FOUND)
-          .body(Map.of("message", "The iOS app isn't available yet — it's coming via TestFlight."));
-    }
-    return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(iosUrl)).build();
-  }
-
-  @GetMapping("/info")
-  @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
-  @Operation(summary = "Availability of each app", description = "What the install page can offer.")
-  public ResponseEntity<Map<String, Object>> info() {
-    Path file = apkPath();
-    boolean androidReady = file != null && Files.isReadable(file);
-
-    Map<String, Object> android = new LinkedHashMap<>();
-    android.put("available", androidReady);
-    android.put("url", "/api/v1/public/download/android");
-    if (androidVersion != null && !androidVersion.isBlank()) {
-      android.put("version", androidVersion);
-    }
-    if (androidReady) {
-      try {
-        android.put("sizeBytes", Files.size(file));
-      } catch (IOException ignored) {
-        // size is best-effort
-      }
+    @GetMapping
+    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
+    @Operation(
+            summary = "Get the app",
+            description = "Redirects to the right store/file for the device.")
+    public ResponseEntity<Void> get(
+            @RequestHeader(value = "User-Agent", required = false) String userAgent) {
+        String ua = userAgent == null ? "" : userAgent.toLowerCase();
+        boolean ios = ua.contains("iphone") || ua.contains("ipad") || ua.contains("ipod");
+        String target = ios ? "/api/v1/public/download/ios" : "/api/v1/public/download/android";
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(target)).build();
     }
 
-    Map<String, Object> ios = new LinkedHashMap<>();
-    boolean iosReady = iosUrl != null && !iosUrl.isBlank();
-    ios.put("available", iosReady);
-    ios.put("url", iosReady ? iosUrl : null);
-
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("android", android);
-    body.put("ios", ios);
-    return ResponseEntity.ok(body);
-  }
-
-  private Path apkPath() {
-    if (dir == null || dir.isBlank() || androidFile == null || androidFile.isBlank()) {
-      return null;
+    @GetMapping("/android")
+    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
+    @Operation(
+            summary = "Download the Android APK",
+            description = "Streams the APK for sideloading.")
+    public ResponseEntity<Resource> android() {
+        Path file = apkPath();
+        if (file == null || !Files.isReadable(file)) {
+            return ResponseEntity.notFound().build();
+        }
+        long length;
+        try {
+            length = Files.size(file);
+        } catch (IOException e) {
+            log.error("Failed to stat APK at {}", file, e);
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(APK_MEDIA_TYPE))
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + androidFile + "\"")
+                .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                .contentLength(length)
+                .body(new PathResource(file));
     }
-    // Guard against path traversal in the configured filename.
-    if (androidFile.contains("..") || androidFile.contains("/") || androidFile.contains("\\")) {
-      return null;
+
+    @GetMapping("/ios")
+    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
+    @Operation(
+            summary = "Open the iOS app",
+            description = "Redirects to TestFlight / the App Store.")
+    public ResponseEntity<?> ios() {
+        if (iosUrl == null || iosUrl.isBlank()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(
+                            Map.of(
+                                    "message",
+                                    "The iOS app isn't available yet — it's coming via TestFlight."));
+        }
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(iosUrl)).build();
     }
-    return Path.of(dir).resolve(androidFile).normalize();
-  }
+
+    @GetMapping("/info")
+    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
+    @Operation(
+            summary = "Availability of each app",
+            description = "What the install page can offer.")
+    public ResponseEntity<Map<String, Object>> info() {
+        Path file = apkPath();
+        boolean androidReady = file != null && Files.isReadable(file);
+
+        Map<String, Object> android = new LinkedHashMap<>();
+        android.put("available", androidReady);
+        android.put("url", "/api/v1/public/download/android");
+        if (androidVersion != null && !androidVersion.isBlank()) {
+            android.put("version", androidVersion);
+        }
+        if (androidReady) {
+            try {
+                android.put("sizeBytes", Files.size(file));
+            } catch (IOException ignored) {
+                // size is best-effort
+            }
+        }
+
+        Map<String, Object> ios = new LinkedHashMap<>();
+        boolean iosReady = iosUrl != null && !iosUrl.isBlank();
+        ios.put("available", iosReady);
+        ios.put("url", iosReady ? iosUrl : null);
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("android", android);
+        body.put("ios", ios);
+        return ResponseEntity.ok(body);
+    }
+
+    private Path apkPath() {
+        if (dir == null || dir.isBlank() || androidFile == null || androidFile.isBlank()) {
+            return null;
+        }
+        // Guard against path traversal in the configured filename.
+        if (androidFile.contains("..") || androidFile.contains("/") || androidFile.contains("\\")) {
+            return null;
+        }
+        return Path.of(dir).resolve(androidFile).normalize();
+    }
 }

@@ -12,23 +12,23 @@ import org.mapstruct.Mapping;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(
-    componentModel = "spring",
-    nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+        componentModel = "spring",
+        nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 public interface BillOfQuantitiesMapper {
-  // Lines are built by the service (catalogue lookup, totals, sequence), not mapped blindly.
-  @Mapping(target = "items", ignore = true)
-  BillOfQuantities toEntity(BillOfQuantitiesRequest request);
+    // Lines are built by the service (catalogue lookup, totals, sequence), not mapped blindly.
+    @Mapping(target = "items", ignore = true)
+    BillOfQuantities toEntity(BillOfQuantitiesRequest request);
 
-  BillOfQuantitiesResponse toResponse(BillOfQuantities boq);
+    BillOfQuantitiesResponse toResponse(BillOfQuantities boq);
 
-  BoQItem toItemEntity(BoQItemRequest request);
+    BoQItem toItemEntity(BoQItemRequest request);
 
-  BoQItemResponse toItemResponse(BoQItem item);
+    BoQItemResponse toItemResponse(BoQItem item);
 
-  default List<BoQItemResponse> mapItems(List<BoQItem> items) {
-    if (items == null || items.isEmpty()) {
-      return List.of();
+    default List<BoQItemResponse> mapItems(List<BoQItem> items) {
+        if (items == null || items.isEmpty()) {
+            return List.of();
+        }
+        return items.stream().map(this::toItemResponse).toList();
     }
-    return items.stream().map(this::toItemResponse).toList();
-  }
 }

@@ -22,59 +22,59 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class AccountSettingsServiceImpl implements AccountSettingsService {
 
-  private final UserRepository userRepository;
-  private final PasswordEncoder passwordEncoder;
-  private final UserMapper userMapper;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final UserMapper userMapper;
 
-  @Override
-  public UserResponse changePassword(UUID userId, ChangePasswordRequest request) {
-    User user = load(userId);
-    if (needsCurrentPassword(user)) {
-      String current = request.getCurrentPassword();
-      if (current == null
-          || current.isEmpty()
-          || !passwordEncoder.matches(current, user.getPasswordHash())) {
-        throw new BusinessException("Your current password is not correct");
-      }
+    @Override
+    public UserResponse changePassword(UUID userId, ChangePasswordRequest request) {
+        User user = load(userId);
+        if (needsCurrentPassword(user)) {
+            String current = request.getCurrentPassword();
+            if (current == null
+                    || current.isEmpty()
+                    || !passwordEncoder.matches(current, user.getPasswordHash())) {
+                throw new BusinessException("Your current password is not correct");
+            }
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setPasswordSet(true);
+        return userMapper.toResponse(userRepository.save(user));
     }
-    user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
-    user.setPasswordSet(true);
-    return userMapper.toResponse(userRepository.save(user));
-  }
 
-  /**
-   * A known password must be confirmed. Passwordless accounts (quick registration, Google) need no
-   * confirmation; nor do older buyer-only accounts where it was never recorded, which were mostly
-   * created that way. Staff accounts with an unknown state always confirm, so a stolen session
-   * cannot quietly take one over.
-   */
-  static boolean needsCurrentPassword(User user) {
-    if (user.getPasswordSet() != null) {
-      return user.getPasswordSet();
+    /**
+     * A known password must be confirmed. Passwordless accounts (quick registration, Google) need
+     * no confirmation; nor do older buyer-only accounts where it was never recorded, which were
+     * mostly created that way. Staff accounts with an unknown state always confirm, so a stolen
+     * session cannot quietly take one over.
+     */
+    static boolean needsCurrentPassword(User user) {
+        if (user.getPasswordSet() != null) {
+            return user.getPasswordSet();
+        }
+        return !Set.of(User.UserRole.BUYER).equals(user.getRoles());
     }
-    return !Set.of(User.UserRole.BUYER).equals(user.getRoles());
-  }
 
-  @Override
-  public UserResponse updatePaymentPreferences(UUID userId, PaymentPreferencesRequest request) {
-    User user = load(userId);
-    String phone = request.getPaymentPhone();
-    String normalized = null;
-    if (phone != null && !phone.isBlank()) {
-      try {
-        normalized = PhoneNumberNormalizer.toE164(phone);
-      } catch (BusinessException e) {
-        throw new BusinessException("Enter the wallet phone number as 09… or +251…");
-      }
+    @Override
+    public UserResponse updatePaymentPreferences(UUID userId, PaymentPreferencesRequest request) {
+        User user = load(userId);
+        String phone = request.getPaymentPhone();
+        String normalized = null;
+        if (phone != null && !phone.isBlank()) {
+            try {
+                normalized = PhoneNumberNormalizer.toE164(phone);
+            } catch (BusinessException e) {
+                throw new BusinessException("Enter the wallet phone number as 09… or +251…");
+            }
+        }
+        user.setPreferredPaymentMethod(request.getPreferredPaymentMethod());
+        user.setPaymentPhone(normalized);
+        return userMapper.toResponse(userRepository.save(user));
     }
-    user.setPreferredPaymentMethod(request.getPreferredPaymentMethod());
-    user.setPaymentPhone(normalized);
-    return userMapper.toResponse(userRepository.save(user));
-  }
 
-  private User load(UUID userId) {
-    return userRepository
-        .findById(userId)
-        .orElseThrow(() -> new ResourceNotFoundException("User", userId));
-  }
+    private User load(UUID userId) {
+        return userRepository
+                .findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", userId));
+    }
 }

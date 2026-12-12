@@ -26,133 +26,133 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class PropertyPurchaseOrder extends BaseAuditEntity {
 
-  @Column(name = "order_number", nullable = false, unique = true, length = 32)
-  private String orderNumber;
+    @Column(name = "order_number", nullable = false, unique = true, length = 32)
+    private String orderNumber;
 
-  @Column(name = "property_id", nullable = false)
-  private UUID propertyId;
+    @Column(name = "property_id", nullable = false)
+    private UUID propertyId;
 
-  @Column(name = "buyer_id", nullable = false)
-  private UUID buyerId;
+    @Column(name = "buyer_id", nullable = false)
+    private UUID buyerId;
 
-  /** Snapshot of {@code Property.realEstateCompanyId} at creation. */
-  @Column(name = "real_estate_company_id")
-  private UUID realEstateCompanyId;
+    /** Snapshot of {@code Property.realEstateCompanyId} at creation. */
+    @Column(name = "real_estate_company_id")
+    private UUID realEstateCompanyId;
 
-  /** Snapshot of {@code Property.agentId} at creation. */
-  @Column(name = "agent_id")
-  private UUID agentId;
+    /** Snapshot of {@code Property.agentId} at creation. */
+    @Column(name = "agent_id")
+    private UUID agentId;
 
-  /** Mandatory, stored in E.164 form. */
-  @Column(name = "contact_phone", nullable = false, length = 20)
-  private String contactPhone;
+    /** Mandatory, stored in E.164 form. */
+    @Column(name = "contact_phone", nullable = false, length = 20)
+    private String contactPhone;
 
-  /** Optional, lower-cased. */
-  @Column(name = "contact_email")
-  private String contactEmail;
+    /** Optional, lower-cased. */
+    @Column(name = "contact_email")
+    private String contactEmail;
 
-  @Enumerated(EnumType.STRING)
-  @Column(name = "purchase_type", nullable = false, length = 20)
-  private PurchaseType purchaseType;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "purchase_type", nullable = false, length = 20)
+    private PurchaseType purchaseType;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 32)
-  private PurchaseOrderStatus status;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
+    private PurchaseOrderStatus status;
 
-  @Column(name = "listed_price", nullable = false, precision = 19, scale = 2)
-  private BigDecimal listedPrice;
+    @Column(name = "listed_price", nullable = false, precision = 19, scale = 2)
+    private BigDecimal listedPrice;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 3)
-  private Currency currency;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 3)
+    private Currency currency;
 
-  @Column(name = "buyer_message", columnDefinition = "TEXT")
-  private String buyerMessage;
+    @Column(name = "buyer_message", columnDefinition = "TEXT")
+    private String buyerMessage;
 
-  @Column(name = "expires_at")
-  private LocalDateTime expiresAt;
+    @Column(name = "expires_at")
+    private LocalDateTime expiresAt;
 
-  @Column(name = "cancellation_reason", columnDefinition = "TEXT")
-  private String cancellationReason;
+    @Column(name = "cancellation_reason", columnDefinition = "TEXT")
+    private String cancellationReason;
 
-  @Column(name = "rejection_reason", columnDefinition = "TEXT")
-  private String rejectionReason;
+    @Column(name = "rejection_reason", columnDefinition = "TEXT")
+    private String rejectionReason;
 
-  @Column(name = "payment_reference")
-  private String paymentReference;
+    @Column(name = "payment_reference")
+    private String paymentReference;
 
-  @OneToOne(mappedBy = "purchaseOrder", cascade = CascadeType.ALL, orphanRemoval = true)
-  private PurchaseOrderFinancing financing;
+    @OneToOne(mappedBy = "purchaseOrder", cascade = CascadeType.ALL, orphanRemoval = true)
+    private PurchaseOrderFinancing financing;
 
-  /**
-   * Reservation deposit owed to the provider, issued when the order is placed (on seller acceptance
-   * for older orders); null when disabled.
-   */
-  @OneToOne(mappedBy = "purchaseOrder", cascade = CascadeType.ALL, orphanRemoval = true)
-  private PurchaseDeposit deposit;
+    /**
+     * Reservation deposit owed to the provider, issued when the order is placed (on seller
+     * acceptance for older orders); null when disabled.
+     */
+    @OneToOne(mappedBy = "purchaseOrder", cascade = CascadeType.ALL, orphanRemoval = true)
+    private PurchaseDeposit deposit;
 
-  /**
-   * The provider's service fee fixed when the order was placed: markup = price x markup %, VAT =
-   * (price + markup) x VAT %. Paid once the seller accepts. Null on orders placed before fees.
-   */
-  @Column(name = "fee_markup_percent", precision = 7, scale = 4)
-  private BigDecimal feeMarkupPercent;
+    /**
+     * The provider's service fee fixed when the order was placed: markup = price x markup %, VAT =
+     * (price + markup) x VAT %. Paid once the seller accepts. Null on orders placed before fees.
+     */
+    @Column(name = "fee_markup_percent", precision = 7, scale = 4)
+    private BigDecimal feeMarkupPercent;
 
-  @Column(name = "fee_markup_amount", precision = 19, scale = 2)
-  private BigDecimal feeMarkupAmount;
+    @Column(name = "fee_markup_amount", precision = 19, scale = 2)
+    private BigDecimal feeMarkupAmount;
 
-  @Column(name = "fee_vat_rate", precision = 7, scale = 4)
-  private BigDecimal feeVatRate;
+    @Column(name = "fee_vat_rate", precision = 7, scale = 4)
+    private BigDecimal feeVatRate;
 
-  @Column(name = "fee_vat_amount", precision = 19, scale = 2)
-  private BigDecimal feeVatAmount;
+    @Column(name = "fee_vat_amount", precision = 19, scale = 2)
+    private BigDecimal feeVatAmount;
 
-  /** Service fee owed (markup + VAT), zero when none. */
-  public BigDecimal feesDue() {
-    BigDecimal m = feeMarkupAmount != null ? feeMarkupAmount : BigDecimal.ZERO;
-    BigDecimal v = feeVatAmount != null ? feeVatAmount : BigDecimal.ZERO;
-    return m.add(v);
-  }
-
-  @OneToMany(mappedBy = "purchaseOrder", cascade = CascadeType.ALL, orphanRemoval = true)
-  @OrderBy("changedAt ASC")
-  @Builder.Default
-  private List<PurchaseOrderStatusHistory> statusHistory = new ArrayList<>();
-
-  @OneToMany(mappedBy = "purchaseOrder", cascade = CascadeType.ALL, orphanRemoval = true)
-  @OrderBy("sequence ASC, issuedAt ASC")
-  @Builder.Default
-  private List<PurchaseAgreement> agreements = new ArrayList<>();
-
-  public boolean isFinanced() {
-    return purchaseType == PurchaseType.BANK_FINANCED && financing != null;
-  }
-
-  public enum PurchaseType {
-    CASH,
-    BANK_FINANCED
-  }
-
-  public enum PurchaseOrderStatus {
-    PENDING_SELLER_REVIEW,
-    AWAITING_FINANCING,
-    FINANCING_APPROVED,
-    FINANCING_PARTIALLY_APPROVED,
-    FINANCING_REJECTED,
-    AWAITING_PAYMENT,
-    COMPLETED,
-    CANCELLED,
-    REJECTED,
-    EXPIRED;
-
-    public static final Set<PurchaseOrderStatus> TERMINAL =
-        EnumSet.of(COMPLETED, CANCELLED, REJECTED, EXPIRED);
-
-    public static final Set<PurchaseOrderStatus> OPEN =
-        EnumSet.complementOf(EnumSet.copyOf(TERMINAL));
-
-    public boolean isTerminal() {
-      return TERMINAL.contains(this);
+    /** Service fee owed (markup + VAT), zero when none. */
+    public BigDecimal feesDue() {
+        BigDecimal m = feeMarkupAmount != null ? feeMarkupAmount : BigDecimal.ZERO;
+        BigDecimal v = feeVatAmount != null ? feeVatAmount : BigDecimal.ZERO;
+        return m.add(v);
     }
-  }
+
+    @OneToMany(mappedBy = "purchaseOrder", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("changedAt ASC")
+    @Builder.Default
+    private List<PurchaseOrderStatusHistory> statusHistory = new ArrayList<>();
+
+    @OneToMany(mappedBy = "purchaseOrder", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("sequence ASC, issuedAt ASC")
+    @Builder.Default
+    private List<PurchaseAgreement> agreements = new ArrayList<>();
+
+    public boolean isFinanced() {
+        return purchaseType == PurchaseType.BANK_FINANCED && financing != null;
+    }
+
+    public enum PurchaseType {
+        CASH,
+        BANK_FINANCED
+    }
+
+    public enum PurchaseOrderStatus {
+        PENDING_SELLER_REVIEW,
+        AWAITING_FINANCING,
+        FINANCING_APPROVED,
+        FINANCING_PARTIALLY_APPROVED,
+        FINANCING_REJECTED,
+        AWAITING_PAYMENT,
+        COMPLETED,
+        CANCELLED,
+        REJECTED,
+        EXPIRED;
+
+        public static final Set<PurchaseOrderStatus> TERMINAL =
+                EnumSet.of(COMPLETED, CANCELLED, REJECTED, EXPIRED);
+
+        public static final Set<PurchaseOrderStatus> OPEN =
+                EnumSet.complementOf(EnumSet.copyOf(TERMINAL));
+
+        public boolean isTerminal() {
+            return TERMINAL.contains(this);
+        }
+    }
 }

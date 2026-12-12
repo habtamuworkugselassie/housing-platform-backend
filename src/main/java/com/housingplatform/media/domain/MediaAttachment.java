@@ -16,81 +16,81 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class MediaAttachment extends BaseEntity {
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "property_id")
-  private Property property;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "property_id")
+    private Property property;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "organization_id")
-  private Organization organization;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organization_id")
+    private Organization organization;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "user_id")
-  private User user;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "listing_id")
-  private com.housingplatform.market.domain.MarketListing listing;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "listing_id")
+    private com.housingplatform.market.domain.MarketListing listing;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "tender_id")
-  private com.housingplatform.market.domain.Tender tender;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tender_id")
+    private com.housingplatform.market.domain.Tender tender;
 
-  @Column(name = "image_url")
-  private String imageUrl;
+    @Column(name = "image_url")
+    private String imageUrl;
 
-  @Basic(fetch = FetchType.LAZY)
-  @Column(name = "file_data", columnDefinition = "BYTEA")
-  private byte[] fileData;
+    @Basic(fetch = FetchType.LAZY)
+    @Column(name = "file_data", columnDefinition = "BYTEA")
+    private byte[] fileData;
 
-  @Column(name = "content_type", length = 100)
-  private String contentType;
+    @Column(name = "content_type", length = 100)
+    private String contentType;
 
-  @Column(name = "file_name", length = 255)
-  private String fileName;
+    @Column(name = "file_name", length = 255)
+    private String fileName;
 
-  private String caption;
+    private String caption;
 
-  @Column(nullable = false)
-  private Integer displayOrder;
+    @Column(nullable = false)
+    private Integer displayOrder;
 
-  @Column(nullable = false)
-  @Builder.Default
-  private Boolean isPrimary = false;
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean isPrimary = false;
 
-  @Enumerated(EnumType.STRING)
-  @Column(name = "media_kind", nullable = false, length = 50)
-  @Builder.Default
-  private MediaKind mediaKind = MediaKind.IMAGE;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "media_kind", nullable = false, length = 50)
+    @Builder.Default
+    private MediaKind mediaKind = MediaKind.IMAGE;
 
-  /** Exhibitor uploads wait for an admin; admin uploads and legacy rows are approved. */
-  @Enumerated(EnumType.STRING)
-  @Column(name = "review_status", nullable = false, length = 20)
-  @Builder.Default
-  private ReviewStatus reviewStatus = ReviewStatus.APPROVED;
+    /** Exhibitor uploads wait for an admin; admin uploads and legacy rows are approved. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "review_status", nullable = false, length = 20)
+    @Builder.Default
+    private ReviewStatus reviewStatus = ReviewStatus.APPROVED;
 
-  @Column(name = "review_note", columnDefinition = "TEXT")
-  private String reviewNote;
+    @Column(name = "review_note", columnDefinition = "TEXT")
+    private String reviewNote;
 
-  public boolean isApproved() {
-    return reviewStatus == null || reviewStatus == ReviewStatus.APPROVED;
-  }
+    public boolean isApproved() {
+        return reviewStatus == null || reviewStatus == ReviewStatus.APPROVED;
+    }
 
-  public enum ReviewStatus {
-    PENDING,
-    APPROVED,
-    REJECTED
-  }
+    public enum ReviewStatus {
+        PENDING,
+        APPROVED,
+        REJECTED
+    }
 
-  public boolean hasFileData() {
-    return fileData != null && fileData.length > 0;
-  }
+    public boolean hasFileData() {
+        return fileData != null && fileData.length > 0;
+    }
 
-  public enum MediaKind {
-    IMAGE,
-    VIDEO,
-    LOGO,
-    /** A downloadable file such as a drawing, design or brochure attached to a listing. */
-    DOCUMENT
-  }
+    public enum MediaKind {
+        IMAGE,
+        VIDEO,
+        LOGO,
+        /** A downloadable file such as a drawing, design or brochure attached to a listing. */
+        DOCUMENT
+    }
 }

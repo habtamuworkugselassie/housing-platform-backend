@@ -13,15 +13,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class NotificationResponse {
-  private UUID id;
-  private UUID userId;
-  private String title;
-  private String message;
-  private Notification.NotificationType type;
-  private Notification.NotificationStatus status;
-  private Boolean isRead;
-  private LocalDateTime readAt;
-  private String actionUrl;
-  private LocalDateTime createdAt;
-  private LocalDateTime updatedAt;
+    private UUID id;
+    private UUID userId;
+    private String title;
+    private String message;
+    private Notification.NotificationType type;
+    private Notification.NotificationStatus status;
+    private Boolean isRead;
+    private LocalDateTime readAt;
+    private String actionUrl;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

@@ -11,14 +11,14 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface LiveBroadcastRepository extends JpaRepository<LiveBroadcast, UUID> {
 
-  List<LiveBroadcast> findByStatusOrderByUpdatedAtDesc(BroadcastStatus status);
+    List<LiveBroadcast> findByStatusOrderByUpdatedAtDesc(BroadcastStatus status);
 
-  Page<LiveBroadcast> findByStatus(BroadcastStatus status, Pageable pageable);
+    Page<LiveBroadcast> findByStatus(BroadcastStatus status, Pageable pageable);
 
-  /** Public replays: the most recent ended broadcasts that produced a recording. */
-  List<LiveBroadcast> findTop50ByStatusAndRecordingUrlIsNotNullOrderByUpdatedAtDesc(
-      BroadcastStatus status);
+    /** Public replays: the most recent ended broadcasts that produced a recording. */
+    List<LiveBroadcast> findTop50ByStatusAndRecordingUrlIsNotNullOrderByUpdatedAtDesc(
+            BroadcastStatus status);
 
-  /** Abuse guard: recent go-live requests from one IP. */
-  long countByRequesterIpAndCreatedAtAfter(String requesterIp, LocalDateTime after);
+    /** Abuse guard: recent go-live requests from one IP. */
+    long countByRequesterIpAndCreatedAtAfter(String requesterIp, LocalDateTime after);
 }

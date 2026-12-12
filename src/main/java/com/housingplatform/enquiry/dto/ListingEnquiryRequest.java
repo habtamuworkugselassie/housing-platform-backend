@@ -16,33 +16,33 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ListingEnquiryRequest {
 
-  private UUID propertyId;
-  private UUID organizationId;
-  private UUID listingId;
+    private UUID propertyId;
+    private UUID organizationId;
+    private UUID listingId;
 
-  @NotBlank(message = "Name is required")
-  @Size(max = 200)
-  private String name;
+    @NotBlank(message = "Name is required")
+    @Size(max = 200)
+    private String name;
 
-  @NotBlank(message = "Email is required")
-  @Email(message = "Invalid email format")
-  @Size(max = 255)
-  private String email;
+    @NotBlank(message = "Email is required")
+    @Email(message = "Invalid email format")
+    @Size(max = 255)
+    private String email;
 
-  @Size(max = 50)
-  private String phoneNumber;
+    @Size(max = 50)
+    private String phoneNumber;
 
-  @NotBlank(message = "Message is required")
-  @Size(max = 4000, message = "Message is too long")
-  private String message;
+    @NotBlank(message = "Message is required")
+    @Size(max = 4000, message = "Message is too long")
+    private String message;
 
-  @Size(max = 1000)
-  private String pageUrl;
+    @Size(max = 1000)
+    private String pageUrl;
 
-  /** Visitor's language, en or am; anything else falls back to English. */
-  @Size(max = 8)
-  private String locale;
+    /** Visitor's language, en or am; anything else falls back to English. */
+    @Size(max = 8)
+    private String locale;
 
-  /** Honeypot: real users never fill it. A filled value is accepted but dropped. */
-  private String website;
+    /** Honeypot: real users never fill it. A filled value is accepted but dropped. */
+    private String website;
 }

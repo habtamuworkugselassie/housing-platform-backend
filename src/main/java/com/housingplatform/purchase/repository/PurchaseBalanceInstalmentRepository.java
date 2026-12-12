@@ -6,9 +6,9 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PurchaseBalanceInstalmentRepository
-    extends JpaRepository<PurchaseBalanceInstalment, UUID> {
+        extends JpaRepository<PurchaseBalanceInstalment, UUID> {
 
-  List<PurchaseBalanceInstalment> findByPurchaseOrderIdOrderBySequenceAsc(UUID orderId);
+    List<PurchaseBalanceInstalment> findByPurchaseOrderIdOrderBySequenceAsc(UUID orderId);
 
-  void deleteByPurchaseOrderId(UUID orderId);
+    void deleteByPurchaseOrderId(UUID orderId);
 }

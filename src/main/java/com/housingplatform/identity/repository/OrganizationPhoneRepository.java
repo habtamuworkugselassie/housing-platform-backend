@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface OrganizationPhoneRepository extends JpaRepository<OrganizationPhone, UUID> {
 
-  List<OrganizationPhone> findByContactIdOrderByDisplayOrderAsc(UUID contactId);
+    List<OrganizationPhone> findByContactIdOrderByDisplayOrderAsc(UUID contactId);
 
-  void deleteByContactId(UUID contactId);
+    void deleteByContactId(UUID contactId);
 }

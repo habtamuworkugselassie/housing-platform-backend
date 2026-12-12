@@ -10,37 +10,37 @@ import lombok.Data;
 @Data
 public class ConstructionPhaseResponse {
 
-  private UUID id;
+    private UUID id;
 
-  private UUID projectId;
+    private UUID projectId;
 
-  private String projectName;
+    private String projectName;
 
-  private String name;
+    private String name;
 
-  private String description;
+    private String description;
 
-  private ConstructionPhase.PhaseStatus status;
+    private ConstructionPhase.PhaseStatus status;
 
-  private ConstructionPhase.PhaseType type;
+    private ConstructionPhase.PhaseType type;
 
-  private LocalDate startDate;
+    private LocalDate startDate;
 
-  private LocalDate plannedEndDate;
+    private LocalDate plannedEndDate;
 
-  private LocalDate actualEndDate;
+    private LocalDate actualEndDate;
 
-  private Integer completionPercentage;
+    private Integer completionPercentage;
 
-  private BigDecimal budget;
+    private BigDecimal budget;
 
-  private BigDecimal actualCost;
+    private BigDecimal actualCost;
 
-  private Integer sequence;
+    private Integer sequence;
 
-  private String notes;
+    private String notes;
 
-  private LocalDateTime createdAt;
+    private LocalDateTime createdAt;
 
-  private LocalDateTime updatedAt;
+    private LocalDateTime updatedAt;
 }

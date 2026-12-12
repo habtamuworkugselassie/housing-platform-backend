@@ -13,10 +13,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SponsorshipRequest {
-  @NotNull(message = "Sponsorship type is required")
-  private Organization.SponsorshipType sponsorshipType;
+    @NotNull(message = "Sponsorship type is required")
+    private Organization.SponsorshipType sponsorshipType;
 
-  private LocalDateTime startDate;
+    private LocalDateTime startDate;
 
-  private LocalDateTime endDate;
+    private LocalDateTime endDate;
 }

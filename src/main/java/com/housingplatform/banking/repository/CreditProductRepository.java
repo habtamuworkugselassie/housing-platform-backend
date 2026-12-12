@@ -8,9 +8,10 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface CreditProductRepository extends JpaRepository<CreditProduct, UUID> {
-  List<CreditProduct> findByBankId(UUID bankId);
+    List<CreditProduct> findByBankId(UUID bankId);
 
-  List<CreditProduct> findByStatus(CreditProduct.CreditProductStatus status);
+    List<CreditProduct> findByStatus(CreditProduct.CreditProductStatus status);
 
-  List<CreditProduct> findByBankIdAndStatus(UUID bankId, CreditProduct.CreditProductStatus status);
+    List<CreditProduct> findByBankIdAndStatus(
+            UUID bankId, CreditProduct.CreditProductStatus status);
 }

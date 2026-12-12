@@ -15,25 +15,25 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateSponsorshipRequest {
-  @NotBlank(message = "Sponsorship name is required")
-  private String name;
+    @NotBlank(message = "Sponsorship name is required")
+    private String name;
 
-  private String description;
+    private String description;
 
-  @NotNull(message = "Sponsorship type is required")
-  private Sponsorship.SponsorshipType type;
+    @NotNull(message = "Sponsorship type is required")
+    private Sponsorship.SponsorshipType type;
 
-  @NotNull(message = "Base price is required")
-  @PositiveOrZero(message = "Base price must be zero or positive")
-  private BigDecimal basePrice;
+    @NotNull(message = "Base price is required")
+    @PositiveOrZero(message = "Base price must be zero or positive")
+    private BigDecimal basePrice;
 
-  private String features;
+    private String features;
 
-  private String notes;
+    private String notes;
 
-  private Sponsorship.PartnerRole partnerRole;
+    private Sponsorship.PartnerRole partnerRole;
 
-  private Sponsorship.VisibilityScope visibilityScope;
+    private Sponsorship.VisibilityScope visibilityScope;
 
-  private Sponsorship.ContributionMode contributionMode;
+    private Sponsorship.ContributionMode contributionMode;
 }

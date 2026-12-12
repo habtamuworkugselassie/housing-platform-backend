@@ -15,38 +15,45 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface MaterialOrderRepository extends JpaRepository<MaterialOrder, UUID> {
 
-  Optional<MaterialOrder> findByOrderNumber(String orderNumber);
+    Optional<MaterialOrder> findByOrderNumber(String orderNumber);
 
-  Page<MaterialOrder> findBySupplierId(UUID supplierId, Pageable pageable);
+    Page<MaterialOrder> findBySupplierId(UUID supplierId, Pageable pageable);
 
-  Page<MaterialOrder> findByProjectId(UUID projectId, Pageable pageable);
+    Page<MaterialOrder> findByProjectId(UUID projectId, Pageable pageable);
 
-  Optional<MaterialOrder> findByProductOrderId(UUID productOrderId);
+    Optional<MaterialOrder> findByProductOrderId(UUID productOrderId);
 
-  /** Orders the organization supplies, plus orders placed for any of the given projects. */
-  @Query("SELECT o FROM MaterialOrder o WHERE o.supplierId = :orgId OR o.project.id IN :projectIds")
-  Page<MaterialOrder> findForOrganizationOrProjects(
-      @Param("orgId") UUID orgId, @Param("projectIds") java.util.Collection<UUID> projectIds, Pageable pageable);
+    /** Orders the organization supplies, plus orders placed for any of the given projects. */
+    @Query(
+            "SELECT o FROM MaterialOrder o WHERE o.supplierId = :orgId OR o.project.id IN :projectIds")
+    Page<MaterialOrder> findForOrganizationOrProjects(
+            @Param("orgId") UUID orgId,
+            @Param("projectIds") java.util.Collection<UUID> projectIds,
+            Pageable pageable);
 
-  @Query("SELECT o FROM MaterialOrder o WHERE (o.supplierId = :orgId OR o.project.id IN :projectIds) AND o.status = :status")
-  Page<MaterialOrder> findForOrganizationOrProjectsAndStatus(
-      @Param("orgId") UUID orgId, @Param("projectIds") java.util.Collection<UUID> projectIds,
-      @Param("status") MaterialOrder.OrderStatus status, Pageable pageable);
+    @Query(
+            "SELECT o FROM MaterialOrder o WHERE (o.supplierId = :orgId OR o.project.id IN :projectIds) AND o.status = :status")
+    Page<MaterialOrder> findForOrganizationOrProjectsAndStatus(
+            @Param("orgId") UUID orgId,
+            @Param("projectIds") java.util.Collection<UUID> projectIds,
+            @Param("status") MaterialOrder.OrderStatus status,
+            Pageable pageable);
 
-  Page<MaterialOrder> findByStatus(MaterialOrder.OrderStatus status, Pageable pageable);
+    Page<MaterialOrder> findByStatus(MaterialOrder.OrderStatus status, Pageable pageable);
 
-  @Query("SELECT o FROM MaterialOrder o WHERE o.supplierId = :supplierId AND o.status = :status")
-  Page<MaterialOrder> findBySupplierAndStatus(
-      @Param("supplierId") UUID supplierId,
-      @Param("status") MaterialOrder.OrderStatus status,
-      Pageable pageable);
+    @Query("SELECT o FROM MaterialOrder o WHERE o.supplierId = :supplierId AND o.status = :status")
+    Page<MaterialOrder> findBySupplierAndStatus(
+            @Param("supplierId") UUID supplierId,
+            @Param("status") MaterialOrder.OrderStatus status,
+            Pageable pageable);
 
-  @Query("SELECT o FROM MaterialOrder o WHERE o.orderDate BETWEEN :startDate AND :endDate")
-  List<MaterialOrder> findByOrderDateBetween(
-      @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+    @Query("SELECT o FROM MaterialOrder o WHERE o.orderDate BETWEEN :startDate AND :endDate")
+    List<MaterialOrder> findByOrderDateBetween(
+            @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 
-  @Query(
-      "SELECT COUNT(o) FROM MaterialOrder o WHERE o.supplierId = :supplierId AND o.status = :status")
-  Long countBySupplierAndStatus(
-      @Param("supplierId") UUID supplierId, @Param("status") MaterialOrder.OrderStatus status);
+    @Query(
+            "SELECT COUNT(o) FROM MaterialOrder o WHERE o.supplierId = :supplierId AND o.status = :status")
+    Long countBySupplierAndStatus(
+            @Param("supplierId") UUID supplierId,
+            @Param("status") MaterialOrder.OrderStatus status);
 }

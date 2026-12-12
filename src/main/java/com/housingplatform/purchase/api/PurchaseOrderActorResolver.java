@@ -12,21 +12,21 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PurchaseOrderActorResolver {
 
-  private final RealEstateAgentRepository agentRepository;
+    private final RealEstateAgentRepository agentRepository;
 
-  /** The signed-in caller, or an anonymous actor (null user id) for public endpoints. */
-  public PurchaseOrderActor currentOrAnonymous() {
-    UUID userId = UserContext.getCurrentUserIdOrNull();
-    if (userId == null) {
-      return new PurchaseOrderActor(null, null, null, false);
+    /** The signed-in caller, or an anonymous actor (null user id) for public endpoints. */
+    public PurchaseOrderActor currentOrAnonymous() {
+        UUID userId = UserContext.getCurrentUserIdOrNull();
+        if (userId == null) {
+            return new PurchaseOrderActor(null, null, null, false);
+        }
+        return current();
     }
-    return current();
-  }
 
-  public PurchaseOrderActor current() {
-    UUID userId = UserContext.getCurrentUserId();
-    UUID organizationId = UserContext.getCurrentUserOrganizationId().orElse(null);
-    UUID agentId = agentRepository.findByUserId(userId).map(a -> a.getId()).orElse(null);
-    return new PurchaseOrderActor(userId, organizationId, agentId, UserContext.isAdmin());
-  }
+    public PurchaseOrderActor current() {
+        UUID userId = UserContext.getCurrentUserId();
+        UUID organizationId = UserContext.getCurrentUserOrganizationId().orElse(null);
+        UUID agentId = agentRepository.findByUserId(userId).map(a -> a.getId()).orElse(null);
+        return new PurchaseOrderActor(userId, organizationId, agentId, UserContext.isAdmin());
+    }
 }

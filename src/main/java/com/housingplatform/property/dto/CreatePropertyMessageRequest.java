@@ -7,7 +7,7 @@ import lombok.Data;
 @Data
 public class CreatePropertyMessageRequest {
 
-  @NotBlank
-  @Size(max = 4000)
-  private String message;
+    @NotBlank
+    @Size(max = 4000)
+    private String message;
 }

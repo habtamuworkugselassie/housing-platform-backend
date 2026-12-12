@@ -13,9 +13,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DepositCheckoutResponse {
-  private String checkoutUrl;
-  private String txRef;
-  private BigDecimal amount;
-  private Currency currency;
-  private String provider;
+    private String checkoutUrl;
+    private String txRef;
+    private BigDecimal amount;
+    private Currency currency;
+    private String provider;
 }

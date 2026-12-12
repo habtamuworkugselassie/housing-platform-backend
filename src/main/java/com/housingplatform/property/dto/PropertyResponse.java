@@ -15,58 +15,58 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PropertyResponse {
-  private UUID id;
-  private String title;
-  private String description;
-  private Property.PropertyType type;
-  private Property.PropertyStatus status;
-  private Property.VerificationStatus verificationStatus;
-  private BigDecimal priceETB; // Price in Ethiopian Birr
-  private BigDecimal priceUSD; // Price in US Dollars
-  private String address;
-  private String city;
-  private String state;
-  private String country;
-  private String zipCode;
-  private Double latitude;
-  private Double longitude;
-  private Integer bedrooms;
-  private Integer bathrooms;
-  private Double area;
-  private Integer floorNumber;
-  private Integer totalFloors;
-  private UUID realEstateCompanyId;
-  private String realEstateCompanyName;
-  private boolean realEstateCompanySample;
+    private UUID id;
+    private String title;
+    private String description;
+    private Property.PropertyType type;
+    private Property.PropertyStatus status;
+    private Property.VerificationStatus verificationStatus;
+    private BigDecimal priceETB; // Price in Ethiopian Birr
+    private BigDecimal priceUSD; // Price in US Dollars
+    private String address;
+    private String city;
+    private String state;
+    private String country;
+    private String zipCode;
+    private Double latitude;
+    private Double longitude;
+    private Integer bedrooms;
+    private Integer bathrooms;
+    private Double area;
+    private Integer floorNumber;
+    private Integer totalFloors;
+    private UUID realEstateCompanyId;
+    private String realEstateCompanyName;
+    private boolean realEstateCompanySample;
 
-  /** Primary contact phone for the real estate (e.g. +251 91 123 4567). */
-  private String realEstateCompanyPhone;
+    /** Primary contact phone for the real estate (e.g. +251 91 123 4567). */
+    private String realEstateCompanyPhone;
 
-  /**
-   * True when the real estate company is fully verified (all 8 fields). Kept for backward
-   * compatibility.
-   */
-  private Boolean realEstateCompanyVerified;
+    /**
+     * True when the real estate company is fully verified (all 8 fields). Kept for backward
+     * compatibility.
+     */
+    private Boolean realEstateCompanyVerified;
 
-  /**
-   * Verification level of the real estate company: NONE, HALF, FULL. Used for half vs fully
-   * verified badge (e.g. blue checkmark).
-   */
-  private String realEstateCompanyVerificationLevel;
+    /**
+     * Verification level of the real estate company: NONE, HALF, FULL. Used for half vs fully
+     * verified badge (e.g. blue checkmark).
+     */
+    private String realEstateCompanyVerificationLevel;
 
-  private UUID agentId;
-  private UUID buildingId;
-  private String buildingName;
-  private String unitNumber;
-  private Property.ConstructionStatus constructionStatus;
-  private Property.PropertyCategory category;
-  private Integer constructionPercentage;
-  private Boolean isFullyFurnished;
-  private Boolean isSponsored;
-  private String sponsorshipType;
-  private List<PropertyImageResponse> images;
-  private LocalDateTime createdAt;
-  private LocalDateTime updatedAt;
-  private Double averageRating;
-  private Integer reviewCount;
+    private UUID agentId;
+    private UUID buildingId;
+    private String buildingName;
+    private String unitNumber;
+    private Property.ConstructionStatus constructionStatus;
+    private Property.PropertyCategory category;
+    private Integer constructionPercentage;
+    private Boolean isFullyFurnished;
+    private Boolean isSponsored;
+    private String sponsorshipType;
+    private List<PropertyImageResponse> images;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private Double averageRating;
+    private Integer reviewCount;
 }

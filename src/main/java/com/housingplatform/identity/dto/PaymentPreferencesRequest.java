@@ -8,9 +8,9 @@ import lombok.Data;
 @Data
 public class PaymentPreferencesRequest {
 
-  private ChapaPaymentMethod preferredPaymentMethod;
+    private ChapaPaymentMethod preferredPaymentMethod;
 
-  /** Mobile-money number, local (09…) or international form. */
-  @Size(max = 32, message = "Phone number is too long")
-  private String paymentPhone;
+    /** Mobile-money number, local (09…) or international form. */
+    @Size(max = 32, message = "Phone number is too long")
+    private String paymentPhone;
 }

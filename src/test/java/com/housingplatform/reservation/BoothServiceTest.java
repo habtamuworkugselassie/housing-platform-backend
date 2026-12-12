@@ -20,177 +20,180 @@ import org.junit.jupiter.api.Test;
 
 class BoothServiceTest {
 
-  private final BoothRepository repo = mock(BoothRepository.class);
-  private final BoothService service = new BoothService(repo);
+    private final BoothRepository repo = mock(BoothRepository.class);
+    private final BoothService service = new BoothService(repo);
 
-  private static Booth booth(String code, Booth.Status status) {
-    Booth b =
-        Booth.builder()
-            .code(code)
-            .block("B")
-            .mapCol(3)
-            .mapRow(1)
-            .boothType(Booth.Type.CORNER)
-            .sizeSqm(9)
-            .priceEtb(new BigDecimal("300000"))
-            .status(status)
-            .build();
-    b.setId(UUID.randomUUID());
-    return b;
-  }
+    private static Booth booth(String code, Booth.Status status) {
+        Booth b =
+                Booth.builder()
+                        .code(code)
+                        .block("B")
+                        .mapCol(3)
+                        .mapRow(1)
+                        .boothType(Booth.Type.CORNER)
+                        .sizeSqm(9)
+                        .priceEtb(new BigDecimal("300000"))
+                        .status(status)
+                        .build();
+        b.setId(UUID.randomUUID());
+        return b;
+    }
 
-  @Test
-  void appliesOneChangeToSeveralBooths() {
-    Booth a = booth("B101", Booth.Status.AVAILABLE);
-    Booth b = booth("B102", Booth.Status.HELD);
-    b.setReservation(reservation("GOLD"));
-    when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(a, b));
-    when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
-    var u = new com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate();
-    u.setBoothType("premium");
-    u.setStatus("blocked");
-    u.setPriceEtb(new BigDecimal("450000"));
-    var out = service.updateMany(List.of("b101", "B102"), u);
-    assertThat(out).hasSize(2);
-    assertThat(a.getBoothType()).isEqualTo(Booth.Type.PREMIUM);
-    assertThat(b.getStatus()).isEqualTo(Booth.Status.BLOCKED);
-    assertThat(b.getReservation()).isNull(); // blocking frees the hold
-    assertThat(b.getPriceEtb()).isEqualByComparingTo("450000");
-  }
+    @Test
+    void appliesOneChangeToSeveralBooths() {
+        Booth a = booth("B101", Booth.Status.AVAILABLE);
+        Booth b = booth("B102", Booth.Status.HELD);
+        b.setReservation(reservation("GOLD"));
+        when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(a, b));
+        when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+        var u = new com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate();
+        u.setBoothType("premium");
+        u.setStatus("blocked");
+        u.setPriceEtb(new BigDecimal("450000"));
+        var out = service.updateMany(List.of("b101", "B102"), u);
+        assertThat(out).hasSize(2);
+        assertThat(a.getBoothType()).isEqualTo(Booth.Type.PREMIUM);
+        assertThat(b.getStatus()).isEqualTo(Booth.Status.BLOCKED);
+        assertThat(b.getReservation()).isNull(); // blocking frees the hold
+        assertThat(b.getPriceEtb()).isEqualByComparingTo("450000");
+    }
 
-  @Test
-  void setsPricesForAWholeBoothType() {
-    Booth corner = booth("B101", Booth.Status.AVAILABLE);
-    Booth standard = booth("01", Booth.Status.AVAILABLE);
-    standard.setBoothType(Booth.Type.STANDARD);
-    when(repo.findAllByOrderByBlockAscMapRowAscMapColAsc()).thenReturn(List.of(corner, standard));
-    when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
-    var changed =
-        service.setPricesByType(java.util.Map.of(Booth.Type.CORNER, new BigDecimal("320000")));
-    assertThat(changed).containsEntry("CORNER", 1).doesNotContainKey("STANDARD");
-    assertThat(corner.getPriceEtb()).isEqualByComparingTo("320000");
-    assertThat(standard.getPriceEtb()).isEqualByComparingTo("300000"); // untouched
-    assertThatThrownBy(
-            () ->
-                service.setPricesByType(java.util.Map.of(Booth.Type.PREMIUM, new BigDecimal("-1"))))
-        .isInstanceOf(BusinessException.class);
-  }
+    @Test
+    void setsPricesForAWholeBoothType() {
+        Booth corner = booth("B101", Booth.Status.AVAILABLE);
+        Booth standard = booth("01", Booth.Status.AVAILABLE);
+        standard.setBoothType(Booth.Type.STANDARD);
+        when(repo.findAllByOrderByBlockAscMapRowAscMapColAsc())
+                .thenReturn(List.of(corner, standard));
+        when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+        var changed =
+                service.setPricesByType(
+                        java.util.Map.of(Booth.Type.CORNER, new BigDecimal("320000")));
+        assertThat(changed).containsEntry("CORNER", 1).doesNotContainKey("STANDARD");
+        assertThat(corner.getPriceEtb()).isEqualByComparingTo("320000");
+        assertThat(standard.getPriceEtb()).isEqualByComparingTo("300000"); // untouched
+        assertThatThrownBy(
+                        () ->
+                                service.setPricesByType(
+                                        java.util.Map.of(Booth.Type.PREMIUM, new BigDecimal("-1"))))
+                .isInstanceOf(BusinessException.class);
+    }
 
-  @Test
-  void refusesBoothsWorthMoreThanThePackage() {
-    SponsorshipReservation silver = reservation("SILVER");
-    silver.setAmount(new BigDecimal("250000"));
-    Booth corner = booth("B101", Booth.Status.AVAILABLE); // 300,000
-    when(repo.findByReservationId(silver.getId())).thenReturn(List.of());
-    when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(corner));
-    assertThatThrownBy(() -> service.hold(silver, List.of("B101")))
-        .isInstanceOf(BusinessException.class)
-        .hasMessageContaining("worth 300,000 ETB")
-        .hasMessageContaining("250,000");
+    @Test
+    void refusesBoothsWorthMoreThanThePackage() {
+        SponsorshipReservation silver = reservation("SILVER");
+        silver.setAmount(new BigDecimal("250000"));
+        Booth corner = booth("B101", Booth.Status.AVAILABLE); // 300,000
+        when(repo.findByReservationId(silver.getId())).thenReturn(List.of());
+        when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(corner));
+        assertThatThrownBy(() -> service.hold(silver, List.of("B101")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("worth 300,000 ETB")
+                .hasMessageContaining("250,000");
 
-    // Two booths that together pass a Gold package are refused as well.
-    SponsorshipReservation gold = reservation("GOLD");
-    gold.setAmount(new BigDecimal("500000"));
-    Booth b1 = booth("B101", Booth.Status.AVAILABLE);
-    Booth b2 = booth("B102", Booth.Status.AVAILABLE);
-    when(repo.findByReservationId(gold.getId())).thenReturn(List.of());
-    when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(b1, b2));
-    assertThatThrownBy(() -> service.hold(gold, List.of("B101", "B102")))
-        .isInstanceOf(BusinessException.class)
-        .hasMessageContaining("worth 600,000 ETB");
-  }
+        // Two booths that together pass a Gold package are refused as well.
+        SponsorshipReservation gold = reservation("GOLD");
+        gold.setAmount(new BigDecimal("500000"));
+        Booth b1 = booth("B101", Booth.Status.AVAILABLE);
+        Booth b2 = booth("B102", Booth.Status.AVAILABLE);
+        when(repo.findByReservationId(gold.getId())).thenReturn(List.of());
+        when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(b1, b2));
+        assertThatThrownBy(() -> service.hold(gold, List.of("B101", "B102")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("worth 600,000 ETB");
+    }
 
-  private static SponsorshipReservation reservation(String type) {
-    SponsorshipReservation r =
-        SponsorshipReservation.builder()
-            .reference("RSV-A")
-            .packageName("x")
-            .packageType(type)
-            .amount(new BigDecimal("5000000"))
-            .currency("ETB")
-            .company("c")
-            .contactName("n")
-            .email("e@x")
-            .locale("en")
-            .status(SponsorshipReservation.Status.REQUESTED)
-            .amountPaid(BigDecimal.ZERO)
-            .statusChangedAt(LocalDateTime.now())
-            .build();
-    r.setId(UUID.randomUUID());
-    return r;
-  }
+    private static SponsorshipReservation reservation(String type) {
+        SponsorshipReservation r =
+                SponsorshipReservation.builder()
+                        .reference("RSV-A")
+                        .packageName("x")
+                        .packageType(type)
+                        .amount(new BigDecimal("5000000"))
+                        .currency("ETB")
+                        .company("c")
+                        .contactName("n")
+                        .email("e@x")
+                        .locale("en")
+                        .status(SponsorshipReservation.Status.REQUESTED)
+                        .amountPaid(BigDecimal.ZERO)
+                        .statusChangedAt(LocalDateTime.now())
+                        .build();
+        r.setId(UUID.randomUUID());
+        return r;
+    }
 
-  @Test
-  void packageBoothCountsFollowTheBoothSizes() {
-    assertThat(BoothService.boothsForPackage("EXCLUSIVE")).isEqualTo(6);
-    assertThat(BoothService.boothsForPackage("PLATINUM")).isEqualTo(3);
-    assertThat(BoothService.boothsForPackage("GOLD")).isEqualTo(2);
-    assertThat(BoothService.boothsForPackage("SILVER")).isEqualTo(1);
-    assertThat(BoothService.boothsForPackage("SPECIAL")).isZero();
-  }
+    @Test
+    void packageBoothCountsFollowTheBoothSizes() {
+        assertThat(BoothService.boothsForPackage("EXCLUSIVE")).isEqualTo(6);
+        assertThat(BoothService.boothsForPackage("PLATINUM")).isEqualTo(3);
+        assertThat(BoothService.boothsForPackage("GOLD")).isEqualTo(2);
+        assertThat(BoothService.boothsForPackage("SILVER")).isEqualTo(1);
+        assertThat(BoothService.boothsForPackage("SPECIAL")).isZero();
+    }
 
-  @Test
-  void holdsAvailableBoothsForTenBusinessDaysAndRefusesTooMany() {
-    SponsorshipReservation gold = reservation("GOLD");
-    Booth b101 = booth("B101", Booth.Status.AVAILABLE);
-    Booth b102 = booth("B102", Booth.Status.AVAILABLE);
-    when(repo.findByReservationId(gold.getId())).thenReturn(List.of());
-    when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(b101, b102));
-    when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+    @Test
+    void holdsAvailableBoothsForTenBusinessDaysAndRefusesTooMany() {
+        SponsorshipReservation gold = reservation("GOLD");
+        Booth b101 = booth("B101", Booth.Status.AVAILABLE);
+        Booth b102 = booth("B102", Booth.Status.AVAILABLE);
+        when(repo.findByReservationId(gold.getId())).thenReturn(List.of());
+        when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(b101, b102));
+        when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
 
-    List<String> held = service.hold(gold, List.of(" b101", "B102 "));
-    assertThat(held).containsExactly("B101", "B102");
-    assertThat(b101.getStatus()).isEqualTo(Booth.Status.HELD);
-    assertThat(b101.getReservation()).isSameAs(gold);
-    assertThat(b101.getHoldExpiresAt()).isAfter(LocalDateTime.now().plusDays(11));
+        List<String> held = service.hold(gold, List.of(" b101", "B102 "));
+        assertThat(held).containsExactly("B101", "B102");
+        assertThat(b101.getStatus()).isEqualTo(Booth.Status.HELD);
+        assertThat(b101.getReservation()).isSameAs(gold);
+        assertThat(b101.getHoldExpiresAt()).isAfter(LocalDateTime.now().plusDays(11));
 
-    assertThatThrownBy(() -> service.hold(gold, List.of("B101", "B102", "B103")))
-        .isInstanceOf(BusinessException.class)
-        .hasMessageContaining("2 booth");
-  }
+        assertThatThrownBy(() -> service.hold(gold, List.of("B101", "B102", "B103")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("2 booth");
+    }
 
-  @Test
-  void refusesABoothSomeoneElseHolds() {
-    SponsorshipReservation r = reservation("SILVER");
-    Booth taken = booth("C101", Booth.Status.HELD);
-    taken.setReservation(reservation("GOLD"));
-    when(repo.findByReservationId(r.getId())).thenReturn(List.of());
-    when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(taken));
-    assertThatThrownBy(() -> service.hold(r, List.of("C101")))
-        .isInstanceOf(BusinessException.class)
-        .hasMessageContaining("no longer available");
-  }
+    @Test
+    void refusesABoothSomeoneElseHolds() {
+        SponsorshipReservation r = reservation("SILVER");
+        Booth taken = booth("C101", Booth.Status.HELD);
+        taken.setReservation(reservation("GOLD"));
+        when(repo.findByReservationId(r.getId())).thenReturn(List.of());
+        when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(taken));
+        assertThatThrownBy(() -> service.hold(r, List.of("C101")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("no longer available");
+    }
 
-  @Test
-  void expiredHoldsAreFreedAndReportTheirReservations() {
-    SponsorshipReservation r = reservation("GOLD");
-    Booth old = booth("A101", Booth.Status.HELD);
-    old.setReservation(r);
-    old.setHoldExpiresAt(LocalDateTime.now().minusDays(1));
-    when(repo.findByStatusAndHoldExpiresAtBefore(any(), any())).thenReturn(List.of(old));
-    when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
-    assertThat(service.expireHolds()).containsExactly(r.getId());
-    assertThat(old.getStatus()).isEqualTo(Booth.Status.AVAILABLE);
-    assertThat(old.getReservation()).isNull();
-  }
+    @Test
+    void expiredHoldsAreFreedAndReportTheirReservations() {
+        SponsorshipReservation r = reservation("GOLD");
+        Booth old = booth("A101", Booth.Status.HELD);
+        old.setReservation(r);
+        old.setHoldExpiresAt(LocalDateTime.now().minusDays(1));
+        when(repo.findByStatusAndHoldExpiresAtBefore(any(), any())).thenReturn(List.of(old));
+        when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+        assertThat(service.expireHolds()).containsExactly(r.getId());
+        assertThat(old.getStatus()).isEqualTo(Booth.Status.AVAILABLE);
+        assertThat(old.getReservation()).isNull();
+    }
 
-  @Test
-  void premiumBoothsAreForTheTopTiersOnly() {
-    assertThat(BoothService.allowedTypesFor("GOLD"))
-        .containsExactlyInAnyOrder(Booth.Type.CORNER, Booth.Type.STANDARD);
-    assertThat(BoothService.allowedTypesFor("SILVER"))
-        .containsExactlyInAnyOrder(Booth.Type.CORNER, Booth.Type.STANDARD);
-    assertThat(BoothService.allowedTypesFor("SPECIAL")).doesNotContain(Booth.Type.PREMIUM);
-    assertThat(BoothService.allowedTypesFor("PLATINUM")).hasSize(3);
+    @Test
+    void premiumBoothsAreForTheTopTiersOnly() {
+        assertThat(BoothService.allowedTypesFor("GOLD"))
+                .containsExactlyInAnyOrder(Booth.Type.CORNER, Booth.Type.STANDARD);
+        assertThat(BoothService.allowedTypesFor("SILVER"))
+                .containsExactlyInAnyOrder(Booth.Type.CORNER, Booth.Type.STANDARD);
+        assertThat(BoothService.allowedTypesFor("SPECIAL")).doesNotContain(Booth.Type.PREMIUM);
+        assertThat(BoothService.allowedTypesFor("PLATINUM")).hasSize(3);
 
-    SponsorshipReservation gold = reservation("GOLD");
-    Booth premium = booth("B101", Booth.Status.AVAILABLE);
-    premium.setBoothType(Booth.Type.PREMIUM);
-    when(repo.findByReservationId(gold.getId())).thenReturn(List.of());
-    when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(premium));
-    assertThatThrownBy(() -> service.hold(gold, List.of("B101")))
-        .isInstanceOf(BusinessException.class)
-        .hasMessageContaining("premium booth");
-    assertThat(premium.getStatus()).isEqualTo(Booth.Status.AVAILABLE);
-  }
+        SponsorshipReservation gold = reservation("GOLD");
+        Booth premium = booth("B101", Booth.Status.AVAILABLE);
+        premium.setBoothType(Booth.Type.PREMIUM);
+        when(repo.findByReservationId(gold.getId())).thenReturn(List.of());
+        when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(premium));
+        assertThatThrownBy(() -> service.hold(gold, List.of("B101")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("premium booth");
+        assertThat(premium.getStatus()).isEqualTo(Booth.Status.AVAILABLE);
+    }
 }

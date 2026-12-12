@@ -22,100 +22,100 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class PurchaseDeposit extends BaseAuditEntity {
 
-  @OneToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "purchase_order_id", nullable = false, unique = true)
-  private PropertyPurchaseOrder purchaseOrder;
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "purchase_order_id", nullable = false, unique = true)
+    private PropertyPurchaseOrder purchaseOrder;
 
-  @Column(nullable = false, precision = 19, scale = 2)
-  private BigDecimal amount;
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal amount;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 3)
-  private Currency currency;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 3)
+    private Currency currency;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 24)
-  private DepositStatus status;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 24)
+    private DepositStatus status;
 
-  @Column(name = "due_at")
-  private LocalDateTime dueAt;
+    @Column(name = "due_at")
+    private LocalDateTime dueAt;
 
-  /** Our transaction reference at the provider; unique per checkout attempt. */
-  @Column(name = "tx_ref", unique = true, length = 64)
-  private String txRef;
+    /** Our transaction reference at the provider; unique per checkout attempt. */
+    @Column(name = "tx_ref", unique = true, length = 64)
+    private String txRef;
 
-  @Column(name = "checkout_url", length = 1024)
-  private String checkoutUrl;
+    @Column(name = "checkout_url", length = 1024)
+    private String checkoutUrl;
 
-  @Column(name = "provider", nullable = false, length = 32)
-  @Builder.Default
-  private String provider = "CHAPA";
+    @Column(name = "provider", nullable = false, length = 32)
+    @Builder.Default
+    private String provider = "CHAPA";
 
-  @Column(name = "provider_reference")
-  private String providerReference;
+    @Column(name = "provider_reference")
+    private String providerReference;
 
-  /** e.g. "card", "telebirr" as reported by the provider. */
-  @Column(name = "payment_method", length = 64)
-  private String paymentMethod;
+    /** e.g. "card", "telebirr" as reported by the provider. */
+    @Column(name = "payment_method", length = 64)
+    private String paymentMethod;
 
-  /**
-   * Set when the buyer pays an ETB deposit in another currency: the ETB amount it stands for and
-   * the rate used (birr per unit of {@link #currency}). Refunds are in {@link #currency}.
-   */
-  @Column(name = "base_amount", precision = 19, scale = 2)
-  private BigDecimal baseAmount;
+    /**
+     * Set when the buyer pays an ETB deposit in another currency: the ETB amount it stands for and
+     * the rate used (birr per unit of {@link #currency}). Refunds are in {@link #currency}.
+     */
+    @Column(name = "base_amount", precision = 19, scale = 2)
+    private BigDecimal baseAmount;
 
-  @Enumerated(EnumType.STRING)
-  @Column(name = "base_currency", length = 3)
-  private Currency baseCurrency;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "base_currency", length = 3)
+    private Currency baseCurrency;
 
-  @Column(name = "exchange_rate", precision = 19, scale = 6)
-  private BigDecimal exchangeRate;
+    @Column(name = "exchange_rate", precision = 19, scale = 6)
+    private BigDecimal exchangeRate;
 
-  /** What the buyer picked on our side; steers Chapa's checkout. Null means no preference. */
-  @Enumerated(EnumType.STRING)
-  @Column(name = "preferred_method", length = 24)
-  private ChapaPaymentMethod preferredMethod;
+    /** What the buyer picked on our side; steers Chapa's checkout. Null means no preference. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preferred_method", length = 24)
+    private ChapaPaymentMethod preferredMethod;
 
-  @Column(name = "paid_at")
-  private LocalDateTime paidAt;
+    @Column(name = "paid_at")
+    private LocalDateTime paidAt;
 
-  @Column(name = "failure_reason", columnDefinition = "TEXT")
-  private String failureReason;
+    @Column(name = "failure_reason", columnDefinition = "TEXT")
+    private String failureReason;
 
-  @Column(name = "attempts", nullable = false)
-  @Builder.Default
-  private Integer attempts = 0;
+    @Column(name = "attempts", nullable = false)
+    @Builder.Default
+    private Integer attempts = 0;
 
-  @Column(name = "waived_by_user_id")
-  private UUID waivedByUserId;
+    @Column(name = "waived_by_user_id")
+    private UUID waivedByUserId;
 
-  @Column(name = "waive_reason", columnDefinition = "TEXT")
-  private String waiveReason;
+    @Column(name = "waive_reason", columnDefinition = "TEXT")
+    private String waiveReason;
 
-  @Column(name = "refund_reference")
-  private String refundReference;
+    @Column(name = "refund_reference")
+    private String refundReference;
 
-  @Column(name = "refunded_at")
-  private LocalDateTime refundedAt;
+    @Column(name = "refunded_at")
+    private LocalDateTime refundedAt;
 
-  public boolean isSettled() {
-    return status == DepositStatus.PAID || status == DepositStatus.WAIVED;
-  }
+    public boolean isSettled() {
+        return status == DepositStatus.PAID || status == DepositStatus.WAIVED;
+    }
 
-  public enum DepositStatus {
-    /** Issued, nothing started. */
-    DUE,
-    /** Checkout started at the provider, waiting for the result. */
-    PENDING,
-    PAID,
-    FAILED,
-    /** Order closed before payment; nothing owed. */
-    CANCELLED,
-    /** Admin decided no deposit is needed. */
-    WAIVED,
-    /** Paid, then the order closed: money must go back. */
-    REFUND_PENDING,
-    REFUNDED
-  }
+    public enum DepositStatus {
+        /** Issued, nothing started. */
+        DUE,
+        /** Checkout started at the provider, waiting for the result. */
+        PENDING,
+        PAID,
+        FAILED,
+        /** Order closed before payment; nothing owed. */
+        CANCELLED,
+        /** Admin decided no deposit is needed. */
+        WAIVED,
+        /** Paid, then the order closed: money must go back. */
+        REFUND_PENDING,
+        REFUNDED
+    }
 }

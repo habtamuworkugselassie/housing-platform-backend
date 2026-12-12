@@ -9,35 +9,35 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface AuthPolicyScope {
 
-  Policy value();
+    Policy value();
 
-  enum Policy {
-    /** No authentication required */
-    UNSECURED,
+    enum Policy {
+        /** No authentication required */
+        UNSECURED,
 
-    /** Requires authentication with any valid scope */
-    AUTHENTICATED,
+        /** Requires authentication with any valid scope */
+        AUTHENTICATED,
 
-    /** Requires buyer scope */
-    BUYER_SECURED,
+        /** Requires buyer scope */
+        BUYER_SECURED,
 
-    /** Requires banker scope */
-    BANKER_SECURED,
+        /** Requires banker scope */
+        BANKER_SECURED,
 
-    /** Requires realtor scope */
-    REALTOR_SECURED,
+        /** Requires realtor scope */
+        REALTOR_SECURED,
 
-    /** Requires supplier scope */
-    SUPPLIER_SECURED,
+        /** Requires supplier scope */
+        SUPPLIER_SECURED,
 
-    /** Requires admin scope */
-    ADMIN_SECURED,
+        /** Requires admin scope */
+        ADMIN_SECURED,
 
-    /**
-     * Requires super-admin scope. Not satisfied by a plain admin token — the {@code admin} scope
-     * bypass in {@link com.housingplatform.shared.security.ScopeAuthorizationFilter} is disabled
-     * for endpoints carrying this policy.
-     */
-    SUPER_ADMIN_SECURED
-  }
+        /**
+         * Requires super-admin scope. Not satisfied by a plain admin token — the {@code admin}
+         * scope bypass in {@link com.housingplatform.shared.security.ScopeAuthorizationFilter} is
+         * disabled for endpoints carrying this policy.
+         */
+        SUPER_ADMIN_SECURED
+    }
 }

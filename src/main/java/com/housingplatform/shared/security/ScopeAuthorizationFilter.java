@@ -57,205 +57,212 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 @Component
 public class ScopeAuthorizationFilter extends OncePerRequestFilter {
 
-  private static final Set<Class<? extends Annotation>> ANNOTATION_SET =
-      Stream.of(AuthPolicyScope.class, AuthActionScope.class)
-          .collect(Collectors.toCollection(HashSet::new));
+    private static final Set<Class<? extends Annotation>> ANNOTATION_SET =
+            Stream.of(AuthPolicyScope.class, AuthActionScope.class)
+                    .collect(Collectors.toCollection(HashSet::new));
 
-  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
-  /**
-   * Resolved per request rather than injected directly. Injecting the mapping with {@code @Lazy}
-   * yields a CGLIB proxy, and {@code AbstractHandlerMapping.getHandler} is {@code final} — so the
-   * call ran against the proxy's own uninitialized fields and threw {@code NullPointerException} on
-   * every request. {@link ObjectProvider} defers the lookup without proxying.
-   */
-  private final ObjectProvider<RequestMappingHandlerMapping> handlerMappingProvider;
+    /**
+     * Resolved per request rather than injected directly. Injecting the mapping with {@code @Lazy}
+     * yields a CGLIB proxy, and {@code AbstractHandlerMapping.getHandler} is {@code final} — so the
+     * call ran against the proxy's own uninitialized fields and threw {@code NullPointerException}
+     * on every request. {@link ObjectProvider} defers the lookup without proxying.
+     */
+    private final ObjectProvider<RequestMappingHandlerMapping> handlerMappingProvider;
 
-  public ScopeAuthorizationFilter(
-      @Qualifier("requestMappingHandlerMapping")
-          ObjectProvider<RequestMappingHandlerMapping> handlerMappingProvider) {
-    this.handlerMappingProvider = handlerMappingProvider;
-  }
-
-  @Override
-  protected void doFilterInternal(
-      HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
-      throws ServletException, IOException {
-
-    String path = request.getRequestURI();
-
-    // Handled by the public security filter chain, which has no resource server attached.
-    if (path.startsWith("/api/v1/auth")
-        || path.startsWith("/swagger-ui")
-        || path.startsWith("/api-docs")
-        || path.startsWith("/v3/api-docs")
-        || path.startsWith("/actuator/health")
-        || path.equals("/error")) {
-      filterChain.doFilter(request, response);
-      return;
+    public ScopeAuthorizationFilter(
+            @Qualifier("requestMappingHandlerMapping")
+                    ObjectProvider<RequestMappingHandlerMapping> handlerMappingProvider) {
+        this.handlerMappingProvider = handlerMappingProvider;
     }
 
-    HandlerMethod handlerMethod;
-    try {
-      HandlerExecutionChain handlerChain = handlerMappingProvider.getObject().getHandler(request);
-      if (handlerChain == null || !(handlerChain.getHandler() instanceof HandlerMethod resolved)) {
-        // No controller behind this path — Spring will answer 404, or serve a static resource.
-        // There is nothing to authorize.
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+            throws ServletException, IOException {
+
+        String path = request.getRequestURI();
+
+        // Handled by the public security filter chain, which has no resource server attached.
+        if (path.startsWith("/api/v1/auth")
+                || path.startsWith("/swagger-ui")
+                || path.startsWith("/api-docs")
+                || path.startsWith("/v3/api-docs")
+                || path.startsWith("/actuator/health")
+                || path.equals("/error")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        HandlerMethod handlerMethod;
+        try {
+            HandlerExecutionChain handlerChain =
+                    handlerMappingProvider.getObject().getHandler(request);
+            if (handlerChain == null
+                    || !(handlerChain.getHandler() instanceof HandlerMethod resolved)) {
+                // No controller behind this path — Spring will answer 404, or serve a static
+                // resource.
+                // There is nothing to authorize.
+                filterChain.doFilter(request, response);
+                return;
+            }
+            handlerMethod = resolved;
+        } catch (HttpRequestMethodNotSupportedException | HttpMediaTypeException e) {
+            // The path exists but the verb or content type does not match any handler. No
+            // controller
+            // method will run; let Spring produce its 405/415.
+            filterChain.doFilter(request, response);
+            return;
+        } catch (Exception e) {
+            log.error("Could not resolve a handler for {} — denying the request", path, e);
+            deny(
+                    request,
+                    response,
+                    HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                    "Authorization Check Failed",
+                    "The authorization check could not be completed.");
+            return;
+        }
+
+        Set<Annotation> annotations = resolveAnnotations(handlerMethod);
+
+        if (annotations.isEmpty()) {
+            if (!path.startsWith("/api/v1")) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+            log.error("Endpoint {} declares no @AuthPolicyScope — denying the request", path);
+            deny(
+                    request,
+                    response,
+                    HttpServletResponse.SC_FORBIDDEN,
+                    "Forbidden",
+                    "This endpoint is not configured for authorization.");
+            return;
+        }
+
+        AuthPolicyScope.Policy policy = null;
+        String action = null;
+        for (Annotation annotation : annotations) {
+            if (annotation instanceof AuthPolicyScope authPolicyScope) {
+                policy = authPolicyScope.value();
+            } else if (annotation instanceof AuthActionScope authActionScope) {
+                action = authActionScope.value();
+            }
+        }
+
+        if (policy == AuthPolicyScope.Policy.UNSECURED) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (!(authentication instanceof HousingPlatformJwtAuthenticationToken token)
+                || !authentication.isAuthenticated()) {
+            log.warn("Unauthenticated request to secured endpoint {}", path);
+            deny(
+                    request,
+                    response,
+                    HttpServletResponse.SC_UNAUTHORIZED,
+                    "Authentication Failed",
+                    "Authentication required.");
+            return;
+        }
+
+        Set<String> tokenScopes =
+                token.getScopes().stream().map(String::toLowerCase).collect(Collectors.toSet());
+        String requiredScope = policy == null ? null : mapPolicyToScope(policy);
+
+        if (!isAllowed(requiredScope, tokenScopes)) {
+            log.warn(
+                    "Access denied for {} — required scope: {}, action: {}, token scopes: {}",
+                    path,
+                    requiredScope,
+                    action,
+                    tokenScopes);
+            deny(
+                    request,
+                    response,
+                    HttpServletResponse.SC_FORBIDDEN,
+                    "Forbidden",
+                    "You do not have permission to access this resource.");
+            return;
+        }
+
         filterChain.doFilter(request, response);
-        return;
-      }
-      handlerMethod = resolved;
-    } catch (HttpRequestMethodNotSupportedException | HttpMediaTypeException e) {
-      // The path exists but the verb or content type does not match any handler. No controller
-      // method will run; let Spring produce its 405/415.
-      filterChain.doFilter(request, response);
-      return;
-    } catch (Exception e) {
-      log.error("Could not resolve a handler for {} — denying the request", path, e);
-      deny(
-          request,
-          response,
-          HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-          "Authorization Check Failed",
-          "The authorization check could not be completed.");
-      return;
     }
 
-    Set<Annotation> annotations = resolveAnnotations(handlerMethod);
+    /** Method-level annotations win over class-level ones of the same type. */
+    private Set<Annotation> resolveAnnotations(HandlerMethod handlerMethod) {
+        Set<Annotation> methodAnnotations =
+                AnnotatedElementUtils.getAllMergedAnnotations(
+                        handlerMethod.getMethod(), ANNOTATION_SET);
+        Set<Annotation> classAnnotations =
+                AnnotatedElementUtils.getAllMergedAnnotations(
+                        handlerMethod.getMethod().getDeclaringClass(), ANNOTATION_SET);
 
-    if (annotations.isEmpty()) {
-      if (!path.startsWith("/api/v1")) {
-        filterChain.doFilter(request, response);
-        return;
-      }
-      log.error("Endpoint {} declares no @AuthPolicyScope — denying the request", path);
-      deny(
-          request,
-          response,
-          HttpServletResponse.SC_FORBIDDEN,
-          "Forbidden",
-          "This endpoint is not configured for authorization.");
-      return;
+        Set<Annotation> merged = new HashSet<>(classAnnotations);
+        for (Annotation methodAnnotation : methodAnnotations) {
+            merged.removeIf(
+                    classAnnotation ->
+                            methodAnnotation
+                                    .annotationType()
+                                    .equals(classAnnotation.annotationType()));
+            merged.add(methodAnnotation);
+        }
+        return merged;
     }
 
-    AuthPolicyScope.Policy policy = null;
-    String action = null;
-    for (Annotation annotation : annotations) {
-      if (annotation instanceof AuthPolicyScope authPolicyScope) {
-        policy = authPolicyScope.value();
-      } else if (annotation instanceof AuthActionScope authActionScope) {
-        action = authActionScope.value();
-      }
+    /**
+     * The policy decides access. {@link AuthActionScope} is deliberately not enforced: tokens only
+     * ever carry the portal scopes issued by {@code AuthenticationServiceImpl}, never a
+     * fine-grained action scope, so requiring one would make the endpoint unreachable for every
+     * caller except an admin. Enforcing it is a change to make on the day action scopes are
+     * actually minted into tokens — until then it is documentation, and the policy is the gate.
+     */
+    private boolean isAllowed(String requiredScope, Set<String> tokenScopes) {
+        // AuthPolicyScope.Policy.AUTHENTICATED maps to no scope: any valid token passes.
+        if (requiredScope == null) {
+            return true;
+        }
+        // super_admin is exclusive — the blanket admin bypass must not open these endpoints.
+        if (PortalScope.SUPER_ADMIN.equals(requiredScope)) {
+            return tokenScopes.contains(PortalScope.SUPER_ADMIN);
+        }
+        return tokenScopes.contains(requiredScope) || tokenScopes.contains(PortalScope.ADMIN);
     }
 
-    if (policy == AuthPolicyScope.Policy.UNSECURED) {
-      filterChain.doFilter(request, response);
-      return;
+    private void deny(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            int status,
+            String error,
+            String message)
+            throws IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", LocalDateTime.now().toString());
+        body.put("status", status);
+        body.put("error", error);
+        body.put("message", message);
+        body.put("path", request.getRequestURI());
+
+        OBJECT_MAPPER.writeValue(response.getWriter(), body);
     }
 
-    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-    if (!(authentication instanceof HousingPlatformJwtAuthenticationToken token)
-        || !authentication.isAuthenticated()) {
-      log.warn("Unauthenticated request to secured endpoint {}", path);
-      deny(
-          request,
-          response,
-          HttpServletResponse.SC_UNAUTHORIZED,
-          "Authentication Failed",
-          "Authentication required.");
-      return;
+    private String mapPolicyToScope(AuthPolicyScope.Policy policy) {
+        return switch (policy) {
+            case UNSECURED -> null;
+            case AUTHENTICATED -> null; // Any authenticated user
+            case BUYER_SECURED -> PortalScope.BUYER;
+            case BANKER_SECURED -> PortalScope.BANKER;
+            case REALTOR_SECURED -> PortalScope.REALTOR;
+            case SUPPLIER_SECURED -> PortalScope.SUPPLIER;
+            case ADMIN_SECURED -> PortalScope.ADMIN;
+            case SUPER_ADMIN_SECURED -> PortalScope.SUPER_ADMIN;
+        };
     }
-
-    Set<String> tokenScopes =
-        token.getScopes().stream().map(String::toLowerCase).collect(Collectors.toSet());
-    String requiredScope = policy == null ? null : mapPolicyToScope(policy);
-
-    if (!isAllowed(requiredScope, tokenScopes)) {
-      log.warn(
-          "Access denied for {} — required scope: {}, action: {}, token scopes: {}",
-          path,
-          requiredScope,
-          action,
-          tokenScopes);
-      deny(
-          request,
-          response,
-          HttpServletResponse.SC_FORBIDDEN,
-          "Forbidden",
-          "You do not have permission to access this resource.");
-      return;
-    }
-
-    filterChain.doFilter(request, response);
-  }
-
-  /** Method-level annotations win over class-level ones of the same type. */
-  private Set<Annotation> resolveAnnotations(HandlerMethod handlerMethod) {
-    Set<Annotation> methodAnnotations =
-        AnnotatedElementUtils.getAllMergedAnnotations(handlerMethod.getMethod(), ANNOTATION_SET);
-    Set<Annotation> classAnnotations =
-        AnnotatedElementUtils.getAllMergedAnnotations(
-            handlerMethod.getMethod().getDeclaringClass(), ANNOTATION_SET);
-
-    Set<Annotation> merged = new HashSet<>(classAnnotations);
-    for (Annotation methodAnnotation : methodAnnotations) {
-      merged.removeIf(
-          classAnnotation ->
-              methodAnnotation.annotationType().equals(classAnnotation.annotationType()));
-      merged.add(methodAnnotation);
-    }
-    return merged;
-  }
-
-  /**
-   * The policy decides access. {@link AuthActionScope} is deliberately not enforced: tokens only
-   * ever carry the portal scopes issued by {@code AuthenticationServiceImpl}, never a fine-grained
-   * action scope, so requiring one would make the endpoint unreachable for every caller except an
-   * admin. Enforcing it is a change to make on the day action scopes are actually minted into
-   * tokens — until then it is documentation, and the policy is the gate.
-   */
-  private boolean isAllowed(String requiredScope, Set<String> tokenScopes) {
-    // AuthPolicyScope.Policy.AUTHENTICATED maps to no scope: any valid token passes.
-    if (requiredScope == null) {
-      return true;
-    }
-    // super_admin is exclusive — the blanket admin bypass must not open these endpoints.
-    if (PortalScope.SUPER_ADMIN.equals(requiredScope)) {
-      return tokenScopes.contains(PortalScope.SUPER_ADMIN);
-    }
-    return tokenScopes.contains(requiredScope) || tokenScopes.contains(PortalScope.ADMIN);
-  }
-
-  private void deny(
-      HttpServletRequest request,
-      HttpServletResponse response,
-      int status,
-      String error,
-      String message)
-      throws IOException {
-    response.setStatus(status);
-    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("timestamp", LocalDateTime.now().toString());
-    body.put("status", status);
-    body.put("error", error);
-    body.put("message", message);
-    body.put("path", request.getRequestURI());
-
-    OBJECT_MAPPER.writeValue(response.getWriter(), body);
-  }
-
-  private String mapPolicyToScope(AuthPolicyScope.Policy policy) {
-    return switch (policy) {
-      case UNSECURED -> null;
-      case AUTHENTICATED -> null; // Any authenticated user
-      case BUYER_SECURED -> PortalScope.BUYER;
-      case BANKER_SECURED -> PortalScope.BANKER;
-      case REALTOR_SECURED -> PortalScope.REALTOR;
-      case SUPPLIER_SECURED -> PortalScope.SUPPLIER;
-      case ADMIN_SECURED -> PortalScope.ADMIN;
-      case SUPER_ADMIN_SECURED -> PortalScope.SUPER_ADMIN;
-    };
-  }
 }

@@ -11,9 +11,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SupplierSubcategoryResponse {
-  private UUID id;
-  private String name;
-  private String slug;
-  private int sortOrder;
-  private boolean active;
+    private UUID id;
+    private String name;
+    private String slug;
+    private int sortOrder;
+    private boolean active;
 }

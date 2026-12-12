@@ -24,62 +24,64 @@ import org.springframework.web.bind.annotation.RestController;
 @Hidden
 public class ChapaWebhookController {
 
-  private final ChapaProperties properties;
-  private final PurchaseDepositService depositService;
-  private final PurchaseBalanceService balanceService;
-  private final ObjectMapper objectMapper;
-  private final org.springframework.beans.factory.ObjectProvider<
-          com.housingplatform.reservation.service.ReservationPaymentService>
-      reservationPayments;
-  private final org.springframework.beans.factory.ObjectProvider<
-          com.housingplatform.market.service.ProductOrderService>
-      productOrders;
+    private final ChapaProperties properties;
+    private final PurchaseDepositService depositService;
+    private final PurchaseBalanceService balanceService;
+    private final ObjectMapper objectMapper;
+    private final org.springframework.beans.factory.ObjectProvider<
+                    com.housingplatform.reservation.service.ReservationPaymentService>
+            reservationPayments;
+    private final org.springframework.beans.factory.ObjectProvider<
+                    com.housingplatform.market.service.ProductOrderService>
+            productOrders;
 
-  @PostMapping("/webhook")
-  @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
-  public ResponseEntity<Void> webhook(
-      @RequestBody String payload,
-      @RequestHeader(value = "Chapa-Signature", required = false) String chapaSignature,
-      @RequestHeader(value = "x-chapa-signature", required = false) String xChapaSignature) {
-    if (!ChapaSignature.matches(
-        properties.getWebhookSecret(), payload, chapaSignature, xChapaSignature)) {
-      log.warn("Rejected Chapa webhook with a bad or missing signature");
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    @PostMapping("/webhook")
+    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
+    public ResponseEntity<Void> webhook(
+            @RequestBody String payload,
+            @RequestHeader(value = "Chapa-Signature", required = false) String chapaSignature,
+            @RequestHeader(value = "x-chapa-signature", required = false) String xChapaSignature) {
+        if (!ChapaSignature.matches(
+                properties.getWebhookSecret(), payload, chapaSignature, xChapaSignature)) {
+            log.warn("Rejected Chapa webhook with a bad or missing signature");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        String txRef;
+        try {
+            JsonNode node = objectMapper.readTree(payload);
+            txRef = node.path("tx_ref").asText(null);
+            if (txRef == null) {
+                txRef = node.path("data").path("tx_ref").asText(null);
+            }
+            // chapa.global (v2) calls our tx_ref "merchant_reference".
+            if (txRef == null) {
+                txRef = node.path("merchant_reference").asText(null);
+            }
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+        if (txRef == null || txRef.isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        try {
+            com.housingplatform.reservation.service.ReservationPaymentService rp =
+                    reservationPayments.getIfAvailable();
+            com.housingplatform.market.service.ProductOrderService po =
+                    productOrders.getIfAvailable();
+            if (rp != null && rp.ownsTxRef(txRef)) {
+                rp.handleProviderNotification(txRef);
+            } else if (po != null && po.ownsTxRef(txRef)) {
+                po.handleProviderNotification(txRef);
+            } else if (balanceService.ownsTxRef(txRef)) {
+                balanceService.handleProviderNotification(txRef);
+            } else {
+                depositService.handleProviderNotification(txRef);
+            }
+        } catch (RuntimeException e) {
+            // Chapa retries on non-2xx; a transient verify failure should be retried, unknown refs
+            // not.
+            log.warn("Chapa webhook for {} could not be processed: {}", txRef, e.getMessage());
+        }
+        return ResponseEntity.ok().build();
     }
-    String txRef;
-    try {
-      JsonNode node = objectMapper.readTree(payload);
-      txRef = node.path("tx_ref").asText(null);
-      if (txRef == null) {
-        txRef = node.path("data").path("tx_ref").asText(null);
-      }
-      // chapa.global (v2) calls our tx_ref "merchant_reference".
-      if (txRef == null) {
-        txRef = node.path("merchant_reference").asText(null);
-      }
-    } catch (Exception e) {
-      return ResponseEntity.badRequest().build();
-    }
-    if (txRef == null || txRef.isBlank()) {
-      return ResponseEntity.badRequest().build();
-    }
-    try {
-      com.housingplatform.reservation.service.ReservationPaymentService rp =
-          reservationPayments.getIfAvailable();
-      com.housingplatform.market.service.ProductOrderService po = productOrders.getIfAvailable();
-      if (rp != null && rp.ownsTxRef(txRef)) {
-        rp.handleProviderNotification(txRef);
-      } else if (po != null && po.ownsTxRef(txRef)) {
-        po.handleProviderNotification(txRef);
-      } else if (balanceService.ownsTxRef(txRef)) {
-        balanceService.handleProviderNotification(txRef);
-      } else {
-        depositService.handleProviderNotification(txRef);
-      }
-    } catch (RuntimeException e) {
-      // Chapa retries on non-2xx; a transient verify failure should be retried, unknown refs not.
-      log.warn("Chapa webhook for {} could not be processed: {}", txRef, e.getMessage());
-    }
-    return ResponseEntity.ok().build();
-  }
 }

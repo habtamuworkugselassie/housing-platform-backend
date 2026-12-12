@@ -17,37 +17,37 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class BillOfQuantities extends BaseAuditEntity {
 
-  @Column(name = "property_id")
-  private UUID propertyId;
+    @Column(name = "property_id")
+    private UUID propertyId;
 
-  @Column(name = "project_id", insertable = false, updatable = false)
-  private UUID projectId;
+    @Column(name = "project_id", insertable = false, updatable = false)
+    private UUID projectId;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "project_id")
-  private ConstructionProject project;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "project_id")
+    private ConstructionProject project;
 
-  @Column(nullable = false)
-  private String name;
+    @Column(nullable = false)
+    private String name;
 
-  @Column(columnDefinition = "TEXT")
-  private String description;
+    @Column(columnDefinition = "TEXT")
+    private String description;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
-  private BoQStatus status;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private BoQStatus status;
 
-  @Column(precision = 19, scale = 2)
-  private BigDecimal totalEstimatedCost;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal totalEstimatedCost;
 
-  @OneToMany(mappedBy = "billOfQuantities", cascade = CascadeType.ALL, orphanRemoval = true)
-  @Builder.Default
-  private List<BoQItem> items = new ArrayList<>();
+    @OneToMany(mappedBy = "billOfQuantities", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<BoQItem> items = new ArrayList<>();
 
-  public enum BoQStatus {
-    DRAFT,
-    APPROVED,
-    IN_USE,
-    ARCHIVED
-  }
+    public enum BoQStatus {
+        DRAFT,
+        APPROVED,
+        IN_USE,
+        ARCHIVED
+    }
 }

@@ -6,9 +6,9 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface FavoritePropertyRepository extends JpaRepository<FavoriteProperty, UUID> {
-  List<FavoriteProperty> findByUserIdOrderByCreatedAtDesc(UUID userId);
+    List<FavoriteProperty> findByUserIdOrderByCreatedAtDesc(UUID userId);
 
-  boolean existsByUserIdAndPropertyId(UUID userId, UUID propertyId);
+    boolean existsByUserIdAndPropertyId(UUID userId, UUID propertyId);
 
-  void deleteByUserIdAndPropertyId(UUID userId, UUID propertyId);
+    void deleteByUserIdAndPropertyId(UUID userId, UUID propertyId);
 }

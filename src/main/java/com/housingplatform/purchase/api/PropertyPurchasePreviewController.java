@@ -21,36 +21,38 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class PropertyPurchasePreviewController {
 
-  private final PurchaseOrderService purchaseOrderService;
-  private final PurchaseOrderActorResolver actors;
-  private final com.housingplatform.property.service.PropertyDocumentService documentService;
+    private final PurchaseOrderService purchaseOrderService;
+    private final PurchaseOrderActorResolver actors;
+    private final com.housingplatform.property.service.PropertyDocumentService documentService;
 
-  @GetMapping
-  @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
-  @Operation(
-      summary = "Preview a purchase order",
-      description =
-          "Shows whether an order on this property would be cash or bank financed, and the"
-              + " financing range for each eligible offer, plus the agreements the buyer must sign"
-              + " to create the order. Public: visitors see it before signing up; a signed-in"
-              + " buyer gets the agreement rendered with their name. No side effects.")
-  public ResponseEntity<PurchasePreviewResponse> preview(
-      @PathVariable UUID propertyId,
-      @RequestParam(required = false) Currency currency,
-      @RequestParam(required = false) Currency depositCurrency) {
-    return ResponseEntity.ok(
-        purchaseOrderService.preview(
-            actors.currentOrAnonymous(), propertyId, currency, depositCurrency));
-  }
+    @GetMapping
+    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
+    @Operation(
+            summary = "Preview a purchase order",
+            description =
+                    "Shows whether an order on this property would be cash or bank financed, and the"
+                            + " financing range for each eligible offer, plus the agreements the buyer must sign"
+                            + " to create the order. Public: visitors see it before signing up; a signed-in"
+                            + " buyer gets the agreement rendered with their name. No side effects.")
+    public ResponseEntity<PurchasePreviewResponse> preview(
+            @PathVariable UUID propertyId,
+            @RequestParam(required = false) Currency currency,
+            @RequestParam(required = false) Currency depositCurrency) {
+        return ResponseEntity.ok(
+                purchaseOrderService.preview(
+                        actors.currentOrAnonymous(), propertyId, currency, depositCurrency));
+    }
 
-  @GetMapping("/documents/{documentId}/file")
-  @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
-  @Operation(
-      summary = "Open a verified property document before ordering",
-      description = "For signed-in buyers reviewing Annex A of the Promise to Purchase. Logged.")
-  public ResponseEntity<org.springframework.core.io.Resource> documentFile(
-      @PathVariable UUID propertyId, @PathVariable UUID documentId) throws java.io.IOException {
-    return com.housingplatform.property.api.DocumentFileResponses.inline(
-        documentService.verifiedFile(propertyId, documentId));
-  }
+    @GetMapping("/documents/{documentId}/file")
+    @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
+    @Operation(
+            summary = "Open a verified property document before ordering",
+            description =
+                    "For signed-in buyers reviewing Annex A of the Promise to Purchase. Logged.")
+    public ResponseEntity<org.springframework.core.io.Resource> documentFile(
+            @PathVariable UUID propertyId, @PathVariable UUID documentId)
+            throws java.io.IOException {
+        return com.housingplatform.property.api.DocumentFileResponses.inline(
+                documentService.verifiedFile(propertyId, documentId));
+    }
 }

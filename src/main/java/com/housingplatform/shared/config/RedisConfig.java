@@ -17,8 +17,8 @@ import org.springframework.context.annotation.Import;
  */
 @Configuration
 @ConditionalOnProperty(
-    name = "rate.limit.auth.enabled",
-    havingValue = "true",
-    matchIfMissing = false)
+        name = "rate.limit.auth.enabled",
+        havingValue = "true",
+        matchIfMissing = false)
 @Import(RedisAutoConfiguration.class)
 public class RedisConfig {}

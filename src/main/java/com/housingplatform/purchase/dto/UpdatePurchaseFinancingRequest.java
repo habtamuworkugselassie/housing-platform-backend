@@ -12,12 +12,12 @@ import lombok.Data;
 @Data
 public class UpdatePurchaseFinancingRequest {
 
-  @DecimalMin(value = "0.01", message = "Financed amount must be greater than 0")
-  private BigDecimal financedAmount;
+    @DecimalMin(value = "0.01", message = "Financed amount must be greater than 0")
+    private BigDecimal financedAmount;
 
-  @DecimalMin(value = "0.00", message = "Down payment cannot be negative")
-  private BigDecimal downPaymentAmount;
+    @DecimalMin(value = "0.00", message = "Down payment cannot be negative")
+    private BigDecimal downPaymentAmount;
 
-  @Min(value = 1, message = "Requested tenure must be at least 1 month")
-  private Integer requestedTenureMonths;
+    @Min(value = 1, message = "Requested tenure must be at least 1 month")
+    private Integer requestedTenureMonths;
 }

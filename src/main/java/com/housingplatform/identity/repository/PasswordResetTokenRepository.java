@@ -13,12 +13,12 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, UUID> {
 
-  Optional<PasswordResetToken> findByTokenAndUsedAtIsNullAndExpiresAtAfter(
-      String token, Instant now);
+    Optional<PasswordResetToken> findByTokenAndUsedAtIsNullAndExpiresAtAfter(
+            String token, Instant now);
 
-  void deleteByUserId(UUID userId);
+    void deleteByUserId(UUID userId);
 
-  @Modifying
-  @Query("DELETE FROM PasswordResetToken t WHERE t.expiresAt < :now")
-  int deleteExpiredTokens(@Param("now") Instant now);
+    @Modifying
+    @Query("DELETE FROM PasswordResetToken t WHERE t.expiresAt < :now")
+    int deleteExpiredTokens(@Param("now") Instant now);
 }

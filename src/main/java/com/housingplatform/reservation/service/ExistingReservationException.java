@@ -12,23 +12,23 @@ import lombok.Getter;
 @Getter
 public class ExistingReservationException extends RuntimeException {
 
-  private final String reference;
-  private final String email;
-  private final String packageName;
-  private final String status;
-  private final List<String> boothCodes;
+    private final String reference;
+    private final String email;
+    private final String packageName;
+    private final String status;
+    private final List<String> boothCodes;
 
-  public ExistingReservationException(SponsorshipReservation existing, List<String> boothCodes) {
-    super(
-        "This organization already has reservation "
-            + existing.getReference()
-            + " ("
-            + existing.getPackageName()
-            + "). Update that reservation instead of creating another.");
-    this.reference = existing.getReference();
-    this.email = existing.getEmail();
-    this.packageName = existing.getPackageName();
-    this.status = existing.getStatus().name();
-    this.boothCodes = boothCodes;
-  }
+    public ExistingReservationException(SponsorshipReservation existing, List<String> boothCodes) {
+        super(
+                "This organization already has reservation "
+                        + existing.getReference()
+                        + " ("
+                        + existing.getPackageName()
+                        + "). Update that reservation instead of creating another.");
+        this.reference = existing.getReference();
+        this.email = existing.getEmail();
+        this.packageName = existing.getPackageName();
+        this.status = existing.getStatus().name();
+        this.boothCodes = boothCodes;
+    }
 }

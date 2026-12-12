@@ -21,14 +21,25 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class SocialSeoController {
 
-  private final SeoService seo;
+    private final SeoService seo;
 
-  @GetMapping(value = "/**", produces = MediaType.TEXT_HTML_VALUE)
-  public ResponseEntity<String> page(HttpServletRequest request) {
-    SeoPage page = seo.resolve(request.getRequestURI()).orElse(null);
-    if (page == null) {
-      return ResponseEntity.status(404).contentType(MediaType.TEXT_HTML).body(SeoHtmlRenderer.render(SeoPage.builder().status(404).title("Page not found").description("").indexable(false).build()));
+    @GetMapping(value = "/**", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> page(HttpServletRequest request) {
+        SeoPage page = seo.resolve(request.getRequestURI()).orElse(null);
+        if (page == null) {
+            return ResponseEntity.status(404)
+                    .contentType(MediaType.TEXT_HTML)
+                    .body(
+                            SeoHtmlRenderer.render(
+                                    SeoPage.builder()
+                                            .status(404)
+                                            .title("Page not found")
+                                            .description("")
+                                            .indexable(false)
+                                            .build()));
+        }
+        return ResponseEntity.status(page.getStatus())
+                .contentType(MediaType.TEXT_HTML)
+                .body(SeoHtmlRenderer.render(page));
     }
-    return ResponseEntity.status(page.getStatus()).contentType(MediaType.TEXT_HTML).body(SeoHtmlRenderer.render(page));
-  }
 }

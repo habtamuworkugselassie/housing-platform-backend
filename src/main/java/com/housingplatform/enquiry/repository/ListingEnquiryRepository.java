@@ -10,10 +10,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ListingEnquiryRepository extends JpaRepository<ListingEnquiry, UUID> {
 
-  Page<ListingEnquiry> findAllByOrderByCreatedAtDesc(Pageable pageable);
+    Page<ListingEnquiry> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
-  Page<ListingEnquiry> findAllByStatusOrderByCreatedAtDesc(
-      ListingEnquiry.Status status, Pageable pageable);
+    Page<ListingEnquiry> findAllByStatusOrderByCreatedAtDesc(
+            ListingEnquiry.Status status, Pageable pageable);
 
-  long countByStatus(ListingEnquiry.Status status);
+    long countByStatus(ListingEnquiry.Status status);
 }

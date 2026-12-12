@@ -11,25 +11,25 @@ import lombok.Data;
 @Data
 public class ConstructionPhaseRequest {
 
-  @NotNull(message = "Project ID is required")
-  private UUID projectId;
+    @NotNull(message = "Project ID is required")
+    private UUID projectId;
 
-  @NotBlank(message = "Phase name is required")
-  private String name;
+    @NotBlank(message = "Phase name is required")
+    private String name;
 
-  private String description;
+    private String description;
 
-  @NotNull(message = "Phase type is required")
-  private ConstructionPhase.PhaseType type;
+    @NotNull(message = "Phase type is required")
+    private ConstructionPhase.PhaseType type;
 
-  private LocalDate startDate;
+    private LocalDate startDate;
 
-  private LocalDate plannedEndDate;
+    private LocalDate plannedEndDate;
 
-  private BigDecimal budget;
+    private BigDecimal budget;
 
-  @NotNull(message = "Sequence is required")
-  private Integer sequence;
+    @NotNull(message = "Sequence is required")
+    private Integer sequence;
 
-  private String notes;
+    private String notes;
 }

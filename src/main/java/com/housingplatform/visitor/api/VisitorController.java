@@ -28,41 +28,41 @@ import org.springframework.web.bind.annotation.RestController;
 @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
 public class VisitorController {
 
-  private final VisitorService service;
+    private final VisitorService service;
 
-  @PostMapping("/register")
-  @Operation(
-      summary = "Register to visit the expo",
-      description =
-          "Public, no account needed. Creates (or refreshes) the badge for this email and emails the QR code.")
-  public ResponseEntity<Badge> register(@Valid @RequestBody RegisterRequest request) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(service.register(request));
-  }
+    @PostMapping("/register")
+    @Operation(
+            summary = "Register to visit the expo",
+            description =
+                    "Public, no account needed. Creates (or refreshes) the badge for this email and emails the QR code.")
+    public ResponseEntity<Badge> register(@Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.register(request));
+    }
 
-  @GetMapping("/count")
-  @Operation(summary = "How many visitors have registered (public, for the landing page)")
-  public ResponseEntity<java.util.Map<String, Long>> count() {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.maxAge(5, TimeUnit.MINUTES).cachePublic())
-        .body(java.util.Map.of("registered", service.publicCount()));
-  }
+    @GetMapping("/count")
+    @Operation(summary = "How many visitors have registered (public, for the landing page)")
+    public ResponseEntity<java.util.Map<String, Long>> count() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(5, TimeUnit.MINUTES).cachePublic())
+                .body(java.util.Map.of("registered", service.publicCount()));
+    }
 
-  @GetMapping("/{code}")
-  @Operation(summary = "The badge behind a code (name, type, status)")
-  public ResponseEntity<Badge> badge(@PathVariable String code) {
-    return ResponseEntity.ok(service.badge(code));
-  }
+    @GetMapping("/{code}")
+    @Operation(summary = "The badge behind a code (name, type, status)")
+    public ResponseEntity<Badge> badge(@PathVariable String code) {
+        return ResponseEntity.ok(service.badge(code));
+    }
 
-  // No file extension on purpose: the edge proxy hands *.png paths to the static site.
-  @GetMapping(
-      value = {"/{code}/qr", "/{code}/qr.png"},
-      produces = MediaType.IMAGE_PNG_VALUE)
-  @Operation(summary = "The badge's QR code as PNG")
-  public ResponseEntity<byte[]> qr(
-      @PathVariable String code, @RequestParam(defaultValue = "440") int size) {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePublic())
-        .contentType(MediaType.IMAGE_PNG)
-        .body(service.qrPng(code, size));
-  }
+    // No file extension on purpose: the edge proxy hands *.png paths to the static site.
+    @GetMapping(
+            value = {"/{code}/qr", "/{code}/qr.png"},
+            produces = MediaType.IMAGE_PNG_VALUE)
+    @Operation(summary = "The badge's QR code as PNG")
+    public ResponseEntity<byte[]> qr(
+            @PathVariable String code, @RequestParam(defaultValue = "440") int size) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePublic())
+                .contentType(MediaType.IMAGE_PNG)
+                .body(service.qrPng(code, size));
+    }
 }

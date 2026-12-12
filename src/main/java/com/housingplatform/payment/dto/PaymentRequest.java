@@ -9,20 +9,20 @@ import lombok.Data;
 @Data
 public class PaymentRequest {
 
-  @NotNull(message = "Payment type is required")
-  private Payment.PaymentType type;
+    @NotNull(message = "Payment type is required")
+    private Payment.PaymentType type;
 
-  @NotNull(message = "Amount is required")
-  @DecimalMin(value = "0.01", message = "Amount must be greater than 0")
-  private BigDecimal amount;
+    @NotNull(message = "Amount is required")
+    @DecimalMin(value = "0.01", message = "Amount must be greater than 0")
+    private BigDecimal amount;
 
-  @NotBlank(message = "Currency is required")
-  private String currency;
+    @NotBlank(message = "Currency is required")
+    private String currency;
 
-  @NotNull(message = "Payee ID is required")
-  private UUID payeeId;
+    @NotNull(message = "Payee ID is required")
+    private UUID payeeId;
 
-  private UUID loanApplicationId;
-  private UUID orderId;
-  private String description;
+    private UUID loanApplicationId;
+    private UUID orderId;
+    private String description;
 }

@@ -10,30 +10,30 @@ import lombok.Data;
 @Data
 public class MaterialOrderItemRequest {
 
-  private UUID materialId; // Optional: if ordering from catalog
+    private UUID materialId; // Optional: if ordering from catalog
 
-  @NotBlank(message = "Material name is required")
-  private String materialName;
+    @NotBlank(message = "Material name is required")
+    private String materialName;
 
-  private String description;
+    private String description;
 
-  @NotBlank(message = "Category is required")
-  private String category;
+    @NotBlank(message = "Category is required")
+    private String category;
 
-  @NotBlank(message = "Unit is required")
-  private String unit;
+    @NotBlank(message = "Unit is required")
+    private String unit;
 
-  @NotNull(message = "Quantity is required")
-  @Positive(message = "Quantity must be positive")
-  private BigDecimal quantity;
+    @NotNull(message = "Quantity is required")
+    @Positive(message = "Quantity must be positive")
+    private BigDecimal quantity;
 
-  @NotNull(message = "Unit price is required")
-  @Positive(message = "Unit price must be positive")
-  private BigDecimal unitPrice;
+    @NotNull(message = "Unit price is required")
+    @Positive(message = "Unit price must be positive")
+    private BigDecimal unitPrice;
 
-  private String brand;
+    private String brand;
 
-  private String specifications;
+    private String specifications;
 
-  private Integer sequence;
+    private Integer sequence;
 }

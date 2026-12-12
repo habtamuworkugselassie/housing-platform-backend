@@ -12,16 +12,16 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface BoothRepository extends JpaRepository<Booth, UUID> {
 
-  List<Booth> findAllByOrderByBlockAscMapRowAscMapColAsc();
+    List<Booth> findAllByOrderByBlockAscMapRowAscMapColAsc();
 
-  List<Booth> findByCodeInIgnoreCase(Collection<String> codes);
+    List<Booth> findByCodeInIgnoreCase(Collection<String> codes);
 
-  List<Booth> findByReservationId(UUID reservationId);
+    List<Booth> findByReservationId(UUID reservationId);
 
-  List<Booth> findByStatusAndHoldExpiresAtBefore(Booth.Status status, LocalDateTime before);
+    List<Booth> findByStatusAndHoldExpiresAtBefore(Booth.Status status, LocalDateTime before);
 
-  long countByStatus(Booth.Status status);
+    long countByStatus(Booth.Status status);
 
-  @Query("select b.status, count(b) from Booth b group by b.status")
-  List<Object[]> countsByStatus();
+    @Query("select b.status, count(b) from Booth b group by b.status")
+    List<Object[]> countsByStatus();
 }

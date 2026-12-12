@@ -12,15 +12,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OrganizationMediaItem {
-  private UUID id;
-  private String url;
-  private String caption;
-  private Integer displayOrder;
-  private Boolean isPrimary;
-  private String mediaKind; // IMAGE, VIDEO, LOGO
-  private String reviewStatus; // PENDING, APPROVED, REJECTED
-  private String reviewNote;
-  private UUID organizationId;
-  private String organizationName;
-  private LocalDateTime createdAt;
+    private UUID id;
+    private String url;
+    private String caption;
+    private Integer displayOrder;
+    private Boolean isPrimary;
+    private String mediaKind; // IMAGE, VIDEO, LOGO
+    private String reviewStatus; // PENDING, APPROVED, REJECTED
+    private String reviewNote;
+    private UUID organizationId;
+    private String organizationName;
+    private LocalDateTime createdAt;
 }

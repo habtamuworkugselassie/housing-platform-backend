@@ -8,8 +8,8 @@ import java.util.UUID;
 /** Settings a signed-in user manages for themselves on their profile. */
 public interface AccountSettingsService {
 
-  /** Sets a first password, or changes the current one (which must then be given). */
-  UserResponse changePassword(UUID userId, ChangePasswordRequest request);
+    /** Sets a first password, or changes the current one (which must then be given). */
+    UserResponse changePassword(UUID userId, ChangePasswordRequest request);
 
-  UserResponse updatePaymentPreferences(UUID userId, PaymentPreferencesRequest request);
+    UserResponse updatePaymentPreferences(UUID userId, PaymentPreferencesRequest request);
 }

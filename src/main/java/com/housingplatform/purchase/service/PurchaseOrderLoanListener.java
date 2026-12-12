@@ -13,11 +13,12 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class PurchaseOrderLoanListener {
 
-  private final PurchaseOrderService purchaseOrderService;
+    private final PurchaseOrderService purchaseOrderService;
 
-  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
-  public void onLoanStatusChanged(LoanApplicationStatusChangedEvent event) {
-    purchaseOrderService.applyLoanApplicationStatus(event.loanApplicationId(), event.toStatus());
-  }
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onLoanStatusChanged(LoanApplicationStatusChangedEvent event) {
+        purchaseOrderService.applyLoanApplicationStatus(
+                event.loanApplicationId(), event.toStatus());
+    }
 }

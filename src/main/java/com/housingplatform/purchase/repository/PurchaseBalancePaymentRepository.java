@@ -7,11 +7,11 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PurchaseBalancePaymentRepository
-    extends JpaRepository<PurchaseBalancePayment, UUID> {
+        extends JpaRepository<PurchaseBalancePayment, UUID> {
 
-  List<PurchaseBalancePayment> findByPurchaseOrderIdOrderByCreatedAtAsc(UUID orderId);
+    List<PurchaseBalancePayment> findByPurchaseOrderIdOrderByCreatedAtAsc(UUID orderId);
 
-  Optional<PurchaseBalancePayment> findByTxRef(String txRef);
+    Optional<PurchaseBalancePayment> findByTxRef(String txRef);
 
-  Optional<PurchaseBalancePayment> findByIdAndPurchaseOrderId(UUID id, UUID orderId);
+    Optional<PurchaseBalancePayment> findByIdAndPurchaseOrderId(UUID id, UUID orderId);
 }

@@ -21,47 +21,52 @@ import org.springframework.web.bind.annotation.*;
 @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
 public class PropertyReviewController {
 
-  private final ReviewService reviewService;
+    private final ReviewService reviewService;
 
-  @GetMapping
-  @Operation(summary = "List property reviews", description = "Returns all reviews for a property.")
-  public ResponseEntity<List<ReviewDto>> getReviews(
-      @Parameter(description = "Property id", required = true) @PathVariable UUID propertyId) {
-    return ResponseEntity.ok(reviewService.getReviewsByPropertyId(propertyId));
-  }
+    @GetMapping
+    @Operation(
+            summary = "List property reviews",
+            description = "Returns all reviews for a property.")
+    public ResponseEntity<List<ReviewDto>> getReviews(
+            @Parameter(description = "Property id", required = true) @PathVariable
+                    UUID propertyId) {
+        return ResponseEntity.ok(reviewService.getReviewsByPropertyId(propertyId));
+    }
 
-  @PostMapping
-  @Operation(summary = "Create property review", description = "Adds a review for a property.")
-  public ResponseEntity<ReviewDto> createReview(
-      @Parameter(description = "Property id", required = true) @PathVariable UUID propertyId,
-      @RequestBody ReviewDto reviewDto) {
-    return ResponseEntity.ok(reviewService.createReview(propertyId, reviewDto));
-  }
+    @PostMapping
+    @Operation(summary = "Create property review", description = "Adds a review for a property.")
+    public ResponseEntity<ReviewDto> createReview(
+            @Parameter(description = "Property id", required = true) @PathVariable UUID propertyId,
+            @RequestBody ReviewDto reviewDto) {
+        return ResponseEntity.ok(reviewService.createReview(propertyId, reviewDto));
+    }
 
-  @PutMapping("/{reviewId}")
-  @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
-  @Operation(
-      summary = "Update property review",
-      description = "Updates a review you submitted for this property. Requires authentication.")
-  public ResponseEntity<ReviewDto> updateReview(
-      @Parameter(description = "Property id", required = true) @PathVariable UUID propertyId,
-      @Parameter(description = "Review id", required = true) @PathVariable UUID reviewId,
-      @RequestBody ReviewDto reviewDto) {
-    UUID actorId = UserContext.getCurrentUserId();
-    return ResponseEntity.ok(
-        reviewService.updatePropertyReview(propertyId, reviewId, actorId, reviewDto));
-  }
+    @PutMapping("/{reviewId}")
+    @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
+    @Operation(
+            summary = "Update property review",
+            description =
+                    "Updates a review you submitted for this property. Requires authentication.")
+    public ResponseEntity<ReviewDto> updateReview(
+            @Parameter(description = "Property id", required = true) @PathVariable UUID propertyId,
+            @Parameter(description = "Review id", required = true) @PathVariable UUID reviewId,
+            @RequestBody ReviewDto reviewDto) {
+        UUID actorId = UserContext.getCurrentUserId();
+        return ResponseEntity.ok(
+                reviewService.updatePropertyReview(propertyId, reviewId, actorId, reviewDto));
+    }
 
-  @DeleteMapping("/{reviewId}")
-  @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  @Operation(
-      summary = "Delete property review",
-      description = "Deletes a review you submitted for this property. Requires authentication.")
-  public void deleteReview(
-      @Parameter(description = "Property id", required = true) @PathVariable UUID propertyId,
-      @Parameter(description = "Review id", required = true) @PathVariable UUID reviewId) {
-    UUID actorId = UserContext.getCurrentUserId();
-    reviewService.deletePropertyReview(propertyId, reviewId, actorId);
-  }
+    @DeleteMapping("/{reviewId}")
+    @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            summary = "Delete property review",
+            description =
+                    "Deletes a review you submitted for this property. Requires authentication.")
+    public void deleteReview(
+            @Parameter(description = "Property id", required = true) @PathVariable UUID propertyId,
+            @Parameter(description = "Review id", required = true) @PathVariable UUID reviewId) {
+        UUID actorId = UserContext.getCurrentUserId();
+        reviewService.deletePropertyReview(propertyId, reviewId, actorId);
+    }
 }

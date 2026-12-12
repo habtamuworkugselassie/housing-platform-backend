@@ -6,13 +6,13 @@ import lombok.Data;
 @Data
 public class SupplierSubcategoryRequest {
 
-  @NotBlank(message = "Name is required")
-  private String name;
+    @NotBlank(message = "Name is required")
+    private String name;
 
-  /** URL-safe code; generated from name when omitted. */
-  private String slug;
+    /** URL-safe code; generated from name when omitted. */
+    private String slug;
 
-  private Integer sortOrder;
+    private Integer sortOrder;
 
-  private Boolean active;
+    private Boolean active;
 }

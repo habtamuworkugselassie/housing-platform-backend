@@ -9,22 +9,24 @@ import lombok.Data;
 @Data
 public class UserUpdateRequest {
 
-  // Optional fields - only update if provided
-  private String firstName;
-  private String lastName;
-  private String phoneNumber;
+    // Optional fields - only update if provided
+    private String firstName;
+    private String lastName;
+    private String phoneNumber;
 
-  @Email(message = "Email should be valid")
-  private String email;
+    @Email(message = "Email should be valid")
+    private String email;
 
-  // Admin-only fields
-  private Set<User.UserRole> roles;
-  private User.UserStatus status;
-  private Boolean enabled; // For backward compatibility with frontend
+    // Admin-only fields
+    private Set<User.UserRole> roles;
+    private User.UserStatus status;
+    private Boolean enabled; // For backward compatibility with frontend
 
-  /** Admin: link user to an organization (must match realtor/banker/supplier roles). */
-  private UUID organizationId;
+    /** Admin: link user to an organization (must match realtor/banker/supplier roles). */
+    private UUID organizationId;
 
-  /** Admin: when true, clears the user's organization link. Omit when not changing organization. */
-  private Boolean clearOrganization;
+    /**
+     * Admin: when true, clears the user's organization link. Omit when not changing organization.
+     */
+    private Boolean clearOrganization;
 }

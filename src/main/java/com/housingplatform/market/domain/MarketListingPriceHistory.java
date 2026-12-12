@@ -16,23 +16,23 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class MarketListingPriceHistory extends BaseEntity {
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "listing_id")
-  private MarketListing listing;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "listing_id")
+    private MarketListing listing;
 
-  @Column(name = "unit_price", precision = 19, scale = 2)
-  private BigDecimal unitPrice;
+    @Column(name = "unit_price", precision = 19, scale = 2)
+    private BigDecimal unitPrice;
 
-  @Column(name = "price_from", precision = 19, scale = 2)
-  private BigDecimal priceFrom;
+    @Column(name = "price_from", precision = 19, scale = 2)
+    private BigDecimal priceFrom;
 
-  @Column(name = "price_to", precision = 19, scale = 2)
-  private BigDecimal priceTo;
+    @Column(name = "price_to", precision = 19, scale = 2)
+    private BigDecimal priceTo;
 
-  @Column(nullable = false, length = 10)
-  @Builder.Default
-  private String currency = "ETB";
+    @Column(nullable = false, length = 10)
+    @Builder.Default
+    private String currency = "ETB";
 
-  @Column(name = "recorded_at", nullable = false)
-  private LocalDateTime recordedAt;
+    @Column(name = "recorded_at", nullable = false)
+    private LocalDateTime recordedAt;
 }

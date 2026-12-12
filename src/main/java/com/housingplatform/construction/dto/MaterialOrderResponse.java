@@ -12,53 +12,53 @@ import lombok.Data;
 @Data
 public class MaterialOrderResponse {
 
-  private UUID id;
+    private UUID id;
 
-  private String orderNumber;
+    private String orderNumber;
 
-  private UUID projectId;
+    private UUID projectId;
 
-  private String projectName;
+    private String projectName;
 
-  private UUID supplierId;
+    private UUID supplierId;
 
-  private String supplierName;
+    private String supplierName;
 
-  private UUID orderedBy;
+    private UUID orderedBy;
 
-  private String orderedByName;
+    private String orderedByName;
 
-  private MaterialOrder.OrderStatus status;
+    private MaterialOrder.OrderStatus status;
 
-  private LocalDate orderDate;
+    private LocalDate orderDate;
 
-  private LocalDate expectedDeliveryDate;
+    private LocalDate expectedDeliveryDate;
 
-  private LocalDate actualDeliveryDate;
+    private LocalDate actualDeliveryDate;
 
-  private BigDecimal subtotal;
+    private BigDecimal subtotal;
 
-  private BigDecimal taxAmount;
+    private BigDecimal taxAmount;
 
-  private BigDecimal shippingCost;
+    private BigDecimal shippingCost;
 
-  private BigDecimal totalAmount;
+    private BigDecimal totalAmount;
 
-  private Currency currency;
+    private Currency currency;
 
-  private String notes;
+    private String notes;
 
-  private String deliveryAddress;
+    private String deliveryAddress;
 
-  private String deliveryCity;
+    private String deliveryCity;
 
-  private String deliveryState;
+    private String deliveryState;
 
-  private String deliveryCountry;
+    private String deliveryCountry;
 
-  private List<MaterialOrderItemResponse> items;
+    private List<MaterialOrderItemResponse> items;
 
-  private LocalDateTime createdAt;
+    private LocalDateTime createdAt;
 
-  private LocalDateTime updatedAt;
+    private LocalDateTime updatedAt;
 }

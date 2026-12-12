@@ -13,20 +13,22 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Root", description = "Root API endpoint")
 public class RootController {
 
-  @GetMapping("/")
-  @Operation(summary = "API root", description = "Returns API information and available endpoints")
-  public ResponseEntity<Map<String, Object>> root() {
-    Map<String, Object> response = new HashMap<>();
-    response.put("service", "Ethio Build Connect API");
-    response.put("version", "1.0.0");
-    response.put("status", "UP");
-    response.put(
-        "endpoints",
-        Map.of(
-            "api", "/api/v1/",
-            "health", "/actuator/health",
-            "swagger", "/swagger-ui.html",
-            "api-docs", "/api-docs"));
-    return ResponseEntity.ok(response);
-  }
+    @GetMapping("/")
+    @Operation(
+            summary = "API root",
+            description = "Returns API information and available endpoints")
+    public ResponseEntity<Map<String, Object>> root() {
+        Map<String, Object> response = new HashMap<>();
+        response.put("service", "Ethio Build Connect API");
+        response.put("version", "1.0.0");
+        response.put("status", "UP");
+        response.put(
+                "endpoints",
+                Map.of(
+                        "api", "/api/v1/",
+                        "health", "/actuator/health",
+                        "swagger", "/swagger-ui.html",
+                        "api-docs", "/api-docs"));
+        return ResponseEntity.ok(response);
+    }
 }

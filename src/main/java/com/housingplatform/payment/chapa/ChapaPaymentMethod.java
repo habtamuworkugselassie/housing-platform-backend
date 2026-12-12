@@ -9,20 +9,20 @@ import java.util.List;
  * so {@link #CARD} sends no preference and the checkout shows every enabled method.
  */
 public enum ChapaPaymentMethod {
-  TELEBIRR("telebirr"),
-  CBE_BIRR("cbebirr"),
-  MPESA("mpesa"),
-  AWASH_BIRR("awashbirr"),
-  CARD(null);
+    TELEBIRR("telebirr"),
+    CBE_BIRR("cbebirr"),
+    MPESA("mpesa"),
+    AWASH_BIRR("awashbirr"),
+    CARD(null);
 
-  private final String chapaCode;
+    private final String chapaCode;
 
-  ChapaPaymentMethod(String chapaCode) {
-    this.chapaCode = chapaCode;
-  }
+    ChapaPaymentMethod(String chapaCode) {
+        this.chapaCode = chapaCode;
+    }
 
-  /** The {@code preferred_payment_methods} value for this choice; empty means "show all". */
-  public List<String> preferredPaymentMethods() {
-    return chapaCode == null ? List.of() : List.of(chapaCode);
-  }
+    /** The {@code preferred_payment_methods} value for this choice; empty means "show all". */
+    public List<String> preferredPaymentMethods() {
+        return chapaCode == null ? List.of() : List.of(chapaCode);
+    }
 }

@@ -28,234 +28,278 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class MarketQuoteService {
 
-  /** A request nobody answered is closed after this many days. */
-  static final int REQUEST_TTL_DAYS = 14;
+    /** A request nobody answered is closed after this many days. */
+    static final int REQUEST_TTL_DAYS = 14;
 
-  private final QuoteRequestRepository requests;
-  private final QuoteRepository quotes;
-  private final MarketListingRepository listings;
-  private final MarketListingService listingService;
-  private final ProductOrderService orders;
-  private final UserRepository users;
-  private final MarketNotifier notifier;
+    private final QuoteRequestRepository requests;
+    private final QuoteRepository quotes;
+    private final MarketListingRepository listings;
+    private final MarketListingService listingService;
+    private final ProductOrderService orders;
+    private final UserRepository users;
+    private final MarketNotifier notifier;
 
-  // ------------------------------------------------------------------ buyer
+    // ------------------------------------------------------------------ buyer
 
-  @Transactional
-  public QuoteRequestResponse create(QuoteRequestCreate r) {
-    UUID userId = UserContext.getCurrentUserId();
-    MarketListing l =
-        listings.findById(r.getListingId()).orElseThrow(() -> new ResourceNotFoundException("Listing", r.getListingId()));
-    if (!l.isPublic()) throw new BusinessException("This listing is not available");
-    UUID orgId = UserContext.getCurrentUserOrganizationId().orElse(null);
-    if (orgId != null && orgId.equals(l.getOrganization().getId())) {
-      throw new BusinessException("You cannot request a quote from your own organization");
+    @Transactional
+    public QuoteRequestResponse create(QuoteRequestCreate r) {
+        UUID userId = UserContext.getCurrentUserId();
+        MarketListing l =
+                listings.findById(r.getListingId())
+                        .orElseThrow(
+                                () -> new ResourceNotFoundException("Listing", r.getListingId()));
+        if (!l.isPublic()) throw new BusinessException("This listing is not available");
+        UUID orgId = UserContext.getCurrentUserOrganizationId().orElse(null);
+        if (orgId != null && orgId.equals(l.getOrganization().getId())) {
+            throw new BusinessException("You cannot request a quote from your own organization");
+        }
+        QuoteRequest q =
+                QuoteRequest.builder()
+                        .listing(l)
+                        .seller(l.getOrganization())
+                        .buyerUserId(userId)
+                        .buyerOrgId(orgId)
+                        .quantity(r.getQuantity())
+                        .unit(r.getUnit() != null ? r.getUnit() : l.getUnit())
+                        .message(trim(r.getMessage(), 4000))
+                        .deliveryRegion(trim(r.getDeliveryRegion(), 255))
+                        .neededBy(r.getNeededBy())
+                        .expiresAt(LocalDateTime.now().plusDays(REQUEST_TTL_DAYS))
+                        .build();
+        q = requests.save(q);
+        listings.incrementEnquiries(l.getId());
+        notifier.quoteRequested(q);
+        return toResponse(q, false);
     }
-    QuoteRequest q =
-        QuoteRequest.builder()
-            .listing(l)
-            .seller(l.getOrganization())
-            .buyerUserId(userId)
-            .buyerOrgId(orgId)
-            .quantity(r.getQuantity())
-            .unit(r.getUnit() != null ? r.getUnit() : l.getUnit())
-            .message(trim(r.getMessage(), 4000))
-            .deliveryRegion(trim(r.getDeliveryRegion(), 255))
-            .neededBy(r.getNeededBy())
-            .expiresAt(LocalDateTime.now().plusDays(REQUEST_TTL_DAYS))
-            .build();
-    q = requests.save(q);
-    listings.incrementEnquiries(l.getId());
-    notifier.quoteRequested(q);
-    return toResponse(q, false);
-  }
 
-  @Transactional(readOnly = true)
-  public List<QuoteRequestResponse> mine() {
-    UUID userId = UserContext.getCurrentUserId();
-    return requests.findByBuyerUserIdOrderByCreatedAtDesc(userId).stream().map(q -> toResponse(q, false)).toList();
-  }
-
-  @Transactional(readOnly = true)
-  public QuoteRequestResponse one(UUID id) {
-    QuoteRequest q = load(id);
-    boolean buyer = q.getBuyerUserId().equals(UserContext.getCurrentUserId());
-    boolean seller = isSeller(q);
-    if (!buyer && !seller && !UserContext.isAdmin()) throw new ResourceNotFoundException("QuoteRequest", id);
-    return toResponse(q, seller || UserContext.isAdmin());
-  }
-
-  @Transactional
-  public QuoteRequestResponse cancel(UUID id) {
-    QuoteRequest q = loadOwn(id);
-    if (q.getStatus() == QuoteRequest.Status.ACCEPTED) throw new BusinessException("An accepted request cannot be cancelled");
-    q.setStatus(QuoteRequest.Status.CANCELLED);
-    q.getQuotes().forEach(x -> { if (x.getStatus() == Quote.Status.SENT) x.setStatus(Quote.Status.REJECTED); });
-    return toResponse(requests.save(q), false);
-  }
-
-  /** Accepts one of the seller's quotes and places the order it describes. */
-  @Transactional
-  public ProductOrderResponse accept(UUID requestId, UUID quoteId, ProductOrderCreate details) {
-    QuoteRequest q = loadOwn(requestId);
-    Quote quote =
-        q.getQuotes().stream().filter(x -> x.getId().equals(quoteId)).findFirst()
-            .orElseThrow(() -> new ResourceNotFoundException("Quote", quoteId));
-    if (quote.getStatus() != Quote.Status.SENT) throw new BusinessException("This quote is no longer open");
-    if (quote.isExpired()) {
-      quote.setStatus(Quote.Status.EXPIRED);
-      throw new BusinessException("This quote has expired; ask the seller for a new one");
+    @Transactional(readOnly = true)
+    public List<QuoteRequestResponse> mine() {
+        UUID userId = UserContext.getCurrentUserId();
+        return requests.findByBuyerUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(q -> toResponse(q, false))
+                .toList();
     }
-    ProductOrder order = orders.placeFromQuote(q, quote, details);
-    quote.setStatus(Quote.Status.ACCEPTED);
-    quote.setOrderId(order.getId());
-    q.getQuotes().forEach(x -> { if (x != quote && x.getStatus() == Quote.Status.SENT) x.setStatus(Quote.Status.REJECTED); });
-    q.setStatus(QuoteRequest.Status.ACCEPTED);
-    requests.save(q);
-    notifier.quoteAccepted(q, order);
-    return orders.toResponse(order);
-  }
 
-  // ------------------------------------------------------------------ seller
-
-  @Transactional(readOnly = true)
-  public List<QuoteRequestResponse> inbox() {
-    Organization org = listingService.sellerOrganization();
-    return requests.findBySellerIdOrderByCreatedAtDesc(org.getId()).stream().map(q -> toResponse(q, true)).toList();
-  }
-
-  @Transactional
-  public QuoteRequestResponse quote(UUID requestId, QuoteCreate r) {
-    QuoteRequest q = loadForSeller(requestId);
-    if (q.getStatus() != QuoteRequest.Status.OPEN && q.getStatus() != QuoteRequest.Status.QUOTED) {
-      throw new BusinessException("This request is " + q.getStatus().name().toLowerCase());
+    @Transactional(readOnly = true)
+    public QuoteRequestResponse one(UUID id) {
+        QuoteRequest q = load(id);
+        boolean buyer = q.getBuyerUserId().equals(UserContext.getCurrentUserId());
+        boolean seller = isSeller(q);
+        if (!buyer && !seller && !UserContext.isAdmin())
+            throw new ResourceNotFoundException("QuoteRequest", id);
+        return toResponse(q, seller || UserContext.isAdmin());
     }
-    q.getQuotes().forEach(x -> { if (x.getStatus() == Quote.Status.SENT) x.setStatus(Quote.Status.WITHDRAWN); });
-    Quote quote =
-        Quote.builder()
-            .request(q)
-            .unitPrice(r.getUnitPrice())
-            .quantity(r.getQuantity())
-            .currency(q.getListing().getCurrency())
-            .vatInclusive(r.getVatInclusive() == null || r.getVatInclusive())
-            .leadTimeDays(r.getLeadTimeDays())
-            .validUntil(r.getValidUntil())
-            .notes(trim(r.getNotes(), 4000))
-            .build();
-    q.getQuotes().add(0, quote);
-    q.setStatus(QuoteRequest.Status.QUOTED);
-    q = requests.save(q);
-    notifier.quoteSent(q);
-    return toResponse(q, true);
-  }
 
-  @Transactional
-  public QuoteRequestResponse decline(UUID requestId, String reason) {
-    QuoteRequest q = loadForSeller(requestId);
-    if (q.getStatus() == QuoteRequest.Status.ACCEPTED) throw new BusinessException("The request was already accepted");
-    q.setStatus(QuoteRequest.Status.DECLINED);
-    q.setDeclineReason(trim(reason, 500));
-    q.getQuotes().forEach(x -> { if (x.getStatus() == Quote.Status.SENT) x.setStatus(Quote.Status.WITHDRAWN); });
-    q = requests.save(q);
-    notifier.quoteDeclined(q);
-    return toResponse(q, true);
-  }
+    @Transactional
+    public QuoteRequestResponse cancel(UUID id) {
+        QuoteRequest q = loadOwn(id);
+        if (q.getStatus() == QuoteRequest.Status.ACCEPTED)
+            throw new BusinessException("An accepted request cannot be cancelled");
+        q.setStatus(QuoteRequest.Status.CANCELLED);
+        q.getQuotes()
+                .forEach(
+                        x -> {
+                            if (x.getStatus() == Quote.Status.SENT)
+                                x.setStatus(Quote.Status.REJECTED);
+                        });
+        return toResponse(requests.save(q), false);
+    }
 
-  // ------------------------------------------------------------------ internals
+    /** Accepts one of the seller's quotes and places the order it describes. */
+    @Transactional
+    public ProductOrderResponse accept(UUID requestId, UUID quoteId, ProductOrderCreate details) {
+        QuoteRequest q = loadOwn(requestId);
+        Quote quote =
+                q.getQuotes().stream()
+                        .filter(x -> x.getId().equals(quoteId))
+                        .findFirst()
+                        .orElseThrow(() -> new ResourceNotFoundException("Quote", quoteId));
+        if (quote.getStatus() != Quote.Status.SENT)
+            throw new BusinessException("This quote is no longer open");
+        if (quote.isExpired()) {
+            quote.setStatus(Quote.Status.EXPIRED);
+            throw new BusinessException("This quote has expired; ask the seller for a new one");
+        }
+        ProductOrder order = orders.placeFromQuote(q, quote, details);
+        quote.setStatus(Quote.Status.ACCEPTED);
+        quote.setOrderId(order.getId());
+        q.getQuotes()
+                .forEach(
+                        x -> {
+                            if (x != quote && x.getStatus() == Quote.Status.SENT)
+                                x.setStatus(Quote.Status.REJECTED);
+                        });
+        q.setStatus(QuoteRequest.Status.ACCEPTED);
+        requests.save(q);
+        notifier.quoteAccepted(q, order);
+        return orders.toResponse(order);
+    }
 
-  private QuoteRequest load(UUID id) {
-    return requests.findById(id).orElseThrow(() -> new ResourceNotFoundException("QuoteRequest", id));
-  }
+    // ------------------------------------------------------------------ seller
 
-  private QuoteRequest loadOwn(UUID id) {
-    QuoteRequest q = load(id);
-    if (!q.getBuyerUserId().equals(UserContext.getCurrentUserId())) throw new ResourceNotFoundException("QuoteRequest", id);
-    return q;
-  }
+    @Transactional(readOnly = true)
+    public List<QuoteRequestResponse> inbox() {
+        Organization org = listingService.sellerOrganization();
+        return requests.findBySellerIdOrderByCreatedAtDesc(org.getId()).stream()
+                .map(q -> toResponse(q, true))
+                .toList();
+    }
 
-  private QuoteRequest loadForSeller(UUID id) {
-    QuoteRequest q = load(id);
-    if (!isSeller(q)) throw new ForbiddenOperationException("This request belongs to another seller");
-    return q;
-  }
+    @Transactional
+    public QuoteRequestResponse quote(UUID requestId, QuoteCreate r) {
+        QuoteRequest q = loadForSeller(requestId);
+        if (q.getStatus() != QuoteRequest.Status.OPEN
+                && q.getStatus() != QuoteRequest.Status.QUOTED) {
+            throw new BusinessException("This request is " + q.getStatus().name().toLowerCase());
+        }
+        q.getQuotes()
+                .forEach(
+                        x -> {
+                            if (x.getStatus() == Quote.Status.SENT)
+                                x.setStatus(Quote.Status.WITHDRAWN);
+                        });
+        Quote quote =
+                Quote.builder()
+                        .request(q)
+                        .unitPrice(r.getUnitPrice())
+                        .quantity(r.getQuantity())
+                        .currency(q.getListing().getCurrency())
+                        .vatInclusive(r.getVatInclusive() == null || r.getVatInclusive())
+                        .leadTimeDays(r.getLeadTimeDays())
+                        .validUntil(r.getValidUntil())
+                        .notes(trim(r.getNotes(), 4000))
+                        .build();
+        q.getQuotes().add(0, quote);
+        q.setStatus(QuoteRequest.Status.QUOTED);
+        q = requests.save(q);
+        notifier.quoteSent(q);
+        return toResponse(q, true);
+    }
 
-  private boolean isSeller(QuoteRequest q) {
-    return UserContext.getCurrentUserOrganizationId().map(o -> o.equals(q.getSeller().getId())).orElse(false);
-  }
+    @Transactional
+    public QuoteRequestResponse decline(UUID requestId, String reason) {
+        QuoteRequest q = loadForSeller(requestId);
+        if (q.getStatus() == QuoteRequest.Status.ACCEPTED)
+            throw new BusinessException("The request was already accepted");
+        q.setStatus(QuoteRequest.Status.DECLINED);
+        q.setDeclineReason(trim(reason, 500));
+        q.getQuotes()
+                .forEach(
+                        x -> {
+                            if (x.getStatus() == Quote.Status.SENT)
+                                x.setStatus(Quote.Status.WITHDRAWN);
+                        });
+        q = requests.save(q);
+        notifier.quoteDeclined(q);
+        return toResponse(q, true);
+    }
 
-  static String trim(String s, int max) {
-    if (s == null || s.isBlank()) return null;
-    String t = s.trim();
-    return t.length() > max ? t.substring(0, max) : t;
-  }
+    // ------------------------------------------------------------------ internals
 
-  public QuoteRequestResponse toResponse(QuoteRequest q, boolean withBuyer) {
-    MarketListing l = q.getListing();
-    SellerSummary seller = listingService.toResponse(l, false).getSeller();
-    return QuoteRequestResponse.builder()
-        .id(q.getId())
-        .listing(listingRef(l))
-        .seller(seller)
-        .buyer(withBuyer ? buyer(q.getBuyerUserId(), q.getBuyerOrgId()) : null)
-        .quantity(q.getQuantity())
-        .unit(q.getUnit())
-        .message(q.getMessage())
-        .deliveryRegion(q.getDeliveryRegion())
-        .neededBy(q.getNeededBy())
-        .status(q.getStatus())
-        .declineReason(q.getDeclineReason())
-        .expiresAt(q.getExpiresAt())
-        .quotes(q.getQuotes().stream().map(MarketQuoteService::toQuote).toList())
-        .createdAt(q.getCreatedAt())
-        .updatedAt(q.getUpdatedAt())
-        .build();
-  }
+    private QuoteRequest load(UUID id) {
+        return requests.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("QuoteRequest", id));
+    }
 
-  static QuoteResponse toQuote(Quote x) {
-    return QuoteResponse.builder()
-        .id(x.getId())
-        .requestId(x.getRequest().getId())
-        .unitPrice(x.getUnitPrice())
-        .quantity(x.getQuantity())
-        .total(x.total())
-        .currency(x.getCurrency())
-        .vatInclusive(x.isVatInclusive())
-        .leadTimeDays(x.getLeadTimeDays())
-        .validUntil(x.getValidUntil())
-        .notes(x.getNotes())
-        .status(x.getStatus())
-        .expired(x.getStatus() == Quote.Status.SENT && x.isExpired())
-        .orderId(x.getOrderId())
-        .createdAt(x.getCreatedAt())
-        .build();
-  }
+    private QuoteRequest loadOwn(UUID id) {
+        QuoteRequest q = load(id);
+        if (!q.getBuyerUserId().equals(UserContext.getCurrentUserId()))
+            throw new ResourceNotFoundException("QuoteRequest", id);
+        return q;
+    }
 
-  static ListingRef listingRef(MarketListing l) {
-    return ListingRef.builder()
-        .id(l.getId())
-        .slug(l.getSlug())
-        .title(l.getTitle())
-        .unit(l.getUnit())
-        .imageUrl(l.getImages().isEmpty() ? null : l.getImages().get(0).getImageUrl())
-        .unitPrice(l.getUnitPrice())
-        .currency(l.getCurrency())
-        .vatInclusive(l.isVatInclusive())
-        .build();
-  }
+    private QuoteRequest loadForSeller(UUID id) {
+        QuoteRequest q = load(id);
+        if (!isSeller(q))
+            throw new ForbiddenOperationException("This request belongs to another seller");
+        return q;
+    }
 
-  BuyerSummary buyer(UUID userId, UUID orgId) {
-    User u = users.findById(userId).orElse(null);
-    return BuyerSummary.builder()
-        .userId(userId)
-        .name(u == null ? null : ((nz(u.getFirstName()) + " " + nz(u.getLastName())).trim()))
-        .email(u == null ? null : u.getEmail())
-        .phone(u == null ? null : u.getPhoneNumber())
-        .organizationId(orgId)
-        .organizationName(u != null && u.getOrganization() != null ? u.getOrganization().getName() : null)
-        .build();
-  }
+    private boolean isSeller(QuoteRequest q) {
+        return UserContext.getCurrentUserOrganizationId()
+                .map(o -> o.equals(q.getSeller().getId()))
+                .orElse(false);
+    }
 
-  private static String nz(String s) {
-    return s == null ? "" : s;
-  }
+    static String trim(String s, int max) {
+        if (s == null || s.isBlank()) return null;
+        String t = s.trim();
+        return t.length() > max ? t.substring(0, max) : t;
+    }
+
+    public QuoteRequestResponse toResponse(QuoteRequest q, boolean withBuyer) {
+        MarketListing l = q.getListing();
+        SellerSummary seller = listingService.toResponse(l, false).getSeller();
+        return QuoteRequestResponse.builder()
+                .id(q.getId())
+                .listing(listingRef(l))
+                .seller(seller)
+                .buyer(withBuyer ? buyer(q.getBuyerUserId(), q.getBuyerOrgId()) : null)
+                .quantity(q.getQuantity())
+                .unit(q.getUnit())
+                .message(q.getMessage())
+                .deliveryRegion(q.getDeliveryRegion())
+                .neededBy(q.getNeededBy())
+                .status(q.getStatus())
+                .declineReason(q.getDeclineReason())
+                .expiresAt(q.getExpiresAt())
+                .quotes(q.getQuotes().stream().map(MarketQuoteService::toQuote).toList())
+                .createdAt(q.getCreatedAt())
+                .updatedAt(q.getUpdatedAt())
+                .build();
+    }
+
+    static QuoteResponse toQuote(Quote x) {
+        return QuoteResponse.builder()
+                .id(x.getId())
+                .requestId(x.getRequest().getId())
+                .unitPrice(x.getUnitPrice())
+                .quantity(x.getQuantity())
+                .total(x.total())
+                .currency(x.getCurrency())
+                .vatInclusive(x.isVatInclusive())
+                .leadTimeDays(x.getLeadTimeDays())
+                .validUntil(x.getValidUntil())
+                .notes(x.getNotes())
+                .status(x.getStatus())
+                .expired(x.getStatus() == Quote.Status.SENT && x.isExpired())
+                .orderId(x.getOrderId())
+                .createdAt(x.getCreatedAt())
+                .build();
+    }
+
+    static ListingRef listingRef(MarketListing l) {
+        return ListingRef.builder()
+                .id(l.getId())
+                .slug(l.getSlug())
+                .title(l.getTitle())
+                .unit(l.getUnit())
+                .imageUrl(l.getImages().isEmpty() ? null : l.getImages().get(0).getImageUrl())
+                .unitPrice(l.getUnitPrice())
+                .currency(l.getCurrency())
+                .vatInclusive(l.isVatInclusive())
+                .build();
+    }
+
+    BuyerSummary buyer(UUID userId, UUID orgId) {
+        User u = users.findById(userId).orElse(null);
+        return BuyerSummary.builder()
+                .userId(userId)
+                .name(
+                        u == null
+                                ? null
+                                : ((nz(u.getFirstName()) + " " + nz(u.getLastName())).trim()))
+                .email(u == null ? null : u.getEmail())
+                .phone(u == null ? null : u.getPhoneNumber())
+                .organizationId(orgId)
+                .organizationName(
+                        u != null && u.getOrganization() != null
+                                ? u.getOrganization().getName()
+                                : null)
+                .build();
+    }
+
+    private static String nz(String s) {
+        return s == null ? "" : s;
+    }
 }

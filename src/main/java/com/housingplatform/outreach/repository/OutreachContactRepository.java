@@ -12,23 +12,24 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface OutreachContactRepository
-    extends JpaRepository<OutreachContact, UUID>, JpaSpecificationExecutor<OutreachContact> {
+        extends JpaRepository<OutreachContact, UUID>, JpaSpecificationExecutor<OutreachContact> {
 
-  Optional<OutreachContact> findByEmailIgnoreCase(String email);
+    Optional<OutreachContact> findByEmailIgnoreCase(String email);
 
-  /** Contacts whose next step is due, oldest due first. */
-  List<OutreachContact> findTop20ByStatusInAndNextActionAtLessThanEqualOrderByNextActionAtAsc(
-      List<OutreachContact.Status> statuses, LocalDateTime now);
+    /** Contacts whose next step is due, oldest due first. */
+    List<OutreachContact> findTop20ByStatusInAndNextActionAtLessThanEqualOrderByNextActionAtAsc(
+            List<OutreachContact.Status> statuses, LocalDateTime now);
 
-  List<OutreachContact> findByStatusInAndLastSentAtIsNotNull(List<OutreachContact.Status> statuses);
+    List<OutreachContact> findByStatusInAndLastSentAtIsNotNull(
+            List<OutreachContact.Status> statuses);
 
-  long countByStatus(OutreachContact.Status status);
+    long countByStatus(OutreachContact.Status status);
 
-  List<OutreachContact> findTop20ByStatusAndStepOrderByCreatedAtAsc(
-      OutreachContact.Status status, int step);
+    List<OutreachContact> findTop20ByStatusAndStepOrderByCreatedAtAsc(
+            OutreachContact.Status status, int step);
 
-  List<OutreachContact> findByStatusAndStep(OutreachContact.Status status, int step);
+    List<OutreachContact> findByStatusAndStep(OutreachContact.Status status, int step);
 
-  @Query("select c.status, count(c) from OutreachContact c group by c.status")
-  List<Object[]> countsByStatus();
+    @Query("select c.status, count(c) from OutreachContact c group by c.status")
+    List<Object[]> countsByStatus();
 }

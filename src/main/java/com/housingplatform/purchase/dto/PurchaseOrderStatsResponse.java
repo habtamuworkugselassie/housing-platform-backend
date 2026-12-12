@@ -13,10 +13,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PurchaseOrderStatsResponse {
-  private long total;
+    private long total;
 
-  /** Orders that can still progress (not completed, cancelled, rejected or expired). */
-  private long open;
+    /** Orders that can still progress (not completed, cancelled, rejected or expired). */
+    private long open;
 
-  private Map<PurchaseOrderStatus, Long> byStatus;
+    private Map<PurchaseOrderStatus, Long> byStatus;
 }

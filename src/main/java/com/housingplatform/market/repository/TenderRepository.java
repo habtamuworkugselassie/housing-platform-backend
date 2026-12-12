@@ -13,22 +13,24 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface TenderRepository extends JpaRepository<Tender, UUID>, JpaSpecificationExecutor<Tender> {
-  Optional<Tender> findByReference(String reference);
+public interface TenderRepository
+        extends JpaRepository<Tender, UUID>, JpaSpecificationExecutor<Tender> {
+    Optional<Tender> findByReference(String reference);
 
-  boolean existsByReference(String reference);
+    boolean existsByReference(String reference);
 
-  List<Tender> findByDeveloperIdOrderByUpdatedAtDesc(UUID developerId);
+    List<Tender> findByDeveloperIdOrderByUpdatedAtDesc(UUID developerId);
 
-  long countByStatusAndVisibility(Tender.Status status, Tender.Visibility visibility);
+    long countByStatusAndVisibility(Tender.Status status, Tender.Visibility visibility);
 
-  List<Tender> findByStatusAndSubmissionDeadlineBefore(Tender.Status status, LocalDateTime at);
+    List<Tender> findByStatusAndSubmissionDeadlineBefore(Tender.Status status, LocalDateTime at);
 
-  List<Tender> findByStatusAndOpeningAtBefore(Tender.Status status, LocalDateTime at);
+    List<Tender> findByStatusAndOpeningAtBefore(Tender.Status status, LocalDateTime at);
 
-  List<Tender> findByStatusAndReminderSentFalseAndSubmissionDeadlineBetween(Tender.Status status, LocalDateTime from, LocalDateTime to);
+    List<Tender> findByStatusAndReminderSentFalseAndSubmissionDeadlineBetween(
+            Tender.Status status, LocalDateTime from, LocalDateTime to);
 
-  @Modifying
-  @Query("update Tender t set t.viewCount = t.viewCount + 1 where t.id = :id")
-  void incrementViews(@Param("id") UUID id);
+    @Modifying
+    @Query("update Tender t set t.viewCount = t.viewCount + 1 where t.id = :id")
+    void incrementViews(@Param("id") UUID id);
 }

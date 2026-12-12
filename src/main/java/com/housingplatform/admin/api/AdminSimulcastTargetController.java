@@ -22,34 +22,34 @@ import org.springframework.web.bind.annotation.*;
 @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
 public class AdminSimulcastTargetController {
 
-  private final SimulcastTargetService service;
+    private final SimulcastTargetService service;
 
-  @GetMapping
-  @Operation(summary = "List simulcast destinations")
-  public ResponseEntity<List<SimulcastTargetResponse>> list() {
-    return ResponseEntity.ok(service.list());
-  }
+    @GetMapping
+    @Operation(summary = "List simulcast destinations")
+    public ResponseEntity<List<SimulcastTargetResponse>> list() {
+        return ResponseEntity.ok(service.list());
+    }
 
-  @PostMapping
-  @Operation(summary = "Add a simulcast destination")
-  public ResponseEntity<SimulcastTargetResponse> create(
-      @Valid @RequestBody SimulcastTargetRequest request) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
-  }
+    @PostMapping
+    @Operation(summary = "Add a simulcast destination")
+    public ResponseEntity<SimulcastTargetResponse> create(
+            @Valid @RequestBody SimulcastTargetRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
+    }
 
-  @PutMapping("/{id}")
-  @Operation(
-      summary = "Update a simulcast destination",
-      description = "Leave the key blank to keep it.")
-  public ResponseEntity<SimulcastTargetResponse> update(
-      @PathVariable UUID id, @Valid @RequestBody SimulcastTargetRequest request) {
-    return ResponseEntity.ok(service.update(id, request));
-  }
+    @PutMapping("/{id}")
+    @Operation(
+            summary = "Update a simulcast destination",
+            description = "Leave the key blank to keep it.")
+    public ResponseEntity<SimulcastTargetResponse> update(
+            @PathVariable UUID id, @Valid @RequestBody SimulcastTargetRequest request) {
+        return ResponseEntity.ok(service.update(id, request));
+    }
 
-  @DeleteMapping("/{id}")
-  @Operation(summary = "Delete a simulcast destination")
-  public ResponseEntity<Void> delete(@PathVariable UUID id) {
-    service.delete(id);
-    return ResponseEntity.noContent().build();
-  }
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a simulcast destination")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        service.delete(id);
+        return ResponseEntity.noContent().build();
+    }
 }

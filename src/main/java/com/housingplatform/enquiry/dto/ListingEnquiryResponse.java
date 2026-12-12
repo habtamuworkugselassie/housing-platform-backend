@@ -12,20 +12,20 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ListingEnquiryResponse {
-  private UUID id;
-  private String subjectType;
-  private UUID propertyId;
-  private UUID organizationId;
-  private UUID listingId;
-  private String subjectTitle;
-  private String organizationName;
-  private String name;
-  private String email;
-  private String phoneNumber;
-  private String message;
-  private String status;
-  private String pageUrl;
-  private String locale;
-  private LocalDateTime createdAt;
-  private LocalDateTime updatedAt;
+    private UUID id;
+    private String subjectType;
+    private UUID propertyId;
+    private UUID organizationId;
+    private UUID listingId;
+    private String subjectTitle;
+    private String organizationName;
+    private String name;
+    private String email;
+    private String phoneNumber;
+    private String message;
+    private String status;
+    private String pageUrl;
+    private String locale;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

@@ -8,28 +8,31 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface MaterialOrderService {
-  MaterialOrderResponse createOrder(UUID userId, MaterialOrderRequest request);
+    MaterialOrderResponse createOrder(UUID userId, MaterialOrderRequest request);
 
-  MaterialOrderResponse getOrderById(UUID id);
+    MaterialOrderResponse getOrderById(UUID id);
 
-  MaterialOrderResponse getOrderByOrderNumber(String orderNumber);
+    MaterialOrderResponse getOrderByOrderNumber(String orderNumber);
 
-  Page<MaterialOrderResponse> getOrdersBySupplier(
-      UUID supplierId, MaterialOrder.OrderStatus status, Pageable pageable);
+    Page<MaterialOrderResponse> getOrdersBySupplier(
+            UUID supplierId, MaterialOrder.OrderStatus status, Pageable pageable);
 
-  Page<MaterialOrderResponse> getOrdersByProject(UUID projectId, Pageable pageable);
+    Page<MaterialOrderResponse> getOrdersByProject(UUID projectId, Pageable pageable);
 
-  /** Orders the caller supplies plus orders placed for projects the caller can access (all, for admins). */
-  Page<MaterialOrderResponse> getMyOrders(MaterialOrder.OrderStatus status, Pageable pageable);
+    /**
+     * Orders the caller supplies plus orders placed for projects the caller can access (all, for
+     * admins).
+     */
+    Page<MaterialOrderResponse> getMyOrders(MaterialOrder.OrderStatus status, Pageable pageable);
 
-  MaterialOrderResponse updateOrderStatus(UUID orderId, MaterialOrder.OrderStatus status);
+    MaterialOrderResponse updateOrderStatus(UUID orderId, MaterialOrder.OrderStatus status);
 
-  MaterialOrderResponse updateOrderDelivery(UUID orderId, java.time.LocalDate deliveryDate);
+    MaterialOrderResponse updateOrderDelivery(UUID orderId, java.time.LocalDate deliveryDate);
 
-  MaterialOrderResponse receiveOrderItems(
-      UUID orderId, UUID itemId, java.math.BigDecimal receivedQuantity);
+    MaterialOrderResponse receiveOrderItems(
+            UUID orderId, UUID itemId, java.math.BigDecimal receivedQuantity);
 
-  void deleteOrder(UUID userId, UUID orderId);
+    void deleteOrder(UUID userId, UUID orderId);
 
-  String generateOrderNumber();
+    String generateOrderNumber();
 }

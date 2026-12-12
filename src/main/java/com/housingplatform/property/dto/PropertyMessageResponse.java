@@ -8,11 +8,11 @@ import lombok.Value;
 @Value
 @Builder
 public class PropertyMessageResponse {
-  UUID id;
-  UUID conversationId;
-  UUID senderUserId;
-  String senderName;
-  String message;
-  LocalDateTime readAt;
-  LocalDateTime createdAt;
+    UUID id;
+    UUID conversationId;
+    UUID senderUserId;
+    String senderName;
+    String message;
+    LocalDateTime readAt;
+    LocalDateTime createdAt;
 }

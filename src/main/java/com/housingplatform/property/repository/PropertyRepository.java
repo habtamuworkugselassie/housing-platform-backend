@@ -10,21 +10,21 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PropertyRepository
-    extends JpaRepository<Property, UUID>, JpaSpecificationExecutor<Property> {
-  @org.springframework.data.jpa.repository.Query("SELECT p.id FROM Property p")
-  List<UUID> findAllIds();
+        extends JpaRepository<Property, UUID>, JpaSpecificationExecutor<Property> {
+    @org.springframework.data.jpa.repository.Query("SELECT p.id FROM Property p")
+    List<UUID> findAllIds();
 
-  List<Property> findByRealEstateCompanyId(UUID companyId);
+    List<Property> findByRealEstateCompanyId(UUID companyId);
 
-  List<Property> findByAgentId(UUID agentId);
+    List<Property> findByAgentId(UUID agentId);
 
-  List<Property> findByStatus(Property.PropertyStatus status);
+    List<Property> findByStatus(Property.PropertyStatus status);
 
-  /** Recent listings first (for support-chat directory ranking over a bounded pool). */
-  List<Property> findByStatusOrderByCreatedAtDesc(
-      Property.PropertyStatus status, Pageable pageable);
+    /** Recent listings first (for support-chat directory ranking over a bounded pool). */
+    List<Property> findByStatusOrderByCreatedAtDesc(
+            Property.PropertyStatus status, Pageable pageable);
 
-  List<Property> findByVerificationStatus(Property.VerificationStatus status);
+    List<Property> findByVerificationStatus(Property.VerificationStatus status);
 
-  List<Property> findByConstructionStatus(Property.ConstructionStatus status);
+    List<Property> findByConstructionStatus(Property.ConstructionStatus status);
 }

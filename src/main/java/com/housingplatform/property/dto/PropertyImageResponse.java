@@ -11,9 +11,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PropertyImageResponse {
-  private UUID id;
-  private String imageUrl;
-  private String caption;
-  private Integer displayOrder;
-  private Boolean isPrimary;
+    private UUID id;
+    private String imageUrl;
+    private String caption;
+    private Integer displayOrder;
+    private Boolean isPrimary;
 }
