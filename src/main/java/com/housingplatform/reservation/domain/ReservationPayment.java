@@ -1,5 +1,6 @@
 package com.housingplatform.reservation.domain;
 
+import com.housingplatform.payment.domain.PaymentProvider;
 import com.housingplatform.shared.domain.BaseEntity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
@@ -33,6 +34,12 @@ public class ReservationPayment extends BaseEntity {
 
     @Column(name = "tx_ref", nullable = false, length = 64)
     private String txRef;
+
+    /** The provider that carries this payment; it is verified with the same one. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_provider", nullable = false, length = 30)
+    @Builder.Default
+    private PaymentProvider paymentProvider = PaymentProvider.CHAPA;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

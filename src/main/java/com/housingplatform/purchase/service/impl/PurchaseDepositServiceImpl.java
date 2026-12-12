@@ -2,28 +2,29 @@ package com.housingplatform.purchase.service.impl;
 
 import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.repository.UserRepository;
-import com.housingplatform.payment.chapa.ChapaClient;
-import com.housingplatform.payment.chapa.ChapaClient.InitializeRequest;
-import com.housingplatform.payment.chapa.ChapaClient.InitializeResult;
-import com.housingplatform.payment.chapa.ChapaClient.VerifyResult;
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
-import com.housingplatform.payment.chapa.ChapaProperties;
+import com.housingplatform.payment.domain.PaymentChannel;
+import com.housingplatform.payment.domain.PaymentProvider;
+import com.housingplatform.payment.dto.CheckoutRequest;
+import com.housingplatform.payment.dto.CheckoutSession;
+import com.housingplatform.payment.dto.PaymentVerification;
+import com.housingplatform.payment.service.PaymentGateway;
 import com.housingplatform.purchase.config.PurchaseProviderProperties;
 import com.housingplatform.purchase.domain.AgreementTemplate.AgreementType;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder;
 import com.housingplatform.purchase.domain.PurchaseAgreement;
 import com.housingplatform.purchase.domain.PurchaseDeposit;
 import com.housingplatform.purchase.domain.PurchaseDeposit.DepositStatus;
+import com.housingplatform.purchase.dto.CancellationOutcome;
 import com.housingplatform.purchase.dto.DepositCheckoutResponse;
 import com.housingplatform.purchase.dto.PurchaseDepositResponse;
+import com.housingplatform.purchase.dto.PurchaseOrderActor;
+import com.housingplatform.purchase.dto.PurchaseOrderEvents.PurchaseDepositPaidEvent;
 import com.housingplatform.purchase.dto.PurchasePreviewResponse;
 import com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository;
 import com.housingplatform.purchase.repository.PurchaseDepositRepository;
 import com.housingplatform.purchase.service.DepositPolicy;
 import com.housingplatform.purchase.service.PurchaseDepositService;
 import com.housingplatform.purchase.service.PurchaseOrderAccess;
-import com.housingplatform.purchase.service.PurchaseOrderActor;
-import com.housingplatform.purchase.service.PurchaseOrderEvents.PurchaseDepositPaidEvent;
 import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
@@ -49,8 +50,7 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
     private final PropertyPurchaseOrderRepository orderRepository;
     private final UserRepository userRepository;
     private final DepositPolicy policy;
-    private final ChapaClient chapa;
-    private final ChapaProperties chapaProperties;
+    private final PaymentGateway gateway;
     private final PurchaseProviderProperties provider;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -61,7 +61,7 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
 
     @Override
     public void issueForOrder(
-            PropertyPurchaseOrder order, ChapaPaymentMethod preferredMethod, Currency payCurrency) {
+            PropertyPurchaseOrder order, PaymentChannel preferredMethod, Currency payCurrency) {
         if (!policy.isEnabled() || order.getDeposit() != null) {
             return;
         }
@@ -98,14 +98,12 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
     }
 
     /** Mobile wallets only take birr: a USD deposit is always paid by card. */
-    private static ChapaPaymentMethod methodFor(Currency currency, ChapaPaymentMethod method) {
-        return currency == Currency.USD ? ChapaPaymentMethod.CARD : method;
+    private static PaymentChannel methodFor(Currency currency, PaymentChannel method) {
+        return currency == Currency.USD ? PaymentChannel.CARD : method;
     }
 
-    private static List<ChapaPaymentMethod> methodsFor(Currency currency) {
-        return currency == Currency.USD
-                ? List.of(ChapaPaymentMethod.CARD)
-                : List.of(ChapaPaymentMethod.values());
+    private List<PaymentChannel> methodsFor(Currency currency) {
+        return gateway.channels(currency.getCode());
     }
 
     @Override
@@ -120,7 +118,7 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
                 PurchasePreviewResponse.DepositQuote.builder()
                         .amount(amount)
                         .currency(currency)
-                        .checkoutAvailable(chapa.isConfigured())
+                        .checkoutAvailable(gateway.isConfigured())
                         .paymentMethods(methodsFor(currency))
                         .usdAmount(usdOption ? policy.toUsd(amount) : null);
         if (convertsToUsd(currency, payCurrency)) {
@@ -136,6 +134,12 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
 
     @Override
     public void onOrderClosed(PropertyPurchaseOrder order, String reason) {
+        onOrderClosed(order, reason, null);
+    }
+
+    @Override
+    public void onOrderClosed(
+            PropertyPurchaseOrder order, String reason, CancellationOutcome outcome) {
         PurchaseDeposit d = order.getDeposit();
         if (d == null) {
             return;
@@ -145,7 +149,16 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
                 d.setStatus(DepositStatus.CANCELLED);
                 d.setFailureReason(reason);
             }
-            case PAID -> d.setStatus(DepositStatus.REFUND_PENDING);
+            case PAID -> {
+                // Everything goes back unless the buyer cancelled under terms that keep a share.
+                BigDecimal refund = outcome == null ? d.getAmount() : outcome.refundAmount();
+                d.setRefundAmount(refund);
+                d.setRetainedAmount(d.getAmount().subtract(refund));
+                d.setStatus(
+                        refund.signum() > 0
+                                ? DepositStatus.REFUND_PENDING
+                                : DepositStatus.FORFEITED);
+            }
             default -> {}
         }
     }
@@ -171,10 +184,10 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
 
     @Override
     public DepositCheckoutResponse startCheckout(
-            PurchaseOrderActor buyer, UUID orderId, ChapaPaymentMethod method) {
+            PurchaseOrderActor buyer, UUID orderId, PaymentChannel method) {
         PropertyPurchaseOrder order = loadOwn(buyer, orderId);
         PurchaseDeposit d = requireDeposit(order);
-        if (!chapa.isConfigured()) {
+        if (!gateway.isConfigured()) {
             throw new BusinessException("Card payments are not configured on this server yet");
         }
         if (d.getStatus() == DepositStatus.PAID || d.getStatus() == DepositStatus.WAIVED) {
@@ -182,7 +195,8 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
         }
         if (d.getStatus() == DepositStatus.CANCELLED
                 || d.getStatus() == DepositStatus.REFUND_PENDING
-                || d.getStatus() == DepositStatus.REFUNDED) {
+                || d.getStatus() == DepositStatus.REFUNDED
+                || d.getStatus() == DepositStatus.FORFEITED) {
             throw new BusinessException("This order is closed; no deposit is due");
         }
         if (termsPending(order)) {
@@ -193,7 +207,7 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
         if (d.getStatus() == DepositStatus.PENDING
                 && d.getCheckoutUrl() != null
                 && d.getTxRef() != null) {
-            VerifyResult existing = safeVerify(d.getTxRef());
+            PaymentVerification existing = safeVerify(d.getPaymentProvider(), d.getTxRef());
             if (existing != null && existing.isSuccess()) {
                 markPaid(order, d, existing);
                 throw new BusinessException("The reservation deposit has already been paid");
@@ -215,9 +229,9 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
             d.setPreferredMethod(methodFor(d.getCurrency(), method));
         }
         String txRef = newTxRef(order.getOrderNumber(), d.getAttempts() + 1);
-        InitializeResult result =
-                chapa.initialize(
-                        new InitializeRequest(
+        CheckoutSession result =
+                gateway.initialize(
+                        new CheckoutRequest(
                                 d.getAmount(),
                                 d.getCurrency().getCode(),
                                 txRef,
@@ -228,18 +242,16 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
                                 buyerUser != null ? buyerUser.getLastName() : null,
                                 PaymentPhones.forCheckout(
                                         buyerUser, d.getPreferredMethod(), order.getContactPhone()),
-                                callbackUrl(),
                                 returnUrl(order),
                                 "Deposit " + order.getOrderNumber(),
                                 "Reservation deposit to "
                                         + provider.getName()
                                         + " for "
                                         + order.getOrderNumber(),
-                                d.getPreferredMethod() != null
-                                        ? d.getPreferredMethod().preferredPaymentMethods()
-                                        : List.of()));
+                                d.getPreferredMethod()));
         d.setTxRef(txRef);
         d.setCheckoutUrl(result.checkoutUrl());
+        d.setPaymentProvider(result.provider());
         d.setStatus(DepositStatus.PENDING);
         d.setFailureReason(null);
         d.setAttempts(d.getAttempts() + 1);
@@ -252,13 +264,18 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
         PropertyPurchaseOrder order = loadOwn(buyer, orderId);
         PurchaseDeposit d = requireDeposit(order);
         if (d.getStatus() == DepositStatus.PENDING && d.getTxRef() != null) {
-            VerifyResult result = chapa.verify(d.getTxRef());
+            PaymentVerification result = gateway.verify(d.getPaymentProvider(), d.getTxRef());
             apply(order, d, result);
         }
         return toResponse(order);
     }
 
     // ------------------------------------------------------------------ provider
+
+    @Override
+    public boolean ownsTxRef(String txRef) {
+        return txRef != null && depositRepository.findByTxRef(txRef).isPresent();
+    }
 
     @Override
     public void handleProviderNotification(String txRef) {
@@ -270,7 +287,7 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
             return; // already settled; webhooks may repeat
         }
         // Never trust the webhook body for the outcome: ask the provider.
-        apply(d.getPurchaseOrder(), d, chapa.verify(txRef));
+        apply(d.getPurchaseOrder(), d, gateway.verify(d.getPaymentProvider(), txRef));
     }
 
     // ------------------------------------------------------------------ admin
@@ -332,16 +349,18 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
                 .failureReason(d.getFailureReason())
                 .attempts(d.getAttempts())
                 .termsPending(termsPending(order))
-                .checkoutAvailable(chapa.isConfigured())
+                .checkoutAvailable(gateway.isConfigured())
                 .refundReference(d.getRefundReference())
                 .refundedAt(d.getRefundedAt())
+                .refundAmount(d.getRefundAmount())
+                .retainedAmount(d.getRetainedAmount())
                 .waiveReason(d.getWaiveReason())
                 .build();
     }
 
     // ------------------------------------------------------------------ helpers
 
-    private void apply(PropertyPurchaseOrder order, PurchaseDeposit d, VerifyResult result) {
+    private void apply(PropertyPurchaseOrder order, PurchaseDeposit d, PaymentVerification result) {
         if (result.isSuccess()) {
             if (result.amount() != null && result.amount().compareTo(d.getAmount()) < 0) {
                 markFailed(
@@ -360,7 +379,8 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
         // "pending": leave as is; the webhook or the next confirm will settle it.
     }
 
-    private void markPaid(PropertyPurchaseOrder order, PurchaseDeposit d, VerifyResult result) {
+    private void markPaid(
+            PropertyPurchaseOrder order, PurchaseDeposit d, PaymentVerification result) {
         d.setStatus(DepositStatus.PAID);
         d.setPaidAt(LocalDateTime.now());
         d.setProviderReference(result.reference());
@@ -376,9 +396,9 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
         depositRepository.save(d);
     }
 
-    private VerifyResult safeVerify(String txRef) {
+    private PaymentVerification safeVerify(PaymentProvider provider, String txRef) {
         try {
-            return chapa.verify(txRef);
+            return gateway.verify(provider, txRef);
         } catch (RuntimeException e) {
             log.warn("Could not verify {} before restarting checkout: {}", txRef, e.getMessage());
             return null;
@@ -429,16 +449,8 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
         return (code.length() > room ? code.substring(0, room) : code) + suffix;
     }
 
-    private String callbackUrl() {
-        String base = chapaProperties.getPublicApiBaseUrl();
-        if (base == null || base.isBlank()) {
-            return null; // Chapa then relies on the dashboard-configured webhook URL
-        }
-        return base.replaceAll("/$", "") + "/api/v1/payments/chapa/webhook";
-    }
-
     private String returnUrl(PropertyPurchaseOrder order) {
-        return returnBase(frontendBaseUrl, chapaProperties.getPublicApiBaseUrl())
+        return returnBase(frontendBaseUrl, gateway.publicApiBaseUrl())
                 + "/purchase-orders/"
                 + order.getId()
                 + "?deposit=return";

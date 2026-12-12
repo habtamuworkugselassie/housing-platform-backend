@@ -1,6 +1,6 @@
 package com.housingplatform.purchase.dto;
 
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
+import com.housingplatform.payment.domain.PaymentChannel;
 import com.housingplatform.purchase.domain.PurchaseBalancePayment;
 import com.housingplatform.shared.domain.Currency;
 import java.math.BigDecimal;
@@ -43,7 +43,7 @@ public class PurchaseBalanceResponse {
     /** The most one online payment may be (Chapa's limit); null when none is set. */
     private BigDecimal onlineMaxPerPayment;
 
-    private List<ChapaPaymentMethod> paymentMethods;
+    private List<PaymentChannel> paymentMethods;
 
     /** Where to send a bank transfer, and the reference to quote; null until an admin sets it. */
     private BankAccount bankAccount;
@@ -105,7 +105,7 @@ public class PurchaseBalanceResponse {
         private Currency currency;
         private String txRef;
         private String checkoutUrl;
-        private ChapaPaymentMethod preferredMethod;
+        private PaymentChannel preferredMethod;
         private String paymentMethod;
         private String reference;
         private LocalDate paidOn;

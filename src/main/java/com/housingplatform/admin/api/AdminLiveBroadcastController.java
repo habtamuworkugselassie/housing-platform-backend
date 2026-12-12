@@ -1,6 +1,8 @@
 package com.housingplatform.admin.api;
 
 import com.housingplatform.exhibition.dto.AdminLiveBroadcastResponse;
+import com.housingplatform.exhibition.dto.IngressResponse;
+import com.housingplatform.exhibition.dto.SimulcastStartRequest;
 import com.housingplatform.exhibition.service.LiveBroadcastService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,7 +42,7 @@ public class AdminLiveBroadcastController {
             summary = "Provision an ingress (organizer professional camera)",
             description =
                     "Returns RTMP/WHIP connection details to paste into OBS or a hardware encoder.")
-    public ResponseEntity<com.housingplatform.exhibition.dto.IngressResponse> createIngress(
+    public ResponseEntity<IngressResponse> createIngress(
             @PathVariable UUID id,
             @RequestParam(value = "type", defaultValue = "RTMP") String type) {
         return ResponseEntity.ok(service.createIngress(id, type));
@@ -52,9 +54,7 @@ public class AdminLiveBroadcastController {
             description =
                     "Re-streams a LIVE broadcast to the given RTMP destinations (or all enabled ones) in real time.")
     public ResponseEntity<AdminLiveBroadcastResponse> startSimulcast(
-            @PathVariable UUID id,
-            @RequestBody(required = false)
-                    com.housingplatform.exhibition.dto.SimulcastStartRequest request) {
+            @PathVariable UUID id, @RequestBody(required = false) SimulcastStartRequest request) {
         return ResponseEntity.ok(
                 service.startSimulcast(id, request == null ? null : request.targetIds()));
     }

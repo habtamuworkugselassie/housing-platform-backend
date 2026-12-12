@@ -9,7 +9,11 @@ import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.domain.Tender;
+import com.housingplatform.market.dto.ListingSearchFilters;
 import com.housingplatform.market.dto.MarketDtos.ListingResponse;
+import com.housingplatform.market.dto.SampleDataSummary;
+import com.housingplatform.market.dto.SampleDeveloperSummary;
+import com.housingplatform.market.dto.TenderBoardFilters;
 import com.housingplatform.market.dto.TenderDtos.TenderResponse;
 import com.housingplatform.market.repository.ProductOrderRepository;
 import com.housingplatform.market.service.MarketListingService;
@@ -34,13 +38,13 @@ class MarketSampleDataIT extends BaseIntegrationTest {
     @Test
     void seedsListingsQuotesOrdersAndTendersThenRemovesThem() {
         long orgsBefore = organizations.count();
-        MarketSampleDataService.Summary s = sample.seed();
+        SampleDataSummary s = sample.seed();
         assertThat(s.listings()).isGreaterThanOrEqualTo(20);
         assertThat(sample.present()).isTrue();
 
         Page<ListingResponse> products =
                 listings.search(
-                        new MarketListingService.SearchFilters(
+                        new ListingSearchFilters(
                                 MarketCategory.Kind.PRODUCT,
                                 null,
                                 null,
@@ -63,7 +67,7 @@ class MarketSampleDataIT extends BaseIntegrationTest {
                         });
         Page<ListingResponse> cement =
                 listings.search(
-                        new MarketListingService.SearchFilters(
+                        new ListingSearchFilters(
                                 null,
                                 "materials-cement",
                                 null,
@@ -81,7 +85,7 @@ class MarketSampleDataIT extends BaseIntegrationTest {
         assertThat(listings.priceHistory(products.getContent().get(0).getId())).isNotEmpty();
 
         Page<TenderResponse> board =
-                tenders.board(new TenderService.BoardFilters(null, null, null, null), 0, 10);
+                tenders.board(new TenderBoardFilters(null, null, null, null), 0, 10);
         assertThat(board.getContent())
                 .extracting(TenderResponse::getStatus)
                 .containsExactlyInAnyOrder(Tender.Status.OPEN, Tender.Status.AWARDED);
@@ -101,17 +105,17 @@ class MarketSampleDataIT extends BaseIntegrationTest {
                         .orElseThrow();
         assertThat(awarded.getAwardedTo()).isEqualTo("Gamma Finishing");
 
-        MarketSampleDataService.Summary removed = sample.remove();
+        SampleDataSummary removed = sample.remove();
         assertThat(removed.organizations()).isEqualTo(s.organizations());
         assertThat(sample.present()).isFalse();
         assertThat(organizations.count()).isEqualTo(orgsBefore);
         assertThat(
-                        tenders.board(new TenderService.BoardFilters(null, null, null, null), 0, 10)
+                        tenders.board(new TenderBoardFilters(null, null, null, null), 0, 10)
                                 .getTotalElements())
                 .isZero();
         assertThat(
                         listings.search(
-                                        new MarketListingService.SearchFilters(
+                                        new ListingSearchFilters(
                                                 null, null, null, null, null, null, null, null,
                                                 null, Map.of(), null),
                                         0,
@@ -133,7 +137,7 @@ class MarketSampleDataIT extends BaseIntegrationTest {
                                 .build());
         assertThat(sample.developerDemoPresent()).isFalse();
 
-        MarketSampleDataService.DeveloperSummary d = sample.seedDeveloper();
+        SampleDeveloperSummary d = sample.seedDeveloper();
         assertThat(d.projects()).isEqualTo(2);
         assertThat(sample.developerDemoPresent()).isTrue();
         var mine =

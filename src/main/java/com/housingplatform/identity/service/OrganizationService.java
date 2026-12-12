@@ -2,6 +2,8 @@ package com.housingplatform.identity.service;
 
 import com.housingplatform.identity.dto.AdminOrganizationCreateRequest;
 import com.housingplatform.identity.dto.OrganizationDocumentReviewsPatchRequest;
+import com.housingplatform.identity.dto.OrganizationLookupItem;
+import com.housingplatform.identity.dto.OrganizationMediaItem;
 import com.housingplatform.identity.dto.OrganizationRequest;
 import com.housingplatform.identity.dto.OrganizationResponse;
 import com.housingplatform.identity.dto.SupplierSubcategoryIdsRequest;
@@ -89,7 +91,7 @@ public interface OrganizationService {
             UUID organizationId, UUID attachmentId, String status, String note);
 
     /** Admin: every organization media item still waiting for review, oldest first. */
-    List<com.housingplatform.identity.dto.OrganizationMediaItem> listPendingOrganizationMedia();
+    List<OrganizationMediaItem> listPendingOrganizationMedia();
 
     /**
      * The organization the signed-in user manages (primary contact, member, or super agent), with
@@ -98,14 +100,13 @@ public interface OrganizationService {
     Optional<OrganizationResponse> getCurrentUserOrganization();
 
     /** Public typeahead for the reservation and lead forms: id, name, city, type, status only. */
-    List<com.housingplatform.identity.dto.OrganizationLookupItem> lookup(String q);
+    List<OrganizationLookupItem> lookup(String q);
 
     /**
      * Public "is this already us?" check for the forms: exact name, contact email or phone. The
      * first match wins, email before phone before name. Empty when nothing matches.
      */
-    Optional<com.housingplatform.identity.dto.OrganizationLookupItem> match(
-            String name, String email, String phone);
+    Optional<OrganizationLookupItem> match(String name, String email, String phone);
 
     /**
      * Upload an organization document (e.g. business registration, license, VAT, TIN). Replaces

@@ -16,6 +16,7 @@ import com.housingplatform.enquiry.service.ListingEnquiryMailService;
 import com.housingplatform.enquiry.service.impl.ListingEnquiryServiceImpl;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
+import com.housingplatform.market.repository.MarketListingRepository;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.property.repository.PropertyRepository;
 import com.housingplatform.shared.exception.BusinessException;
@@ -44,7 +45,7 @@ class ListingEnquiryServiceTest {
                         repository,
                         propertyRepository,
                         organizationRepository,
-                        mock(com.housingplatform.market.repository.MarketListingRepository.class),
+                        mock(MarketListingRepository.class),
                         mailService);
         when(repository.save(any(ListingEnquiry.class))).thenAnswer(inv -> inv.getArgument(0));
     }

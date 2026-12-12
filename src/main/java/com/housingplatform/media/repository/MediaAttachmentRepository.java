@@ -38,6 +38,5 @@ public interface MediaAttachmentRepository extends JpaRepository<MediaAttachment
                     + " m.createdAt ASC")
     List<MediaAttachment> findPendingOrganizationMedia();
 
-    long countByReviewStatusAndOrganizationIsNotNull(
-            com.housingplatform.media.domain.MediaAttachment.ReviewStatus reviewStatus);
+    long countByReviewStatusAndOrganizationIsNotNull(MediaAttachment.ReviewStatus reviewStatus);
 }

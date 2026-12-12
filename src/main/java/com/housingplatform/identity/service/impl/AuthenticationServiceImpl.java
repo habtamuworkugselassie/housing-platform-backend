@@ -6,8 +6,10 @@ import com.housingplatform.identity.domain.RealEstateAgent;
 import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.dto.AuthResponse;
 import com.housingplatform.identity.dto.ForgotPasswordRequest;
+import com.housingplatform.identity.dto.GoogleIdentity;
 import com.housingplatform.identity.dto.GoogleLoginRequest;
 import com.housingplatform.identity.dto.LoginRequest;
+import com.housingplatform.identity.dto.OtpVerification;
 import com.housingplatform.identity.dto.QuickRegistrationRequest;
 import com.housingplatform.identity.dto.RegistrationRequest;
 import com.housingplatform.identity.dto.ResetPasswordRequest;
@@ -344,8 +346,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
-        GoogleIdTokenVerifier.GoogleIdentity identity =
-                googleIdTokenVerifier.verify(request.getIdToken());
+        GoogleIdentity identity = googleIdTokenVerifier.verify(request.getIdToken());
         if (identity.email() == null || identity.email().isBlank() || !identity.emailVerified()) {
             throw new BusinessException(
                     "Your Google account has no verified email address, which we need to create an account");
@@ -377,7 +378,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         return changed ? userRepository.save(user) : user;
     }
 
-    private User createGoogleUser(GoogleIdTokenVerifier.GoogleIdentity identity, String email) {
+    private User createGoogleUser(GoogleIdentity identity, String email) {
         String first = identity.givenName();
         String last = identity.familyName();
         if (first == null || first.isBlank()) {
@@ -648,7 +649,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public AuthResponse confirmOtpLogin(String phoneNumber, String code) {
-        VerificationService.OtpVerification proof = verificationService.verify(phoneNumber, code);
+        OtpVerification proof = verificationService.verify(phoneNumber, code);
         if (!proof.valid()) {
             throw new BusinessException("Invalid or expired verification code");
         }

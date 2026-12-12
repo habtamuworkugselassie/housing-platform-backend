@@ -1,6 +1,7 @@
 package com.housingplatform.loan.domain;
 
 import com.housingplatform.shared.domain.BaseAuditEntity;
+import com.housingplatform.shared.domain.Currency;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -38,8 +39,7 @@ public class LoanApplication extends BaseAuditEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default
-    private com.housingplatform.shared.domain.Currency currency =
-            com.housingplatform.shared.domain.Currency.ETB;
+    private Currency currency = Currency.ETB;
 
     @Column(nullable = false)
     private Integer requestedTenureMonths;
@@ -56,7 +56,7 @@ public class LoanApplication extends BaseAuditEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "approved_currency")
-    private com.housingplatform.shared.domain.Currency approvedCurrency;
+    private Currency approvedCurrency;
 
     @Column(precision = 5, scale = 2)
     private BigDecimal approvedInterestRate;

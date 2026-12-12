@@ -3,12 +3,15 @@ package com.housingplatform.market;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.housingplatform.BaseIntegrationTest;
+import com.housingplatform.construction.ConstructionTestAuth;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.domain.MarketListing;
+import com.housingplatform.market.dto.MarketDtos;
 import com.housingplatform.market.repository.MarketListingRepository;
 import com.housingplatform.market.service.MarketCategoryService;
+import com.housingplatform.market.service.MarketListingService;
 import com.housingplatform.shared.api.SitemapController;
 import com.housingplatform.shared.seo.SeoHtmlRenderer;
 import com.housingplatform.shared.seo.SeoPage;
@@ -25,7 +28,7 @@ class SeoPagesIT extends BaseIntegrationTest {
     @Autowired MarketCategoryService categories;
     @Autowired OrganizationRepository organizations;
     @Autowired SitemapController sitemap;
-    @Autowired com.housingplatform.market.service.MarketListingService listingService;
+    @Autowired MarketListingService listingService;
 
     @Test
     void listingPageCarriesItsOwnMetadataAndMissingOnesAre404() {
@@ -285,13 +288,12 @@ class SeoPagesIT extends BaseIntegrationTest {
                         .unit("bag")
                         .status(MarketListing.Status.PUBLISHED)
                         .build());
-        com.housingplatform.construction.ConstructionTestAuth.signIn(
-                UUID.randomUUID(), seller.getId(), "supplier");
+        ConstructionTestAuth.signIn(UUID.randomUUID(), seller.getId(), "supplier");
         try {
             assertThat(listingService.returnPolicy().getType())
                     .isEqualTo(Organization.ReturnPolicy.NOT_PERMITTED);
             var set =
-                    new com.housingplatform.market.dto.MarketDtos.ReturnPolicyDto(
+                    new MarketDtos.ReturnPolicyDto(
                             Organization.ReturnPolicy.FINITE_WINDOW,
                             7,
                             Organization.ReturnFees.FREE,
@@ -300,15 +302,14 @@ class SeoPagesIT extends BaseIntegrationTest {
             org.assertj.core.api.Assertions.assertThatThrownBy(
                             () ->
                                     listingService.updateReturnPolicy(
-                                            new com.housingplatform.market.dto.MarketDtos
-                                                    .ReturnPolicyDto(
+                                            new MarketDtos.ReturnPolicyDto(
                                                     Organization.ReturnPolicy.FINITE_WINDOW,
                                                     null,
                                                     null,
                                                     null)))
                     .hasMessageContaining("how many days");
         } finally {
-            com.housingplatform.construction.ConstructionTestAuth.clear();
+            ConstructionTestAuth.clear();
         }
         String html =
                 SeoHtmlRenderer.render(

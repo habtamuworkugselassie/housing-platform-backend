@@ -3,12 +3,12 @@ package com.housingplatform.purchase.service.impl;
 import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.media.service.MediaStorageService;
-import com.housingplatform.payment.chapa.ChapaClient;
-import com.housingplatform.payment.chapa.ChapaClient.InitializeRequest;
-import com.housingplatform.payment.chapa.ChapaClient.VerifyResult;
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
-import com.housingplatform.payment.chapa.ChapaProperties;
-import com.housingplatform.property.service.PropertyDocumentService.DocumentFile;
+import com.housingplatform.payment.domain.PaymentChannel;
+import com.housingplatform.payment.dto.CheckoutRequest;
+import com.housingplatform.payment.dto.PaymentVerification;
+import com.housingplatform.payment.service.PaymentGateway;
+import com.housingplatform.property.dto.DocumentFile;
+import com.housingplatform.property.service.impl.PropertyDocumentServiceImpl;
 import com.housingplatform.purchase.config.PurchaseProviderProperties;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder.PurchaseOrderStatus;
@@ -22,14 +22,16 @@ import com.housingplatform.purchase.domain.PurchaseDeposit;
 import com.housingplatform.purchase.domain.PurchaseDeposit.DepositStatus;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing;
 import com.housingplatform.purchase.dto.DepositCheckoutResponse;
+import com.housingplatform.purchase.dto.InstalmentLine;
 import com.housingplatform.purchase.dto.PurchaseBalanceResponse;
+import com.housingplatform.purchase.dto.PurchaseOrderActor;
 import com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository;
 import com.housingplatform.purchase.repository.PurchaseBalanceInstalmentRepository;
 import com.housingplatform.purchase.repository.PurchaseBalancePaymentRepository;
+import com.housingplatform.purchase.service.OnlinePaymentLimits;
 import com.housingplatform.purchase.service.ProviderBankAccountSettings;
 import com.housingplatform.purchase.service.PurchaseBalanceService;
 import com.housingplatform.purchase.service.PurchaseOrderAccess;
-import com.housingplatform.purchase.service.PurchaseOrderActor;
 import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ForbiddenOperationException;
@@ -76,12 +78,11 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
     private final PurchaseBalanceInstalmentRepository instalmentRepository;
     private final PurchaseBalancePaymentRepository paymentRepository;
     private final UserRepository userRepository;
-    private final ChapaClient chapa;
-    private final ChapaProperties chapaProperties;
+    private final PaymentGateway gateway;
     private final PurchaseProviderProperties provider;
     private final ProviderBankAccountSettings bankAccount;
     private final MediaStorageService storage;
-    private final com.housingplatform.purchase.service.OnlinePaymentLimits onlineLimits;
+    private final OnlinePaymentLimits onlineLimits;
 
     @Value("${app.frontend-base-url:http://localhost:5173}")
     private String frontendBaseUrl = "http://localhost:5173";
@@ -219,12 +220,12 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
             PurchaseOrderActor buyer,
             UUID orderId,
             BigDecimal amount,
-            ChapaPaymentMethod method,
+            PaymentChannel method,
             Purpose purpose) {
         Purpose what = purpose != null ? purpose : Purpose.BALANCE;
         PropertyPurchaseOrder order = loadOwn(buyer, orderId);
         requirePayable(order);
-        if (!chapa.isConfigured()) {
+        if (!gateway.isConfigured()) {
             throw new BusinessException("Online payments are not configured on this server yet");
         }
         settlePending(order);
@@ -244,14 +245,13 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
         if (method == null && user != null) {
             method = user.getPreferredPaymentMethod();
         }
-        ChapaPaymentMethod chosen =
-                order.getCurrency() == Currency.USD ? ChapaPaymentMethod.CARD : method;
+        PaymentChannel chosen = order.getCurrency() == Currency.USD ? PaymentChannel.CARD : method;
         long attempt =
                 payments(order).stream().filter(x -> x.getChannel() == Channel.ONLINE).count() + 1;
         String txRef = newTxRef(order.getOrderNumber(), what == Purpose.FEES ? "F" : "B", attempt);
         var result =
-                chapa.initialize(
-                        new InitializeRequest(
+                gateway.initialize(
+                        new CheckoutRequest(
                                 value,
                                 order.getCurrency().getCode(),
                                 txRef,
@@ -261,7 +261,6 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
                                 user != null ? user.getFirstName() : null,
                                 user != null ? user.getLastName() : null,
                                 PaymentPhones.forCheckout(user, chosen, order.getContactPhone()),
-                                callbackUrl(),
                                 returnUrl(order),
                                 (what == Purpose.FEES ? "Fee " : "Balance ")
                                         + order.getOrderNumber(),
@@ -271,7 +270,7 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
                                         + provider.getName()
                                         + " for "
                                         + order.getOrderNumber(),
-                                chosen != null ? chosen.preferredPaymentMethods() : List.of()));
+                                chosen));
         PurchaseBalancePayment p =
                 paymentRepository.save(
                         PurchaseBalancePayment.builder()
@@ -392,7 +391,7 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
         if (p.getStatus() != Status.PENDING) {
             return; // settled already; webhooks repeat
         }
-        apply(p, chapa.verify(txRef));
+        apply(p, gateway.verify(p.getPaymentProvider(), txRef));
     }
 
     // ------------------------------------------------------------------ workflow
@@ -434,7 +433,8 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
                 || d.getStatus() == DepositStatus.WAIVED
                 || d.getStatus() == DepositStatus.CANCELLED
                 || d.getStatus() == DepositStatus.REFUND_PENDING
-                || d.getStatus() == DepositStatus.REFUNDED) {
+                || d.getStatus() == DepositStatus.REFUNDED
+                || d.getStatus() == DepositStatus.FORFEITED) {
             return BigDecimal.ZERO;
         }
         // A deposit paid in another currency counts at the order-currency amount it stood for.
@@ -509,7 +509,7 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
         for (PurchaseBalancePayment p : payments(order)) {
             if (p.getStatus() == Status.PENDING && p.getTxRef() != null) {
                 try {
-                    apply(p, chapa.verify(p.getTxRef()));
+                    apply(p, gateway.verify(p.getPaymentProvider(), p.getTxRef()));
                 } catch (RuntimeException e) {
                     log.warn(
                             "Could not verify balance payment {}: {}",
@@ -521,7 +521,7 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
     }
 
     /** Verify is the source of truth; underpayment and currency mismatch are failures. */
-    private void apply(PurchaseBalancePayment p, VerifyResult r) {
+    private void apply(PurchaseBalancePayment p, PaymentVerification r) {
         if (r == null) {
             return;
         }
@@ -567,17 +567,8 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
         return (code.length() > room ? code.substring(0, room) : code) + suffix;
     }
 
-    private String callbackUrl() {
-        String base = chapaProperties.getPublicApiBaseUrl();
-        if (base == null || base.isBlank()) {
-            return null;
-        }
-        return base.replaceAll("/$", "") + "/api/v1/payments/chapa/webhook";
-    }
-
     private String returnUrl(PropertyPurchaseOrder order) {
-        return PurchaseDepositServiceImpl.returnBase(
-                        frontendBaseUrl, chapaProperties.getPublicApiBaseUrl())
+        return PurchaseDepositServiceImpl.returnBase(frontendBaseUrl, gateway.publicApiBaseUrl())
                 + "/purchase-orders/"
                 + order.getId()
                 + "?balance=return";
@@ -627,12 +618,9 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
                 .remaining(remaining)
                 .fullyPaid(remaining.signum() == 0)
                 .payable(PAYABLE.contains(order.getStatus()))
-                .checkoutAvailable(chapa.isConfigured())
+                .checkoutAvailable(gateway.isConfigured())
                 .onlineMaxPerPayment(onlineLimits.maxFor(order.getCurrency()))
-                .paymentMethods(
-                        order.getCurrency() == Currency.USD
-                                ? List.of(ChapaPaymentMethod.CARD)
-                                : List.of(ChapaPaymentMethod.values()))
+                .paymentMethods(gateway.channels(order.getCurrency().getCode()))
                 .bankAccount(bankAccount.get())
                 .transferReference(order.getOrderNumber() + "-BAL")
                 .instalments(instalments)
@@ -789,8 +777,7 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
         private PropertyDocumentServiceTypes() {}
 
         static String normalise(String contentType, String fileName) {
-            return com.housingplatform.property.service.impl.PropertyDocumentServiceImpl
-                    .normaliseType(contentType, fileName);
+            return PropertyDocumentServiceImpl.normaliseType(contentType, fileName);
         }
     }
 }

@@ -7,6 +7,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.housingplatform.BaseIntegrationTest;
+import com.housingplatform.exhibition.dto.AdminExhibitionInterestResponse;
+import com.housingplatform.exhibition.dto.ExhibitionInterestRequest;
+import com.housingplatform.exhibition.dto.ExhibitionInterestResponse;
+import com.housingplatform.exhibition.repository.ExhibitionInterestRepository;
+import com.housingplatform.exhibition.service.AdminExhibitionInterestService;
+import com.housingplatform.exhibition.service.ExhibitionInterestService;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.Sponsorship;
 import com.housingplatform.identity.domain.SponsorshipApplication;
@@ -16,14 +22,20 @@ import com.housingplatform.identity.repository.PasswordResetTokenRepository;
 import com.housingplatform.identity.repository.SponsorshipApplicationRepository;
 import com.housingplatform.identity.repository.SponsorshipRepository;
 import com.housingplatform.identity.repository.UserRepository;
+import com.housingplatform.identity.service.OrganizationService;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
+import com.housingplatform.reservation.dto.ReservationDtos;
 import com.housingplatform.reservation.dto.ReservationDtos.AdminRow;
 import com.housingplatform.reservation.dto.ReservationDtos.AdminUpdate;
 import com.housingplatform.reservation.dto.ReservationDtos.ReserveRequest;
+import com.housingplatform.reservation.exceptions.ExistingReservationException;
 import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
 import com.housingplatform.reservation.service.ExhibitorProvisioningService;
 import com.housingplatform.reservation.service.ReservationMailService;
 import com.housingplatform.reservation.service.ReservationService;
+import com.housingplatform.shared.exception.BusinessException;
+import com.housingplatform.shared.exception.ResourceNotFoundException;
+import com.housingplatform.shared.mail.BrandedMail;
 import com.housingplatform.shared.security.JwtTokenProvider;
 import com.housingplatform.shared.security.PortalScope;
 import java.math.BigDecimal;
@@ -51,14 +63,13 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
     @Autowired SponsorshipApplicationRepository applications;
     @Autowired PasswordResetTokenRepository tokens;
     @Autowired JwtTokenProvider jwt;
-    @Autowired com.housingplatform.exhibition.service.ExhibitionInterestService interestService;
-    @Autowired com.housingplatform.exhibition.service.AdminExhibitionInterestService adminLeads;
+    @Autowired ExhibitionInterestService interestService;
+    @Autowired AdminExhibitionInterestService adminLeads;
 
-    @Autowired
-    com.housingplatform.exhibition.repository.ExhibitionInterestRepository leadRepository;
+    @Autowired ExhibitionInterestRepository leadRepository;
 
     @Autowired ReservationMailService reservationMail;
-    @Autowired com.housingplatform.identity.service.OrganizationService organizationService;
+    @Autowired OrganizationService organizationService;
 
     @Test
     void paidReservationBecomesAnExhibitorAccountWithReviewedMedia() throws Exception {
@@ -118,7 +129,7 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
         try {
             provisioning.provision(r.getId(), false);
             throw new AssertionError("expected refusal before payment");
-        } catch (com.housingplatform.shared.exception.BusinessException expected) {
+        } catch (BusinessException expected) {
         }
 
         AdminUpdate signed = new AdminUpdate();
@@ -298,8 +309,7 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
                                 .basePrice(new BigDecimal("900000"))
                                 .status(Sponsorship.SponsorshipStatus.ACTIVE)
                                 .build());
-        com.housingplatform.reservation.dto.ReservationDtos.AdminCreate c =
-                new com.housingplatform.reservation.dto.ReservationDtos.AdminCreate();
+        ReservationDtos.AdminCreate c = new ReservationDtos.AdminCreate();
         c.setSponsorshipId(pkg.getId());
         c.setOrganizationId(existing.getId());
         c.setCompany("Existing Cement");
@@ -310,31 +320,26 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
         assertThat(row.getOrganizationId()).isEqualTo(existing.getId());
         assertThat(row.getOrganizationName()).isEqualTo("Existing Cement SC");
         assertThat(row.getInterestId()).isNotNull();
-        com.housingplatform.reservation.dto.ReservationDtos.OrganizationExpo expo =
-                reservations.expoFor(existing.getId());
+        ReservationDtos.OrganizationExpo expo = reservations.expoFor(existing.getId());
         assertThat(expo.getReservations()).extracting("reference").contains(row.getReference());
         assertThat(expo.getLeads()).hasSize(1);
         assertThat(expo.getLeads().get(0).getPackageName()).isEqualTo(pkg.getName());
 
         // The public lead form can pick the same organization instead of creating a duplicate.
-        com.housingplatform.exhibition.dto.ExhibitionInterestRequest lead =
-                new com.housingplatform.exhibition.dto.ExhibitionInterestRequest();
+        ExhibitionInterestRequest lead = new ExhibitionInterestRequest();
         lead.setEmail("sales-" + System.nanoTime() + "@example.com");
         lead.setInterestType("exhibitor");
         lead.setOrganizationType("SUPPLIER");
         lead.setSponsorshipId(pkg.getId());
         lead.setOrganizationId(existing.getId());
-        com.housingplatform.exhibition.dto.ExhibitionInterestResponse res =
-                interestService.register(lead);
+        ExhibitionInterestResponse res = interestService.register(lead);
         assertThat(res.getOrganizationId()).isEqualTo(existing.getId());
         assertThat(organizations.findByNameIgnoreCase("Existing Cement SC")).hasSize(1);
-        org.springframework.data.domain.Page<
-                        com.housingplatform.exhibition.dto.AdminExhibitionInterestResponse>
-                found =
-                        adminLeads.list(
-                                org.springframework.data.domain.PageRequest.of(0, 10),
-                                "existing cement",
-                                "exhibitor");
+        org.springframework.data.domain.Page<AdminExhibitionInterestResponse> found =
+                adminLeads.list(
+                        org.springframework.data.domain.PageRequest.of(0, 10),
+                        "existing cement",
+                        "exhibitor");
         assertThat(found.getContent()).anyMatch(l -> l.getEmail().equals(lead.getEmail()));
         java.util.UUID leadId =
                 found.getContent().stream()
@@ -342,12 +347,11 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
                         .findFirst()
                         .orElseThrow()
                         .getId();
-        com.housingplatform.exhibition.dto.AdminExhibitionInterestResponse invited =
-                adminLeads.inviteToReserve(leadId);
+        AdminExhibitionInterestResponse invited = adminLeads.inviteToReserve(leadId);
         assertThat(invited.getReserveInvitedAt()).isNotNull();
         assertThat(invited.getNudgeCount()).isEqualTo(1);
         assertThat(adminLeads.inviteToReserve(leadId).getNudgeCount()).isEqualTo(2);
-        com.housingplatform.shared.mail.BrandedMail invite =
+        BrandedMail invite =
                 reservationMail.reserveInvite(leadRepository.findById(leadId).orElseThrow());
         assertThat(invite.getSubject())
                 .isEqualTo(
@@ -457,8 +461,7 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
         second.setEmail(email);
         second.setLocale("en");
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> reservations.reserve(second))
-                .isInstanceOf(
-                        com.housingplatform.reservation.service.ExistingReservationException.class)
+                .isInstanceOf(ExistingReservationException.class)
                 .hasMessageContaining(reference);
 
         // The refused request's row is rolled back by the request transaction in production; this
@@ -469,8 +472,7 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
 
         // The sponsor updates the existing one instead: package and contact change in place.
         second.setPhone("0911222333");
-        com.housingplatform.reservation.dto.ReservationDtos.Confirmation updated =
-                reservations.updateOwn(reference, email, second);
+        ReservationDtos.Confirmation updated = reservations.updateOwn(reference, email, second);
         assertThat(updated.getReference()).isEqualTo(reference);
         assertThat(updated.getPackageName()).isEqualTo(gold.getName());
         assertThat(updated.getAmount()).isEqualByComparingTo("900000");
@@ -489,7 +491,7 @@ class ExhibitorProvisioningIT extends BaseIntegrationTest {
         // A stranger with the right reference but the wrong email gets nothing.
         org.assertj.core.api.Assertions.assertThatThrownBy(
                         () -> reservations.updateOwn(reference, "other@example.com", second))
-                .isInstanceOf(com.housingplatform.shared.exception.ResourceNotFoundException.class);
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

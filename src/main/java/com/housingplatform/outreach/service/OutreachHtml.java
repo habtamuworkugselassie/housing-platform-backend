@@ -1,5 +1,6 @@
 package com.housingplatform.outreach.service;
 
+import com.housingplatform.outreach.dto.PackageTier;
 import com.housingplatform.shared.mail.MailLocale;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -125,7 +126,7 @@ public final class OutreachHtml {
                     .append(
                             "<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"border:1px solid #e9e4f5;border-radius:16px;border-collapse:separate;overflow:hidden;\">");
             int i = 0;
-            for (OutreachPackages.Tier t : OutreachPackages.tiers(locale)) {
+            for (PackageTier t : OutreachPackages.tiers(locale)) {
                 String bg = i == 0 ? "#2e1065" : (i % 2 == 1 ? "#faf9fd" : "#ffffff");
                 String fg = i == 0 ? "#ffffff" : "#1f1535";
                 String sub = i == 0 ? "#c4b5fd" : "#6b5f85";

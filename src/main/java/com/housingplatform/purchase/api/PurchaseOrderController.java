@@ -1,9 +1,14 @@
 package com.housingplatform.purchase.api;
 
+import com.housingplatform.property.api.DocumentFileResponses;
+import com.housingplatform.property.dto.PropertyDocumentResponse;
+import com.housingplatform.property.service.PropertyDocumentService;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder.PurchaseOrderStatus;
+import com.housingplatform.purchase.dto.CancellationOutcome;
 import com.housingplatform.purchase.dto.CreatePurchaseOrderRequest;
 import com.housingplatform.purchase.dto.PurchaseOrderDecisionRequest;
 import com.housingplatform.purchase.dto.PurchaseOrderResponse;
+import com.housingplatform.purchase.dto.RefundAccountRequest;
 import com.housingplatform.purchase.dto.RejectPurchaseOrderRequest;
 import com.housingplatform.purchase.dto.UpdatePurchaseFinancingRequest;
 import com.housingplatform.purchase.service.PurchaseOrderService;
@@ -32,7 +37,7 @@ public class PurchaseOrderController {
 
     private final PurchaseOrderService purchaseOrderService;
     private final PurchaseOrderActorResolver actors;
-    private final com.housingplatform.property.service.PropertyDocumentService documentService;
+    private final PropertyDocumentService documentService;
 
     @PostMapping
     @AuthPolicyScope(AuthPolicyScope.Policy.BUYER_SECURED)
@@ -146,6 +151,49 @@ public class PurchaseOrderController {
                         actors.current(), id, request != null ? request.getNotes() : null));
     }
 
+    @GetMapping("/{id}/cancellation-preview")
+    @AuthPolicyScope(AuthPolicyScope.Policy.BUYER_SECURED)
+    @Operation(
+            summary = "What the buyer gets back by cancelling now",
+            description =
+                    "Nothing is changed. Full refund before the seller accepts and during the"
+                            + " cooling-off period; afterwards the percentage in the order's terms.")
+    public ResponseEntity<CancellationOutcome> cancellationPreview(@PathVariable UUID id) {
+        return ResponseEntity.ok(purchaseOrderService.cancellationPreview(actors.current(), id));
+    }
+
+    @PostMapping("/{id}/withdraw")
+    @AuthPolicyScope(AuthPolicyScope.Policy.REALTOR_SECURED)
+    @AuthActionScope("purchase-orders.review")
+    @Operation(
+            summary = "Seller withdraws from an accepted sale",
+            description = "A reason is required. Everything the buyer paid is refunded in full.")
+    public ResponseEntity<PurchaseOrderResponse> withdraw(
+            @PathVariable UUID id, @Valid @RequestBody RejectPurchaseOrderRequest request) {
+        return ResponseEntity.ok(
+                purchaseOrderService.withdraw(actors.current(), id, request.getReason()));
+    }
+
+    @PutMapping("/{id}/refund-account")
+    @AuthPolicyScope(AuthPolicyScope.Policy.BUYER_SECURED)
+    @Operation(summary = "Buyer says where a refund should be sent")
+    public ResponseEntity<PurchaseOrderResponse> refundAccount(
+            @PathVariable UUID id, @Valid @RequestBody RefundAccountRequest request) {
+        return ResponseEntity.ok(
+                purchaseOrderService.setRefundAccount(actors.current(), id, request.account()));
+    }
+
+    @PostMapping("/{id}/dispute")
+    @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
+    @Operation(
+            summary = "Buyer or seller opens a dispute on a completed sale",
+            description = "An admin reviews it and records the outcome.")
+    public ResponseEntity<PurchaseOrderResponse> dispute(
+            @PathVariable UUID id, @Valid @RequestBody RejectPurchaseOrderRequest request) {
+        return ResponseEntity.ok(
+                purchaseOrderService.openDispute(actors.current(), id, request.getReason()));
+    }
+
     @PostMapping("/{id}/accept-partial-approval")
     @AuthPolicyScope(AuthPolicyScope.Policy.BUYER_SECURED)
     @Operation(
@@ -194,8 +242,8 @@ public class PurchaseOrderController {
     @GetMapping("/{id}/documents")
     @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
     @Operation(summary = "Verified official documents of the ordered property")
-    public ResponseEntity<java.util.List<com.housingplatform.property.dto.PropertyDocumentResponse>>
-            documents(@PathVariable UUID id) {
+    public ResponseEntity<java.util.List<PropertyDocumentResponse>> documents(
+            @PathVariable UUID id) {
         // Viewing the order checks the caller is its buyer, seller, financing bank or an admin.
         UUID propertyId =
                 purchaseOrderService.getPurchaseOrder(actors.current(), id).getProperty().getId();
@@ -209,7 +257,6 @@ public class PurchaseOrderController {
             @PathVariable UUID id, @PathVariable UUID documentId) throws java.io.IOException {
         UUID propertyId =
                 purchaseOrderService.getPurchaseOrder(actors.current(), id).getProperty().getId();
-        return com.housingplatform.property.api.DocumentFileResponses.inline(
-                documentService.verifiedFile(propertyId, documentId));
+        return DocumentFileResponses.inline(documentService.verifiedFile(propertyId, documentId));
     }
 }

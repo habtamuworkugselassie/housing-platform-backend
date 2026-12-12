@@ -12,7 +12,7 @@ import com.housingplatform.identity.dto.ChangePasswordRequest;
 import com.housingplatform.identity.dto.PaymentPreferencesRequest;
 import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.identity.service.UserMapper;
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
+import com.housingplatform.payment.domain.PaymentChannel;
 import com.housingplatform.shared.exception.BusinessException;
 import java.util.HashSet;
 import java.util.Optional;
@@ -108,12 +108,12 @@ class AccountSettingsServiceImplTest {
     @Test
     void paymentPreferencesStoreTheMethodAndANormalisedWalletNumber() {
         PaymentPreferencesRequest r = new PaymentPreferencesRequest();
-        r.setPreferredPaymentMethod(ChapaPaymentMethod.TELEBIRR);
+        r.setPreferredPaymentMethod(PaymentChannel.TELEBIRR);
         r.setPaymentPhone("0911 22 33 44");
 
         service.updatePaymentPreferences(userId, r);
 
-        assertThat(user.getPreferredPaymentMethod()).isEqualTo(ChapaPaymentMethod.TELEBIRR);
+        assertThat(user.getPreferredPaymentMethod()).isEqualTo(PaymentChannel.TELEBIRR);
         assertThat(user.getPaymentPhone()).isEqualTo("+251911223344");
 
         r.setPreferredPaymentMethod(null);

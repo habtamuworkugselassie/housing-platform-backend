@@ -1,5 +1,6 @@
 package com.housingplatform.identity.service.otp;
 
+import com.housingplatform.identity.dto.PendingOtp;
 import java.time.Duration;
 import java.util.Optional;
 
@@ -9,13 +10,6 @@ import java.util.Optional;
  * when Redis is not enabled (local development, tests).
  */
 public interface OtpStore {
-
-    /**
-     * An outstanding code and the channels it actually reached. Only a code that reached the phone
-     * (SMS / WhatsApp) proves the phone number; an emailed code proves the email address.
-     */
-    record PendingOtp(
-            String code, boolean reachedPhone, boolean reachedEmail, int failedAttempts) {}
 
     void save(String phone, PendingOtp otp, Duration ttl);
 

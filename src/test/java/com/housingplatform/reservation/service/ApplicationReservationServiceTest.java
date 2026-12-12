@@ -12,12 +12,13 @@ import com.housingplatform.identity.domain.Sponsorship;
 import com.housingplatform.identity.domain.SponsorshipApplication;
 import com.housingplatform.identity.domain.SponsorshipApplication.ApplicationStatus;
 import com.housingplatform.identity.domain.User;
+import com.housingplatform.identity.dto.SponsorshipApplicationEvents;
 import com.housingplatform.identity.repository.SponsorshipApplicationRepository;
 import com.housingplatform.identity.repository.UserRepository;
-import com.housingplatform.identity.service.SponsorshipApplicationEvents;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.domain.SponsorshipReservation.Status;
 import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
+import com.housingplatform.reservation.service.impl.ApplicationReservationServiceImpl;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -42,7 +43,7 @@ class ApplicationReservationServiceTest {
     @Mock private UserRepository users;
     @Mock private ReservationOrganizationLinker linker;
     @Mock private BoothService boothService;
-    @InjectMocks private ApplicationReservationService service;
+    @InjectMocks private ApplicationReservationServiceImpl service;
 
     private Organization org;
     private Sponsorship pkg;
@@ -120,7 +121,7 @@ class ApplicationReservationServiceTest {
         assertThat(r.getCompany()).isEqualTo("Dream Teams Trading PLC");
         assertThat(r.getContactName()).isEqualTo("Habtamu Worku");
         assertThat(r.getEmail()).isEqualTo("owner@example.com");
-        assertThat(r.getSource()).isEqualTo(ApplicationReservationService.SOURCE_ADMIN_GRANT);
+        assertThat(r.getSource()).isEqualTo(ApplicationReservationServiceImpl.SOURCE_ADMIN_GRANT);
         assertThat(r.getReference()).startsWith("RSV-");
         assertThat(application.getReservationId()).isEqualTo(r.getId());
         verify(applications).save(application);

@@ -10,6 +10,7 @@ import com.housingplatform.identity.repository.SponsorshipApplicationRepository;
 import com.housingplatform.identity.repository.SponsorshipRepository;
 import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.domain.MarketListing;
+import com.housingplatform.market.dto.ListingSearchFilters;
 import com.housingplatform.market.dto.MarketDtos.*;
 import com.housingplatform.market.service.MarketCategoryService;
 import com.housingplatform.market.service.MarketListingService;
@@ -173,7 +174,7 @@ class MarketListingIT extends BaseIntegrationTest {
         SecurityContextHolder.clearContext();
         Page<ListingResponse> all =
                 listings.search(
-                        new MarketListingService.SearchFilters(
+                        new ListingSearchFilters(
                                 MarketCategory.Kind.PRODUCT,
                                 "materials",
                                 null,
@@ -193,7 +194,7 @@ class MarketListingIT extends BaseIntegrationTest {
 
         Page<ListingResponse> graded =
                 listings.search(
-                        new MarketListingService.SearchFilters(
+                        new ListingSearchFilters(
                                 null,
                                 "materials-cement",
                                 null,
@@ -213,7 +214,7 @@ class MarketListingIT extends BaseIntegrationTest {
 
         Page<ListingResponse> ranged =
                 listings.search(
-                        new MarketListingService.SearchFilters(
+                        new ListingSearchFilters(
                                 null,
                                 null,
                                 null,
@@ -231,7 +232,7 @@ class MarketListingIT extends BaseIntegrationTest {
 
         Page<ListingResponse> byText =
                 listings.search(
-                        new MarketListingService.SearchFilters(
+                        new ListingSearchFilters(
                                 null, null, "dangote", null, null, null, null, null, null, Map.of(),
                                 null),
                         0,
@@ -242,7 +243,7 @@ class MarketListingIT extends BaseIntegrationTest {
 
         Page<ListingResponse> priced =
                 listings.search(
-                        new MarketListingService.SearchFilters(
+                        new ListingSearchFilters(
                                 null,
                                 null,
                                 null,

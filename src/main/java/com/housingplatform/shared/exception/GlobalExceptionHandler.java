@@ -1,5 +1,6 @@
 package com.housingplatform.shared.exception;
 
+import com.housingplatform.reservation.exceptions.ExistingReservationException;
 import io.jsonwebtoken.ExpiredJwtException;
 import jakarta.validation.ConstraintViolationException;
 import java.time.LocalDateTime;
@@ -72,10 +73,9 @@ public class GlobalExceptionHandler {
         return json(error, HttpStatus.CONFLICT);
     }
 
-    @ExceptionHandler(com.housingplatform.reservation.service.ExistingReservationException.class)
+    @ExceptionHandler(ExistingReservationException.class)
     public ResponseEntity<ErrorResponse> handleExistingReservation(
-            com.housingplatform.reservation.service.ExistingReservationException ex,
-            WebRequest request) {
+            ExistingReservationException ex, WebRequest request) {
         java.util.Map<String, Object> details = new java.util.LinkedHashMap<>();
         details.put("existingReference", ex.getReference());
         details.put("existingEmail", ex.getEmail());

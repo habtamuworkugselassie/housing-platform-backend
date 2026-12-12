@@ -6,10 +6,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.housingplatform.outreach.dto.MailOptions;
 import com.housingplatform.outreach.service.OutreachHtml;
 import com.housingplatform.outreach.service.OutreachMailer;
 import com.housingplatform.outreach.service.OutreachPackages;
 import com.housingplatform.outreach.service.OutreachProperties;
+import com.housingplatform.outreach.service.impl.OutreachMailerImpl;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
@@ -68,14 +70,11 @@ class OutreachMailerTest {
 
     @Test
     void attachmentsFollowTheLanguageAndOptions() {
-        assertThat(OutreachMailer.attachmentNames("am", OutreachMailer.Options.firstEmail()))
+        assertThat(OutreachMailer.attachmentNames("am", MailOptions.firstEmail()))
                 .containsExactly("brochure-am.pdf", "sponsorship-am.pdf", "agreement-am.pdf");
-        assertThat(
-                        OutreachMailer.attachmentNames(
-                                "en", new OutreachMailer.Options(true, true, true, true)))
+        assertThat(OutreachMailer.attachmentNames("en", new MailOptions(true, true, true, true)))
                 .containsExactly("brochure-en.pdf", "sponsorship-en.pdf", "agreement-en.pdf");
-        assertThat(OutreachMailer.attachmentNames("en", OutreachMailer.Options.followUp()))
-                .isEmpty();
+        assertThat(OutreachMailer.attachmentNames("en", MailOptions.followUp())).isEmpty();
         assertThat(OutreachMailer.displayName("sponsorship-am.pdf"))
                 .isEqualTo("Ethio Build Connect Expo - Sponsorship packages (Amharic).pdf");
     }
@@ -89,7 +88,7 @@ class OutreachMailerTest {
         props.setSenderEmail("partnerships@ethiobuildconnect.et");
         props.setSenderName("Ethio Build Connect");
         props.setReplyTo("ethiobuildconnectexpo@gmail.com");
-        OutreachMailer mailer = new OutreachMailer(sender, props);
+        OutreachMailer mailer = new OutreachMailerImpl(sender, props);
         ReflectionTestUtils.setField(mailer, "defaultFrom", "noreply@ethiobuildconnect.et");
         ReflectionTestUtils.setField(mailer, "logoUrl", "");
 
@@ -101,7 +100,7 @@ class OutreachMailerTest {
                         "en",
                         "https://ethiobuildconnect.et/?interest=exhibitor",
                         "<first@ethiobuildconnect.et>",
-                        OutreachMailer.Options.firstEmail());
+                        MailOptions.firstEmail());
 
         assertThat(id).startsWith("<outreach-").endsWith("@ethiobuildconnect.et>");
         ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
@@ -125,7 +124,7 @@ class OutreachMailerTest {
     @Test
     void unconfiguredWhenNoSenderAtAll() {
         OutreachMailer mailer =
-                new OutreachMailer(mock(JavaMailSender.class), new OutreachProperties());
+                new OutreachMailerImpl(mock(JavaMailSender.class), new OutreachProperties());
         ReflectionTestUtils.setField(mailer, "defaultFrom", "");
         assertThat(mailer.configured()).isFalse();
         verifyNoSend();
@@ -143,7 +142,7 @@ class OutreachMailerTest {
         OutreachProperties props = new OutreachProperties();
         props.setSenderEmail("partnerships@ethiobuildconnect.et");
         props.setReplyTo("ethiobuildconnectexpo@gmail.com");
-        OutreachMailer mailer = new OutreachMailer(sender, props);
+        OutreachMailer mailer = new OutreachMailerImpl(sender, props);
         ReflectionTestUtils.setField(mailer, "logoUrl", "");
         mailer.send(
                 "me@example.com",
@@ -152,7 +151,7 @@ class OutreachMailerTest {
                 "en",
                 "https://x/",
                 null,
-                OutreachMailer.Options.followUp(),
+                MailOptions.followUp(),
                 false);
         ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
         verify(sender).send(captor.capture());

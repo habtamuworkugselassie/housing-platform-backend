@@ -1,6 +1,7 @@
 package com.housingplatform.banking.dto;
 
 import com.housingplatform.banking.domain.CreditProduct;
+import com.housingplatform.shared.domain.Currency;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import lombok.Data;
@@ -48,7 +49,7 @@ public class CreditProductRequest {
             message = "Maximum loan amount must be greater than 0")
     private BigDecimal maxLoanAmount;
 
-    private com.housingplatform.shared.domain.Currency currency;
+    private Currency currency;
 
     private String eligibilityCriteria;
 

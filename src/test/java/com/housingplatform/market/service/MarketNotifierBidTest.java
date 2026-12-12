@@ -12,6 +12,7 @@ import com.housingplatform.identity.domain.OrganizationContact;
 import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.market.domain.Tender;
+import com.housingplatform.market.service.impl.MarketNotifierImpl;
 import com.housingplatform.notification.domain.Notification;
 import com.housingplatform.notification.repository.NotificationRepository;
 import com.housingplatform.shared.mail.BrandedMail;
@@ -35,7 +36,7 @@ class MarketNotifierBidTest {
     @Mock private NotificationRepository notifications;
     @Mock private UserRepository users;
     @Mock private BrandedMailSender mailer;
-    @InjectMocks private MarketNotifier notifier;
+    @InjectMocks private MarketNotifierImpl notifier;
 
     private Organization developer;
     private Organization bidder;

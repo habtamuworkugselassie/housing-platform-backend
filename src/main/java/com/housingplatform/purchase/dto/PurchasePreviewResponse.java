@@ -1,6 +1,7 @@
 package com.housingplatform.purchase.dto;
 
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
+import com.housingplatform.payment.domain.PaymentChannel;
+import com.housingplatform.property.dto.PropertyDocumentResponse;
 import com.housingplatform.purchase.domain.AgreementTemplate;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing;
@@ -38,7 +39,7 @@ public class PurchasePreviewResponse {
      * The property's verified official documents (title deed, lease contract) listed in Annex A of
      * the Promise to Purchase. Only for signed-in users; null for visitors.
      */
-    private List<com.housingplatform.property.dto.PropertyDocumentResponse> documents;
+    private List<PropertyDocumentResponse> documents;
 
     /**
      * The provider's service fee (markup + VAT on price and markup), paid once the seller accepts;
@@ -90,7 +91,7 @@ public class PurchasePreviewResponse {
         private boolean checkoutAvailable;
 
         /** Methods the buyer can pick before checkout, in display order. */
-        private List<ChapaPaymentMethod> paymentMethods;
+        private List<PaymentChannel> paymentMethods;
 
         /** When paying an ETB deposit in USD: the ETB amount it stands for and the rate used. */
         private BigDecimal baseAmount;

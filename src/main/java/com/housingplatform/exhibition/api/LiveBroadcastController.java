@@ -1,5 +1,6 @@
 package com.housingplatform.exhibition.api;
 
+import com.housingplatform.exhibition.dto.CohostRequestResponse;
 import com.housingplatform.exhibition.dto.LiveBroadcastResponse;
 import com.housingplatform.exhibition.dto.LiveGoLiveRequest;
 import com.housingplatform.exhibition.dto.LiveTokenResponse;
@@ -117,7 +118,7 @@ public class LiveBroadcastController {
     @Operation(
             summary = "Ask to co-host",
             description = "Viewer requests to publish into a live room.")
-    public ResponseEntity<com.housingplatform.exhibition.dto.CohostRequestResponse> requestCohost(
+    public ResponseEntity<CohostRequestResponse> requestCohost(
             @PathVariable UUID id, @RequestParam(name = "name", required = false) String name) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.requestCohost(id, name));
     }
@@ -126,10 +127,9 @@ public class LiveBroadcastController {
     @Operation(
             summary = "Pending co-host requests",
             description = "Broadcaster's moderation queue.")
-    public ResponseEntity<List<com.housingplatform.exhibition.dto.CohostRequestResponse>>
-            listCohostRequests(
-                    @PathVariable UUID id,
-                    @RequestHeader(name = KEY_HEADER, required = false) String manageKey) {
+    public ResponseEntity<List<CohostRequestResponse>> listCohostRequests(
+            @PathVariable UUID id,
+            @RequestHeader(name = KEY_HEADER, required = false) String manageKey) {
         return ResponseEntity.ok(service.listPendingCohosts(id, manageKey));
     }
 
@@ -137,7 +137,7 @@ public class LiveBroadcastController {
     @Operation(
             summary = "Approve a co-host",
             description = "Broadcaster admits a viewer to publish.")
-    public ResponseEntity<com.housingplatform.exhibition.dto.CohostRequestResponse> approveCohost(
+    public ResponseEntity<CohostRequestResponse> approveCohost(
             @PathVariable UUID id,
             @PathVariable UUID requestId,
             @RequestHeader(name = KEY_HEADER, required = false) String manageKey) {
@@ -146,7 +146,7 @@ public class LiveBroadcastController {
 
     @PostMapping("/{id}/cohost/{requestId}/deny")
     @Operation(summary = "Deny a co-host", description = "Broadcaster rejects a join request.")
-    public ResponseEntity<com.housingplatform.exhibition.dto.CohostRequestResponse> denyCohost(
+    public ResponseEntity<CohostRequestResponse> denyCohost(
             @PathVariable UUID id,
             @PathVariable UUID requestId,
             @RequestHeader(name = KEY_HEADER, required = false) String manageKey) {

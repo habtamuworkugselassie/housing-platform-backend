@@ -1,5 +1,6 @@
 package com.housingplatform.shared.seo;
 
+import com.housingplatform.shared.dto.SeoLink;
 import java.util.Map;
 
 /** Writes a {@link SeoPage} as a small, complete HTML document for crawlers. */
@@ -66,7 +67,7 @@ public final class SeoHtmlRenderer {
         }
         if (!p.getLinks().isEmpty()) {
             b.append("<ul>\n");
-            for (SeoPage.Link l : p.getLinks())
+            for (SeoLink l : p.getLinks())
                 b.append("<li><a href=\"")
                         .append(esc(l.url()))
                         .append("\">")

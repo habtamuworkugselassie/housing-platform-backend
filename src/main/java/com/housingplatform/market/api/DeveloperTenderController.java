@@ -1,5 +1,6 @@
 package com.housingplatform.market.api;
 
+import com.housingplatform.market.dto.MarketOrderDtos;
 import com.housingplatform.market.dto.TenderDtos.*;
 import com.housingplatform.market.service.TenderService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
@@ -55,8 +56,7 @@ public class DeveloperTenderController {
     @PostMapping("/{id}/cancel")
     public ResponseEntity<TenderResponse> cancel(
             @PathVariable UUID id,
-            @RequestBody(required = false)
-                    com.housingplatform.market.dto.MarketOrderDtos.ReasonRequest body) {
+            @RequestBody(required = false) MarketOrderDtos.ReasonRequest body) {
         return ResponseEntity.ok(tenders.cancel(id, body == null ? null : body.getReason()));
     }
 
@@ -128,8 +128,7 @@ public class DeveloperTenderController {
     public ResponseEntity<BidResponse> reject(
             @PathVariable UUID id,
             @PathVariable UUID bidId,
-            @RequestBody(required = false)
-                    com.housingplatform.market.dto.MarketOrderDtos.ReasonRequest body) {
+            @RequestBody(required = false) MarketOrderDtos.ReasonRequest body) {
         return ResponseEntity.ok(
                 tenders.rejectBid(id, bidId, body == null ? null : body.getReason()));
     }

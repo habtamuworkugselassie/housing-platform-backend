@@ -24,6 +24,48 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class DisplaySettingsServiceImpl implements DisplaySettingsService {
 
+    static final String KEY_SPONSOR_CAROUSEL_AUTOPLAY_MS = "SPONSOR_CAROUSEL_AUTOPLAY_MS";
+
+    static final String KEY_SIDEBAR_MEDIA_ROTATION_MS = "SIDEBAR_MEDIA_ROTATION_MS";
+
+    static final String KEY_SIDEBAR_LAYOUT_ROTATION_MS = "SIDEBAR_LAYOUT_ROTATION_MS";
+
+    static final String KEY_EXHIBITION_SPONSORSHIP_PACKAGES_VISIBLE =
+            "EXHIBITION_SPONSORSHIP_PACKAGES_VISIBLE";
+
+    static final String KEY_EXHIBITION_SPONSORSHIP_PACKAGE_PRICES_VISIBLE =
+            "EXHIBITION_SPONSORSHIP_PACKAGE_PRICES_VISIBLE";
+
+    static final String KEY_EXHIBITION_LIVE_VISIBLE = "EXHIBITION_LIVE_VISIBLE";
+
+    static final String KEY_LIVE_SOURCE_TYPE = "LIVE_SOURCE_TYPE";
+
+    static final String KEY_LIVE_EMBED_URL = "LIVE_EMBED_URL";
+
+    static final String KEY_LIVE_HLS_URL = "LIVE_HLS_URL";
+
+    static final String KEY_LIVE_TITLE = "LIVE_TITLE";
+
+    static final String KEY_LIVE_YOUTUBE_URL = "LIVE_YOUTUBE_URL";
+
+    static final String KEY_LIVE_TIKTOK_URL = "LIVE_TIKTOK_URL";
+
+    static final String KEY_LIVE_FACEBOOK_URL = "LIVE_FACEBOOK_URL";
+
+    static final String KEY_EXHIBITION_LIVE_AUTO_SIMULCAST = "EXHIBITION_LIVE_AUTO_SIMULCAST";
+
+    static final String KEY_EXHIBITION_FEEDBACK_VISIBLE = "EXHIBITION_FEEDBACK_VISIBLE";
+
+    static final String KEY_EXHIBITION_FEEDBACK_AUTO_PUBLISH = "EXHIBITION_FEEDBACK_AUTO_PUBLISH";
+
+    /** Registration number of the organization that supplies the public footer contact block. */
+    static final String KEY_FOOTER_ORGANIZATION_REGISTRATION_NUMBER =
+            "FOOTER_ORGANIZATION_REGISTRATION_NUMBER";
+
+    static final String KEY_MARKETPLACE_LISTINGS_VISIBLE = "MARKETPLACE_LISTINGS_VISIBLE";
+
+    static final String KEY_MARKETPLACE_TENDERS_VISIBLE = "MARKETPLACE_TENDERS_VISIBLE";
+
     private static final long DEFAULT_SPONSOR_CAROUSEL_MS = 10_000L;
     private static final long DEFAULT_SIDEBAR_MEDIA_MS = 12_000L;
     private static final long DEFAULT_SIDEBAR_LAYOUT_MS = 35_000L;

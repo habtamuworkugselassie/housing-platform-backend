@@ -1,5 +1,6 @@
 package com.housingplatform.banking.service.impl;
 
+import com.housingplatform.banking.domain.CreditProduct;
 import com.housingplatform.banking.domain.FinancingOffer;
 import com.housingplatform.banking.dto.FinancingOfferRequest;
 import com.housingplatform.banking.dto.FinancingOfferResponse;
@@ -7,6 +8,7 @@ import com.housingplatform.banking.repository.CreditProductRepository;
 import com.housingplatform.banking.repository.FinancingOfferRepository;
 import com.housingplatform.banking.service.FinancingOfferMapper;
 import com.housingplatform.banking.service.FinancingOfferService;
+import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -128,18 +130,16 @@ public class FinancingOfferServiceImpl implements FinancingOfferService {
     @Override
     public FinancingOfferResponse createPropertyCreditOffer(
             UUID bankId, UUID propertyId, BigDecimal coveragePercentage) {
-        List<com.housingplatform.banking.domain.CreditProduct> activeProducts =
+        List<CreditProduct> activeProducts =
                 creditProductRepository.findByBankIdAndStatus(
-                        bankId,
-                        com.housingplatform.banking.domain.CreditProduct.CreditProductStatus
-                                .ACTIVE);
+                        bankId, CreditProduct.CreditProductStatus.ACTIVE);
 
         BigDecimal ltvRatio =
                 coveragePercentage.divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        com.housingplatform.banking.domain.CreditProduct selectedProduct = null;
+        CreditProduct selectedProduct = null;
 
         // Look for an existing product with matching max LTV
-        for (com.housingplatform.banking.domain.CreditProduct product : activeProducts) {
+        for (CreditProduct product : activeProducts) {
             if (product.getMaxLoanToValueRatio() != null
                     && product.getMaxLoanToValueRatio().compareTo(ltvRatio) == 0) {
                 selectedProduct = product;
@@ -149,24 +149,20 @@ public class FinancingOfferServiceImpl implements FinancingOfferService {
 
         // If no matching product is found, create a new simplified one
         if (selectedProduct == null) {
-            com.housingplatform.banking.domain.CreditProduct newProduct =
-                    new com.housingplatform.banking.domain.CreditProduct();
+            CreditProduct newProduct = new CreditProduct();
             newProduct.setBankId(bankId);
             newProduct.setName("Simplified Credit Product - " + coveragePercentage + "% Coverage");
             newProduct.setDescription(
                     "Auto-generated credit product for property financing offers.");
-            newProduct.setProductType(
-                    com.housingplatform.banking.domain.CreditProduct.CreditProductType
-                            .HOME_PURCHASE);
+            newProduct.setProductType(CreditProduct.CreditProductType.HOME_PURCHASE);
             newProduct.setInterestRate(BigDecimal.ZERO);
             newProduct.setMinTenureMonths(12);
             newProduct.setMaxTenureMonths(360);
             newProduct.setMaxLoanToValueRatio(ltvRatio);
             newProduct.setMinLoanAmount(BigDecimal.ZERO);
             newProduct.setMaxLoanAmount(new BigDecimal("100000000.00"));
-            newProduct.setCurrency(com.housingplatform.shared.domain.Currency.ETB);
-            newProduct.setStatus(
-                    com.housingplatform.banking.domain.CreditProduct.CreditProductStatus.ACTIVE);
+            newProduct.setCurrency(Currency.ETB);
+            newProduct.setStatus(CreditProduct.CreditProductStatus.ACTIVE);
 
             selectedProduct = creditProductRepository.save(newProduct);
         }

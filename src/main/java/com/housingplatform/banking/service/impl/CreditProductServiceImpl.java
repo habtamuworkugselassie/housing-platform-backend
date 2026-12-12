@@ -6,6 +6,7 @@ import com.housingplatform.banking.dto.CreditProductResponse;
 import com.housingplatform.banking.repository.CreditProductRepository;
 import com.housingplatform.banking.service.CreditProductMapper;
 import com.housingplatform.banking.service.CreditProductService;
+import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import java.util.List;
 import java.util.UUID;
@@ -29,7 +30,7 @@ public class CreditProductServiceImpl implements CreditProductService {
         CreditProduct product = creditProductMapper.toEntity(request);
         // Set default currency if not provided
         if (product.getCurrency() == null) {
-            product.setCurrency(com.housingplatform.shared.domain.Currency.ETB);
+            product.setCurrency(Currency.ETB);
         }
         product.setBankId(bankId);
         product.setStatus(CreditProduct.CreditProductStatus.PENDING_APPROVAL);

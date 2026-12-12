@@ -6,6 +6,7 @@ import com.housingplatform.loan.dto.LoanApplicationResponse;
 import com.housingplatform.loan.dto.LoanApprovalRequest;
 import com.housingplatform.loan.dto.LoanRejectionRequest;
 import com.housingplatform.loan.service.LoanApplicationService;
+import com.housingplatform.shared.security.UserContext;
 import com.housingplatform.shared.security.annotation.AuthActionScope;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,7 +35,7 @@ public class LoanApplicationController {
     @Operation(summary = "Create loan application", description = "Submit a new loan application")
     public ResponseEntity<LoanApplicationResponse> createLoanApplication(
             @Valid @RequestBody LoanApplicationRequest applicationRequest) {
-        UUID userId = com.housingplatform.shared.security.UserContext.getCurrentUserId();
+        UUID userId = UserContext.getCurrentUserId();
         LoanApplicationResponse created =
                 loanApplicationService.createLoanApplication(userId, applicationRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -55,7 +56,7 @@ public class LoanApplicationController {
             summary = "Get my loan applications",
             description = "Retrieve all loan applications for the current buyer")
     public ResponseEntity<List<LoanApplicationResponse>> getMyLoanApplications() {
-        UUID userId = com.housingplatform.shared.security.UserContext.getCurrentUserId();
+        UUID userId = UserContext.getCurrentUserId();
         List<LoanApplicationResponse> applications =
                 loanApplicationService.getLoanApplicationsByBuyerId(userId);
         return ResponseEntity.ok(applications);

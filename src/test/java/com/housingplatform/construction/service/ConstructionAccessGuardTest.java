@@ -13,6 +13,7 @@ import com.housingplatform.construction.domain.MaterialOrder;
 import com.housingplatform.construction.domain.ProjectTeamMember;
 import com.housingplatform.construction.repository.ConstructionProjectRepository;
 import com.housingplatform.construction.repository.ProjectTeamMemberRepository;
+import com.housingplatform.construction.service.impl.ConstructionAccessGuardImpl;
 import com.housingplatform.property.repository.PropertyRepository;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import java.util.List;
@@ -46,7 +47,7 @@ class ConstructionAccessGuardTest {
     @BeforeEach
     void setUp() {
         guard =
-                new ConstructionAccessGuard(
+                new ConstructionAccessGuardImpl(
                         projectRepository, teamMemberRepository, propertyRepository);
         project =
                 ConstructionProject.builder()

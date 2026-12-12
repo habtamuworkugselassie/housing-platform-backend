@@ -12,6 +12,7 @@ import com.housingplatform.construction.repository.MaterialOrderRepository;
 import com.housingplatform.construction.service.ConstructionAccessGuard;
 import com.housingplatform.construction.service.MaterialOrderMapper;
 import com.housingplatform.construction.service.MaterialOrderService;
+import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
@@ -83,11 +84,7 @@ public class MaterialOrderServiceImpl implements MaterialOrderService {
         // Validate supplier exists and is a supplier organization
         organizationRepository
                 .findById(request.getSupplierId())
-                .filter(
-                        org ->
-                                org.getType()
-                                        == com.housingplatform.identity.domain.Organization
-                                                .OrganizationType.SUPPLIER)
+                .filter(org -> org.getType() == Organization.OrganizationType.SUPPLIER)
                 .orElseThrow(
                         () -> new BusinessException("Supplier organization not found or invalid"));
 

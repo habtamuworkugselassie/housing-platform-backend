@@ -6,8 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.housingplatform.BaseIntegrationTest;
 import com.housingplatform.identity.domain.Sponsorship;
 import com.housingplatform.identity.repository.SponsorshipRepository;
+import com.housingplatform.reservation.domain.Booth;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.dto.ReservationDtos.Pipeline;
+import com.housingplatform.reservation.repository.BoothRepository;
 import com.housingplatform.reservation.service.ReservationService;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
@@ -24,7 +26,7 @@ class ReservationIT extends BaseIntegrationTest {
     @Autowired MockMvc mockMvc;
     @Autowired SponsorshipRepository packages;
     @Autowired ReservationService service;
-    @Autowired com.housingplatform.reservation.repository.BoothRepository booths;
+    @Autowired BoothRepository booths;
 
     @Test
     void publicReservationLandsInThePipeline() throws Exception {
@@ -33,21 +35,17 @@ class ReservationIT extends BaseIntegrationTest {
         for (String code : new String[] {"A101", "B101", "B102"}) {
             if (booths.findByCodeInIgnoreCase(java.util.List.of(code)).isEmpty()) {
                 booths.save(
-                        com.housingplatform.reservation.domain.Booth.builder()
+                        Booth.builder()
                                 .code(code)
                                 .block(code.substring(0, 1))
                                 .mapCol(code.startsWith("A") ? 1 : 3)
                                 .mapRow(1)
                                 .boothType(
                                         code.equals("A101")
-                                                ? com.housingplatform.reservation.domain.Booth.Type
-                                                        .PREMIUM
-                                                : com.housingplatform.reservation.domain.Booth.Type
-                                                        .CORNER)
+                                                ? Booth.Type.PREMIUM
+                                                : Booth.Type.CORNER)
                                 .sizeSqm(9)
-                                .status(
-                                        com.housingplatform.reservation.domain.Booth.Status
-                                                .AVAILABLE)
+                                .status(Booth.Status.AVAILABLE)
                                 .build());
             }
         }

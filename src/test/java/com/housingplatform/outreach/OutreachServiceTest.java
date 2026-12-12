@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.housingplatform.outreach.domain.OutreachContact;
 import com.housingplatform.outreach.dto.OutreachDtos.ImportResult;
+import com.housingplatform.outreach.repository.OutreachAttachmentRepository;
 import com.housingplatform.outreach.repository.OutreachContactRepository;
 import com.housingplatform.outreach.repository.OutreachMessageRepository;
 import com.housingplatform.outreach.repository.OutreachTemplateRepository;
@@ -14,6 +15,7 @@ import com.housingplatform.outreach.service.OutreachMailer;
 import com.housingplatform.outreach.service.OutreachService;
 import com.housingplatform.outreach.service.OutreachSettingsService;
 import com.housingplatform.outreach.service.OutreachTemplateRenderer;
+import com.housingplatform.outreach.service.impl.OutreachServiceImpl;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -49,16 +51,14 @@ class OutreachServiceTest {
                                         : Optional.empty());
 
         OutreachService service =
-                new OutreachService(
+                new OutreachServiceImpl(
                         repo,
                         mock(OutreachTemplateRepository.class),
                         mock(OutreachMessageRepository.class),
                         mock(OutreachTemplateRenderer.class),
                         mock(OutreachMailer.class),
                         mock(OutreachSettingsService.class),
-                        mock(
-                                com.housingplatform.outreach.repository.OutreachAttachmentRepository
-                                        .class));
+                        mock(OutreachAttachmentRepository.class));
 
         String csv =
                 "name,sector,email,phone,website,city,confidence,source_url,notes,locale,hook\n"

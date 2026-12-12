@@ -1,5 +1,7 @@
 package com.housingplatform.shared.mail;
 
+import com.housingplatform.shared.dto.MailAttachment;
+import com.housingplatform.shared.dto.MailDetail;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -12,8 +14,6 @@ import lombok.Getter;
 @Getter
 public final class BrandedMail {
 
-    public record Detail(String label, String value) {}
-
     private final List<String> to = new ArrayList<>();
     private String replyTo;
     private String subject;
@@ -21,7 +21,7 @@ public final class BrandedMail {
     private String title;
     private String greeting;
     private final List<String> paragraphs = new ArrayList<>();
-    private final List<Detail> details = new ArrayList<>();
+    private final List<MailDetail> details = new ArrayList<>();
     private String messageLabel;
     private String messageBody;
     private String ctaLabel;
@@ -32,16 +32,14 @@ public final class BrandedMail {
     private byte[] inlineImagePng;
     private String inlineImageAlt;
     private String inlineImageCaption;
-    private final List<Attachment> attachments = new ArrayList<>();
+    private final List<MailAttachment> attachments = new ArrayList<>();
     private final List<String> cc = new ArrayList<>();
     private final List<String> bcc = new ArrayList<>();
-
-    public record Attachment(String filename, byte[] content, String contentType) {}
 
     /** A file attached to the message (a PDF, typically). */
     public BrandedMail attach(String filename, byte[] content, String contentType) {
         if (content != null && content.length > 0)
-            attachments.add(new Attachment(filename, content, contentType));
+            attachments.add(new MailAttachment(filename, content, contentType));
         return this;
     }
 
@@ -105,7 +103,7 @@ public final class BrandedMail {
     }
 
     public BrandedMail detail(String label, String value) {
-        if (notBlank(value)) details.add(new Detail(label, value.trim()));
+        if (notBlank(value)) details.add(new MailDetail(label, value.trim()));
         return this;
     }
 
@@ -147,7 +145,8 @@ public final class BrandedMail {
         StringBuilder sb = new StringBuilder();
         if (notBlank(greeting)) sb.append(greeting).append("\n\n");
         for (String p : paragraphs) sb.append(p).append("\n\n");
-        for (Detail d : details) sb.append(d.label()).append(": ").append(d.value()).append('\n');
+        for (MailDetail d : details)
+            sb.append(d.label()).append(": ").append(d.value()).append('\n');
         if (!details.isEmpty()) sb.append('\n');
         if (messageBody != null) {
             sb.append(messageLabel).append(":\n").append(messageBody).append("\n\n");
@@ -208,7 +207,7 @@ public final class BrandedMail {
             b.append(
                     "<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"margin:8px 0 20px;border:1px solid #e9e4f5;border-radius:16px;border-collapse:separate;overflow:hidden;\">");
             int i = 0;
-            for (Detail d : details) {
+            for (MailDetail d : details) {
                 String bg = (i++ % 2 == 0) ? "#faf9fd" : "#ffffff";
                 b.append("<tr><td style=\"padding:10px 16px;background:")
                         .append(bg)

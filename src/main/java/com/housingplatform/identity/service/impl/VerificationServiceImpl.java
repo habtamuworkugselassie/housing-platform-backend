@@ -1,11 +1,12 @@
 package com.housingplatform.identity.service.impl;
 
 import com.housingplatform.identity.domain.User;
+import com.housingplatform.identity.dto.OtpVerification;
+import com.housingplatform.identity.dto.PendingOtp;
 import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.identity.service.UserPhoneLookup;
 import com.housingplatform.identity.service.VerificationService;
 import com.housingplatform.identity.service.otp.OtpStore;
-import com.housingplatform.identity.service.otp.OtpStore.PendingOtp;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.mail.BrandedMail;
 import com.housingplatform.shared.mail.BrandedMailSender;

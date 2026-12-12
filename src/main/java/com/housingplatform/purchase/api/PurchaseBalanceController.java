@@ -1,18 +1,20 @@
 package com.housingplatform.purchase.api;
 
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
 import com.housingplatform.property.api.DocumentFileResponses;
+import com.housingplatform.purchase.domain.PurchaseBalancePayment;
+import com.housingplatform.purchase.dto.BalanceOnlineRequest;
+import com.housingplatform.purchase.dto.BalanceRecordRequest;
+import com.housingplatform.purchase.dto.BalanceReviewRequest;
+import com.housingplatform.purchase.dto.BalanceScheduleRequest;
 import com.housingplatform.purchase.dto.DepositCheckoutResponse;
 import com.housingplatform.purchase.dto.PurchaseBalanceResponse;
 import com.housingplatform.purchase.service.PurchaseBalanceService;
-import com.housingplatform.purchase.service.PurchaseBalanceService.InstalmentLine;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -32,22 +34,6 @@ public class PurchaseBalanceController {
     private final PurchaseBalanceService balance;
     private final PurchaseOrderActorResolver actors;
 
-    public record OnlineRequest(
-            BigDecimal amount,
-            ChapaPaymentMethod paymentMethod,
-            com.housingplatform.purchase.domain.PurchaseBalancePayment.Purpose purpose) {}
-
-    public record ScheduleRequest(List<InstalmentLine> instalments) {}
-
-    public record ReviewRequest(boolean approve, String note) {}
-
-    public record RecordRequest(
-            BigDecimal amount,
-            String reference,
-            LocalDate paidOn,
-            String note,
-            com.housingplatform.purchase.domain.PurchaseBalancePayment.Purpose purpose) {}
-
     @GetMapping
     @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
     @Operation(summary = "Balance due, schedule and payments (buyer, seller, bank or admin)")
@@ -65,7 +51,7 @@ public class PurchaseBalanceController {
                     "Opens a Chapa checkout for the amount; pay in several parts to stay within wallet"
                             + " or card limits.")
     public ResponseEntity<DepositCheckoutResponse> checkout(
-            @PathVariable UUID orderId, @RequestBody OnlineRequest request) {
+            @PathVariable UUID orderId, @RequestBody BalanceOnlineRequest request) {
         return ResponseEntity.ok(
                 balance.startOnline(
                         actors.current(),
@@ -93,8 +79,7 @@ public class PurchaseBalanceController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate paidOn,
             @RequestParam("slip") MultipartFile slip,
-            @RequestParam(required = false)
-                    com.housingplatform.purchase.domain.PurchaseBalancePayment.Purpose purpose) {
+            @RequestParam(required = false) PurchaseBalancePayment.Purpose purpose) {
         return ResponseEntity.ok(
                 balance.reportTransfer(
                         actors.current(), orderId, amount, reference, paidOn, slip, purpose));
@@ -114,7 +99,7 @@ public class PurchaseBalanceController {
     @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
     @Operation(summary = "Set the instalment schedule; lines must add up to the balance due")
     public ResponseEntity<PurchaseBalanceResponse> schedule(
-            @PathVariable UUID orderId, @RequestBody ScheduleRequest request) {
+            @PathVariable UUID orderId, @RequestBody BalanceScheduleRequest request) {
         return ResponseEntity.ok(
                 balance.setSchedule(actors.current(), orderId, request.instalments()));
     }
@@ -125,7 +110,7 @@ public class PurchaseBalanceController {
     public ResponseEntity<PurchaseBalanceResponse> review(
             @PathVariable UUID orderId,
             @PathVariable UUID paymentId,
-            @RequestBody ReviewRequest request) {
+            @RequestBody BalanceReviewRequest request) {
         return ResponseEntity.ok(
                 balance.reviewTransfer(
                         actors.current(), orderId, paymentId, request.approve(), request.note()));
@@ -135,7 +120,7 @@ public class PurchaseBalanceController {
     @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
     @Operation(summary = "Record money received outside the platform")
     public ResponseEntity<PurchaseBalanceResponse> record(
-            @PathVariable UUID orderId, @RequestBody RecordRequest request) {
+            @PathVariable UUID orderId, @RequestBody BalanceRecordRequest request) {
         return ResponseEntity.ok(
                 balance.record(
                         actors.current(),

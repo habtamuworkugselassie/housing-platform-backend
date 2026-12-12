@@ -4,16 +4,27 @@ import com.housingplatform.exhibition.config.LiveKitProperties;
 import com.housingplatform.exhibition.domain.LiveBroadcast;
 import com.housingplatform.exhibition.domain.LiveBroadcast.BroadcastStatus;
 import com.housingplatform.exhibition.domain.LiveBroadcast.BroadcasterRole;
+import com.housingplatform.exhibition.domain.LiveCohostRequest;
+import com.housingplatform.exhibition.domain.SimulcastTarget;
 import com.housingplatform.exhibition.dto.AdminLiveBroadcastResponse;
+import com.housingplatform.exhibition.dto.CohostRequestResponse;
+import com.housingplatform.exhibition.dto.IngressResponse;
 import com.housingplatform.exhibition.dto.LiveBroadcastResponse;
 import com.housingplatform.exhibition.dto.LiveGoLiveRequest;
 import com.housingplatform.exhibition.dto.LiveTokenResponse;
 import com.housingplatform.exhibition.repository.LiveBroadcastRepository;
+import com.housingplatform.exhibition.repository.LiveCohostRequestRepository;
+import com.housingplatform.exhibition.repository.SimulcastTargetRepository;
 import com.housingplatform.exhibition.service.LiveBroadcastService;
+import com.housingplatform.exhibition.service.LiveKitEgressService;
+import com.housingplatform.exhibition.service.LiveKitIngressService;
 import com.housingplatform.exhibition.service.LiveKitRoomService;
 import com.housingplatform.exhibition.service.LiveKitTokenService;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
+import com.housingplatform.shared.security.PortalScope;
+import com.housingplatform.shared.security.UserContext;
+import com.housingplatform.shared.service.DisplaySettingsService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -35,15 +46,13 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
     private static final int MAX_PENDING_COHOSTS = 20;
 
     private final LiveBroadcastRepository repository;
-    private final com.housingplatform.exhibition.repository.LiveCohostRequestRepository
-            cohostRepository;
+    private final LiveCohostRequestRepository cohostRepository;
     private final LiveKitTokenService tokenService;
     private final LiveKitRoomService roomService;
-    private final com.housingplatform.exhibition.service.LiveKitIngressService ingressService;
-    private final com.housingplatform.exhibition.service.LiveKitEgressService egressService;
-    private final com.housingplatform.exhibition.repository.SimulcastTargetRepository
-            targetRepository;
-    private final com.housingplatform.shared.service.DisplaySettingsService displaySettingsService;
+    private final LiveKitIngressService ingressService;
+    private final LiveKitEgressService egressService;
+    private final SimulcastTargetRepository targetRepository;
+    private final DisplaySettingsService displaySettingsService;
     private final LiveKitProperties properties;
 
     @Override
@@ -75,16 +84,12 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
         // Visitors may be anonymous; exhibitors need a signed-in account; organizer broadcasting is
         // reserved for admins / super-admins (the event staff).
         BroadcasterRole role = parseRole(request.role());
-        java.util.UUID userId =
-                com.housingplatform.shared.security.UserContext.getCurrentUserIdOrNull();
+        java.util.UUID userId = UserContext.getCurrentUserIdOrNull();
         if (role == BroadcasterRole.ORGANIZER) {
             boolean isAdmin =
                     userId != null
-                            && (com.housingplatform.shared.security.UserContext.hasScope(
-                                            com.housingplatform.shared.security.PortalScope.ADMIN)
-                                    || com.housingplatform.shared.security.UserContext.hasScope(
-                                            com.housingplatform.shared.security.PortalScope
-                                                    .SUPER_ADMIN));
+                            && (UserContext.hasScope(PortalScope.ADMIN)
+                                    || UserContext.hasScope(PortalScope.SUPER_ADMIN));
             if (!isAdmin) {
                 throw new BusinessException("Only an admin can broadcast as an organizer.");
             }
@@ -207,7 +212,7 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
 
     @Override
     @Transactional
-    public com.housingplatform.exhibition.dto.IngressResponse createIngress(UUID id, String type) {
+    public IngressResponse createIngress(UUID id, String type) {
         LiveBroadcast b = find(id);
         var ingress = ingressService.createIngress(b.getRoom(), b.getTitle(), type);
         b.setIngressId(ingress.ingressId());
@@ -227,18 +232,16 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
         if (b.getEgressId() != null && !b.getEgressId().isBlank()) {
             throw new BusinessException("This broadcast is already being simulcast.");
         }
-        java.util.List<com.housingplatform.exhibition.domain.SimulcastTarget> targets =
+        java.util.List<SimulcastTarget> targets =
                 (targetIds == null || targetIds.isEmpty())
                         ? targetRepository.findAllByOrderByCreatedAtAsc().stream()
-                                .filter(
-                                        com.housingplatform.exhibition.domain.SimulcastTarget
-                                                ::isEnabled)
+                                .filter(SimulcastTarget::isEnabled)
                                 .toList()
                         : targetRepository.findAllById(targetIds);
         java.util.List<String> urls =
                 targets.stream()
-                        .filter(com.housingplatform.exhibition.domain.SimulcastTarget::isEnabled)
-                        .map(com.housingplatform.exhibition.domain.SimulcastTarget::fullUrl)
+                        .filter(SimulcastTarget::isEnabled)
+                        .map(SimulcastTarget::fullUrl)
                         .filter(u -> u != null && !u.isBlank() && !u.endsWith("/"))
                         .toList();
         if (urls.isEmpty()) {
@@ -341,10 +344,8 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
             }
             java.util.List<String> urls =
                     targetRepository.findAllByOrderByCreatedAtAsc().stream()
-                            .filter(
-                                    com.housingplatform.exhibition.domain.SimulcastTarget
-                                            ::isEnabled)
-                            .map(com.housingplatform.exhibition.domain.SimulcastTarget::fullUrl)
+                            .filter(SimulcastTarget::isEnabled)
+                            .map(SimulcastTarget::fullUrl)
                             .filter(u -> u != null && !u.isBlank() && !u.endsWith("/"))
                             .toList();
             if (urls.isEmpty()) {
@@ -365,8 +366,7 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
 
     @Override
     @Transactional
-    public com.housingplatform.exhibition.dto.CohostRequestResponse requestCohost(
-            UUID broadcastId, String name) {
+    public CohostRequestResponse requestCohost(UUID broadcastId, String name) {
         LiveBroadcast b = find(broadcastId);
         if (b.getStatus() != BroadcastStatus.LIVE) {
             throw new BusinessException("You can only ask to join a broadcast that is live.");
@@ -379,34 +379,27 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
             display = "Guest " + UUID.randomUUID().toString().substring(0, 4);
         }
         if (cohostRepository.countByBroadcastIdAndStatus(
-                        broadcastId,
-                        com.housingplatform.exhibition.domain.LiveCohostRequest.CohostStatus
-                                .PENDING)
+                        broadcastId, LiveCohostRequest.CohostStatus.PENDING)
                 >= MAX_PENDING_COHOSTS) {
             throw new BusinessException(
                     "Too many pending join requests. Please try again shortly.");
         }
         var saved =
                 cohostRepository.save(
-                        com.housingplatform.exhibition.domain.LiveCohostRequest.builder()
+                        LiveCohostRequest.builder()
                                 .broadcastId(broadcastId)
                                 .displayName(display)
                                 .participantIdentity(
                                         "cohost-" + UUID.randomUUID().toString().substring(0, 8))
-                                .status(
-                                        com.housingplatform.exhibition.domain.LiveCohostRequest
-                                                .CohostStatus.PENDING)
-                                .requesterUserId(
-                                        com.housingplatform.shared.security.UserContext
-                                                .getCurrentUserIdOrNull())
+                                .status(LiveCohostRequest.CohostStatus.PENDING)
+                                .requesterUserId(UserContext.getCurrentUserIdOrNull())
                                 .build());
-        return com.housingplatform.exhibition.dto.CohostRequestResponse.from(saved);
+        return CohostRequestResponse.from(saved);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<com.housingplatform.exhibition.dto.CohostRequestResponse> listPendingCohosts(
-            UUID broadcastId, String manageKey) {
+    public List<CohostRequestResponse> listPendingCohosts(UUID broadcastId, String manageKey) {
         assertBroadcaster(
                 find(broadcastId),
                 manageKey,
@@ -414,17 +407,15 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
                 "Only the broadcaster can see co-host requests.");
         return cohostRepository
                 .findByBroadcastIdAndStatusOrderByCreatedAtAsc(
-                        broadcastId,
-                        com.housingplatform.exhibition.domain.LiveCohostRequest.CohostStatus
-                                .PENDING)
+                        broadcastId, LiveCohostRequest.CohostStatus.PENDING)
                 .stream()
-                .map(com.housingplatform.exhibition.dto.CohostRequestResponse::from)
+                .map(CohostRequestResponse::from)
                 .toList();
     }
 
     @Override
     @Transactional
-    public com.housingplatform.exhibition.dto.CohostRequestResponse decideCohost(
+    public CohostRequestResponse decideCohost(
             UUID broadcastId, UUID requestId, boolean approve, String manageKey) {
         LiveBroadcast b = find(broadcastId);
         // Only the broadcaster (signed-in owner, or the holder of the manage key) or staff
@@ -437,12 +428,9 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
                                 () -> new ResourceNotFoundException("Co-host request", requestId));
         req.setStatus(
                 approve
-                        ? com.housingplatform.exhibition.domain.LiveCohostRequest.CohostStatus
-                                .APPROVED
-                        : com.housingplatform.exhibition.domain.LiveCohostRequest.CohostStatus
-                                .DENIED);
-        return com.housingplatform.exhibition.dto.CohostRequestResponse.from(
-                cohostRepository.save(req));
+                        ? LiveCohostRequest.CohostStatus.APPROVED
+                        : LiveCohostRequest.CohostStatus.DENIED);
+        return CohostRequestResponse.from(cohostRepository.save(req));
     }
 
     @Override
@@ -457,8 +445,7 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
                         .findByIdAndBroadcastId(requestId, broadcastId)
                         .orElseThrow(
                                 () -> new ResourceNotFoundException("Co-host request", requestId));
-        if (req.getStatus()
-                != com.housingplatform.exhibition.domain.LiveCohostRequest.CohostStatus.APPROVED) {
+        if (req.getStatus() != LiveCohostRequest.CohostStatus.APPROVED) {
             throw new BusinessException("Your request to join has not been approved yet.");
         }
         // Publish token for the same room: the co-host may send audio/video and subscribe to
@@ -495,8 +482,7 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
         }
         if (b.getBroadcasterRole() == BroadcasterRole.EXHIBITOR
                 || b.getBroadcasterRole() == BroadcasterRole.ORGANIZER) {
-            java.util.UUID userId =
-                    com.housingplatform.shared.security.UserContext.getCurrentUserIdOrNull();
+            java.util.UUID userId = UserContext.getCurrentUserIdOrNull();
             if (userId == null
                     || (b.getBroadcasterUserId() != null
                             && !b.getBroadcasterUserId().equals(userId))) {
@@ -524,8 +510,7 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
         if (auth == null) {
             return false;
         }
-        return com.housingplatform.shared.security.UserContext.isAdmin()
-                || com.housingplatform.shared.security.UserContext.isSuperAdmin();
+        return UserContext.isAdmin() || UserContext.isSuperAdmin();
     }
 
     private static final java.security.SecureRandom KEY_RANDOM = new java.security.SecureRandom();

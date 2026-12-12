@@ -1,13 +1,18 @@
 package com.housingplatform.purchase.api;
 
+import com.housingplatform.purchase.dto.DepositMinimums;
+import com.housingplatform.purchase.dto.FeeRates;
+import com.housingplatform.purchase.dto.OnlineLimits;
+import com.housingplatform.purchase.dto.PurchaseBalanceResponse;
+import com.housingplatform.purchase.dto.UsdRate;
 import com.housingplatform.purchase.service.DepositPolicy;
+import com.housingplatform.purchase.service.OnlinePaymentLimits;
+import com.housingplatform.purchase.service.ProviderBankAccountSettings;
+import com.housingplatform.purchase.service.PurchaseFeeSettings;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,15 +31,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminPurchaseSettingsController {
 
     private final DepositPolicy policy;
-    private final com.housingplatform.purchase.service.OnlinePaymentLimits onlineLimits;
-    private final com.housingplatform.purchase.service.PurchaseFeeSettings feeSettings;
-    private final com.housingplatform.purchase.service.ProviderBankAccountSettings bankAccount;
-
-    /** Birr per USD for deposits paid in USD by international card; null turns USD off. */
-    public record UsdRate(
-            @DecimalMin(value = "1", message = "The rate must be at least 1 birr per USD")
-                    @DecimalMax(value = "100000", message = "The rate looks too high")
-                    BigDecimal etbPerUsd) {}
+    private final OnlinePaymentLimits onlineLimits;
+    private final PurchaseFeeSettings feeSettings;
+    private final ProviderBankAccountSettings bankAccount;
 
     @GetMapping("/usd-rate")
     @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
@@ -55,8 +54,7 @@ public class AdminPurchaseSettingsController {
     @GetMapping("/bank-account")
     @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
     @Operation(summary = "The provider's bank account for balance transfers (null until set)")
-    public ResponseEntity<com.housingplatform.purchase.dto.PurchaseBalanceResponse.BankAccount>
-            getBankAccount() {
+    public ResponseEntity<PurchaseBalanceResponse.BankAccount> getBankAccount() {
         return ResponseEntity.ok(bankAccount.get());
     }
 
@@ -64,19 +62,15 @@ public class AdminPurchaseSettingsController {
     @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
     @Operation(
             summary = "Set the bank account buyers transfer the balance to; blank fields clear it")
-    public ResponseEntity<com.housingplatform.purchase.dto.PurchaseBalanceResponse.BankAccount>
-            setBankAccount(
-                    @RequestBody
-                            com.housingplatform.purchase.dto.PurchaseBalanceResponse.BankAccount
-                                    request) {
+    public ResponseEntity<PurchaseBalanceResponse.BankAccount> setBankAccount(
+            @RequestBody PurchaseBalanceResponse.BankAccount request) {
         return ResponseEntity.ok(bankAccount.set(request));
     }
 
     @GetMapping("/fees")
     @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
     @Operation(summary = "Markup % and VAT rate charged to buyers on top of the price")
-    public ResponseEntity<com.housingplatform.purchase.service.PurchaseFeeSettings.Rates>
-            getFees() {
+    public ResponseEntity<FeeRates> getFees() {
         return ResponseEntity.ok(feeSettings.rates());
     }
 
@@ -85,15 +79,14 @@ public class AdminPurchaseSettingsController {
     @Operation(
             summary = "Set the markup % and VAT rate",
             description = "Applies to orders placed from now on; placed orders keep their amounts.")
-    public ResponseEntity<com.housingplatform.purchase.service.PurchaseFeeSettings.Rates> setFees(
-            @RequestBody com.housingplatform.purchase.service.PurchaseFeeSettings.Rates request) {
+    public ResponseEntity<FeeRates> setFees(@RequestBody FeeRates request) {
         return ResponseEntity.ok(feeSettings.set(request.markupPercent(), request.vatRate()));
     }
 
     @GetMapping("/deposit-minimum")
     @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
     @Operation(summary = "Minimum reservation deposit per currency (0 = none, percentage only)")
-    public ResponseEntity<DepositPolicy.Minimums> getDepositMinimum() {
+    public ResponseEntity<DepositMinimums> getDepositMinimum() {
         return ResponseEntity.ok(policy.minimums());
     }
 
@@ -105,16 +98,14 @@ public class AdminPurchaseSettingsController {
             description =
                     "0 or empty removes the minimum, so the deposit is the percentage of the"
                             + " price alone. Applies to orders placed from now on.")
-    public ResponseEntity<DepositPolicy.Minimums> setDepositMinimum(
-            @RequestBody DepositPolicy.Minimums request) {
+    public ResponseEntity<DepositMinimums> setDepositMinimum(@RequestBody DepositMinimums request) {
         return ResponseEntity.ok(policy.setAdminMinimums(request.minEtb(), request.minUsd()));
     }
 
     @GetMapping("/online-limits")
     @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
     @Operation(summary = "Maximum amount of one online (Chapa) payment, per currency")
-    public ResponseEntity<com.housingplatform.purchase.service.OnlinePaymentLimits.Limits>
-            getOnlineLimits() {
+    public ResponseEntity<OnlineLimits> getOnlineLimits() {
         return ResponseEntity.ok(onlineLimits.get());
     }
 
@@ -125,11 +116,7 @@ public class AdminPurchaseSettingsController {
             description =
                     "Match Chapa's limits for your account; 0 or empty removes the limit. Deposits"
                             + " are capped at it because a deposit is one payment.")
-    public ResponseEntity<com.housingplatform.purchase.service.OnlinePaymentLimits.Limits>
-            setOnlineLimits(
-                    @RequestBody
-                            com.housingplatform.purchase.service.OnlinePaymentLimits.Limits
-                                    request) {
+    public ResponseEntity<OnlineLimits> setOnlineLimits(@RequestBody OnlineLimits request) {
         return ResponseEntity.ok(onlineLimits.set(request.maxEtb(), request.maxUsd()));
     }
 }

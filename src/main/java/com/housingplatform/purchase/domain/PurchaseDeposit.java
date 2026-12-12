@@ -1,6 +1,7 @@
 package com.housingplatform.purchase.domain;
 
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
+import com.housingplatform.payment.domain.PaymentChannel;
+import com.housingplatform.payment.domain.PaymentProvider;
 import com.housingplatform.shared.domain.BaseAuditEntity;
 import com.housingplatform.shared.domain.Currency;
 import jakarta.persistence.*;
@@ -75,13 +76,27 @@ public class PurchaseDeposit extends BaseAuditEntity {
     /** What the buyer picked on our side; steers Chapa's checkout. Null means no preference. */
     @Enumerated(EnumType.STRING)
     @Column(name = "preferred_method", length = 24)
-    private ChapaPaymentMethod preferredMethod;
+    private PaymentChannel preferredMethod;
+
+    /** The provider that carries this payment; it is verified with the same one. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_provider", nullable = false, length = 30)
+    @Builder.Default
+    private PaymentProvider paymentProvider = PaymentProvider.CHAPA;
 
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
 
     @Column(name = "failure_reason", columnDefinition = "TEXT")
     private String failureReason;
+
+    /** Set when the order closes with the deposit paid: what goes back to the buyer. */
+    @Column(name = "refund_amount", precision = 19, scale = 2)
+    private BigDecimal refundAmount;
+
+    /** ...and what is kept under the cancellation terms. */
+    @Column(name = "retained_amount", precision = 19, scale = 2)
+    private BigDecimal retainedAmount;
 
     @Column(name = "attempts", nullable = false)
     @Builder.Default
@@ -116,6 +131,8 @@ public class PurchaseDeposit extends BaseAuditEntity {
         WAIVED,
         /** Paid, then the order closed: money must go back. */
         REFUND_PENDING,
-        REFUNDED
+        REFUNDED,
+        /** Paid, the buyer cancelled, and the terms return nothing: no refund is owed. */
+        FORFEITED
     }
 }

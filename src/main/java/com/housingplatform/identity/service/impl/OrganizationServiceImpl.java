@@ -10,6 +10,7 @@ import com.housingplatform.identity.domain.SupplierSubcategory;
 import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.dto.AdminOrganizationCreateRequest;
 import com.housingplatform.identity.dto.OrganizationDocumentReviewsPatchRequest;
+import com.housingplatform.identity.dto.OrganizationLookupItem;
 import com.housingplatform.identity.dto.OrganizationMediaItem;
 import com.housingplatform.identity.dto.OrganizationPhoneDto;
 import com.housingplatform.identity.dto.OrganizationRequest;
@@ -24,11 +25,11 @@ import com.housingplatform.identity.service.OrganizationMapper;
 import com.housingplatform.identity.service.OrganizationPublicVisibility;
 import com.housingplatform.identity.service.OrganizationService;
 import com.housingplatform.media.domain.MediaAttachment;
-import com.housingplatform.media.event.OrganizationMediaReviewedEvent;
-import com.housingplatform.media.event.OrganizationMediaUploadedEvent;
+import com.housingplatform.media.dto.OrganizationMediaReviewedEvent;
+import com.housingplatform.media.dto.OrganizationMediaUploadedEvent;
 import com.housingplatform.media.repository.MediaAttachmentRepository;
 import com.housingplatform.media.service.MediaStorageService;
-import com.housingplatform.publicsupport.rag.SupportRagIndexEvents;
+import com.housingplatform.publicsupport.dto.SupportRagIndexEvents;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.security.UserContext;
@@ -379,7 +380,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<com.housingplatform.identity.dto.OrganizationLookupItem> lookup(String q) {
+    public List<OrganizationLookupItem> lookup(String q) {
         if (q == null || q.trim().length() < 2) return List.of();
         return organizationRepository
                 .lookupByName(
@@ -389,7 +390,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 .stream()
                 .map(
                         o ->
-                                com.housingplatform.identity.dto.OrganizationLookupItem.builder()
+                                OrganizationLookupItem.builder()
                                         .id(o.getId())
                                         .name(o.getName())
                                         .city(o.getCity())
@@ -409,8 +410,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<com.housingplatform.identity.dto.OrganizationLookupItem> match(
-            String name, String email, String phone) {
+    public Optional<OrganizationLookupItem> match(String name, String email, String phone) {
         Organization hit = null;
         String matchedBy = null;
         if (email != null && email.contains("@")) {
@@ -442,7 +442,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         if (hit == null) return Optional.empty();
         return Optional.of(
-                com.housingplatform.identity.dto.OrganizationLookupItem.builder()
+                OrganizationLookupItem.builder()
                         .id(hit.getId())
                         .name(hit.getName())
                         .city(hit.getCity())

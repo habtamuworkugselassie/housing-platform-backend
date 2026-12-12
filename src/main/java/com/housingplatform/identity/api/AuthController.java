@@ -4,13 +4,16 @@ import com.housingplatform.identity.dto.AuthResponse;
 import com.housingplatform.identity.dto.ForgotPasswordRequest;
 import com.housingplatform.identity.dto.GoogleLoginRequest;
 import com.housingplatform.identity.dto.LoginRequest;
+import com.housingplatform.identity.dto.OtpVerification;
 import com.housingplatform.identity.dto.QuickRegistrationRequest;
+import com.housingplatform.identity.dto.RefreshTokenRequest;
 import com.housingplatform.identity.dto.RegistrationRequest;
 import com.housingplatform.identity.dto.ResetPasswordRequest;
 import com.housingplatform.identity.dto.SendOtpRequest;
 import com.housingplatform.identity.dto.VerifyOtpRequest;
 import com.housingplatform.identity.service.AuthenticationService;
 import com.housingplatform.identity.service.VerificationService;
+import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -81,8 +84,7 @@ public class AuthController {
                     "Refresh access token using refresh token. Token can be provided in Authorization header or request body.")
     public ResponseEntity<AuthResponse> refreshToken(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @RequestBody(required = false)
-                    com.housingplatform.identity.dto.RefreshTokenRequest request) {
+            @RequestBody(required = false) RefreshTokenRequest request) {
 
         String refreshToken = null;
 
@@ -98,7 +100,7 @@ public class AuthController {
         }
 
         if (refreshToken == null || refreshToken.isEmpty()) {
-            throw new com.housingplatform.shared.exception.BusinessException(
+            throw new BusinessException(
                     "Refresh token is required. Provide it in the request body as 'refreshToken' or in the Authorization header as 'Bearer <token>'");
         }
 
@@ -164,7 +166,7 @@ public class AuthController {
                             + " email address instead.")
     public ResponseEntity<Void> confirmVerificationCode(
             @Valid @RequestBody VerifyOtpRequest request) {
-        VerificationService.OtpVerification result =
+        OtpVerification result =
                 verificationService.verify(request.getPhoneNumber(), request.getCode());
         if (!result.valid()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();

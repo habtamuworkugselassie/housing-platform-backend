@@ -1,0 +1,104 @@
+package com.housingplatform.admin.dto;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.housingplatform.identity.domain.Organization;
+import com.housingplatform.identity.domain.Sponsorship;
+import com.housingplatform.property.domain.Building;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.Data;
+
+/** The shape of {@code seed/confirmed-sponsors.json} and the report of loading it. */
+public final class ConfirmedSponsorSeedDtos {
+
+    private ConfirmedSponsorSeedDtos() {}
+
+    @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class SeedFile {
+        private List<Company> companies = new ArrayList<>();
+    }
+
+    @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Company {
+        /** Stable identifier of the entry; becomes the organization's registration key. */
+        private String key;
+
+        /** False for an entry that is on the confirmed list but could not be identified yet. */
+        private boolean seed = true;
+
+        private String name;
+        private Organization.OrganizationType type;
+
+        /**
+         * APPROVED (public) when absent. An entry whose details are still to be confirmed is loaded
+         * as PENDING_APPROVAL so it holds its booth without showing an empty profile.
+         */
+        private Organization.OrganizationStatus organizationStatus;
+
+        private String description;
+        private String address;
+        private String city;
+        private String country;
+        private String email;
+        private String website;
+        private List<String> phones = new ArrayList<>();
+        private String facebookUrl;
+        private String instagramUrl;
+        private String linkedinUrl;
+        private String twitterUrl;
+        private String youtubeUrl;
+
+        /** Package the company confirmed: PLATINUM, GOLD, SILVER... */
+        private Sponsorship.SponsorshipType sponsorTier;
+
+        /** REQUESTED, AGREEMENT_SENT, SIGNED, DEPOSIT_PAID or PAID; SIGNED when absent. */
+        private String reservationStatus;
+
+        private BigDecimal amountPaid;
+        private List<String> booths = new ArrayList<>();
+        private List<Project> projects = new ArrayList<>();
+        private List<Offer> offers = new ArrayList<>();
+    }
+
+    /** A development of a real estate company; loaded as a building. */
+    @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Project {
+        private String name;
+        private String description;
+        private String address;
+        private String city;
+        private Integer totalFloors;
+        private Integer totalUnits;
+        private Building.BuildingType buildingType;
+        private Building.BuildingStatus status;
+        private String amenities;
+    }
+
+    /** A product line or service the company offers; loaded as a marketplace listing. */
+    @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Offer {
+        private String category;
+        private String title;
+        private String description;
+        private String brand;
+    }
+
+    // ---------------------------------------------------------------- report
+
+    public record CompanyReport(
+            String key,
+            String name,
+            String organization,
+            int buildingsAdded,
+            int listingsAdded,
+            String reservation,
+            List<String> booths,
+            List<String> notes) {}
+
+    public record Report(int companies, int organizationsCreated, List<CompanyReport> details) {}
+}

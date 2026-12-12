@@ -139,7 +139,7 @@ public class UserServiceImpl implements UserService {
                 throw new BusinessException("Phone number already registered");
             }
         }
-        com.housingplatform.identity.domain.Organization organization = null;
+        Organization organization = null;
         if (request.getOrganizationId() != null) {
             organization =
                     organizationRepository

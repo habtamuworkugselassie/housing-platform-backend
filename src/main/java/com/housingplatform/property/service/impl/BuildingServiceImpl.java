@@ -18,6 +18,7 @@ import com.housingplatform.property.service.PropertyMapper;
 import com.housingplatform.property.service.PropertyService;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
+import com.housingplatform.shared.security.UserContext;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -143,8 +144,7 @@ public class BuildingServiceImpl implements BuildingService {
                         .orElseThrow(() -> new ResourceNotFoundException("Building", buildingId));
 
         // Skip ownership check if admin
-        if (!com.housingplatform.shared.security.UserContext.isAdmin()
-                && !building.getRealEstateCompanyId().equals(companyId)) {
+        if (!UserContext.isAdmin() && !building.getRealEstateCompanyId().equals(companyId)) {
             throw new BusinessException("Building does not belong to the specified company");
         }
 
@@ -174,8 +174,7 @@ public class BuildingServiceImpl implements BuildingService {
                         .orElseThrow(() -> new ResourceNotFoundException("Building", buildingId));
 
         // Skip ownership check if admin
-        if (!com.housingplatform.shared.security.UserContext.isAdmin()
-                && !building.getRealEstateCompanyId().equals(companyId)) {
+        if (!UserContext.isAdmin() && !building.getRealEstateCompanyId().equals(companyId)) {
             throw new BusinessException("Building does not belong to the specified company");
         }
 
@@ -328,7 +327,7 @@ public class BuildingServiceImpl implements BuildingService {
             List<UUID> matchingCompanyIds =
                     organizationRepository.findAll().stream()
                             .filter(org -> org.getName().toLowerCase().contains(companyNameLower))
-                            .map(com.housingplatform.identity.domain.Organization::getId)
+                            .map(Organization::getId)
                             .collect(Collectors.toList());
 
             buildings =

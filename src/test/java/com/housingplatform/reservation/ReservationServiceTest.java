@@ -10,16 +10,22 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.housingplatform.exhibition.repository.ExhibitionInterestRepository;
 import com.housingplatform.identity.domain.Sponsorship;
 import com.housingplatform.identity.repository.SponsorshipRepository;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.domain.SponsorshipReservation.Status;
+import com.housingplatform.reservation.dto.ReservationDtos;
 import com.housingplatform.reservation.dto.ReservationDtos.AdminUpdate;
 import com.housingplatform.reservation.dto.ReservationDtos.Confirmation;
 import com.housingplatform.reservation.dto.ReservationDtos.ReserveRequest;
 import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
+import com.housingplatform.reservation.service.BoothService;
+import com.housingplatform.reservation.service.ReservationApplicationSync;
 import com.housingplatform.reservation.service.ReservationMailService;
+import com.housingplatform.reservation.service.ReservationOrganizationLinker;
 import com.housingplatform.reservation.service.ReservationService;
+import com.housingplatform.reservation.service.impl.ReservationServiceImpl;
 import com.housingplatform.shared.exception.BusinessException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -34,10 +40,9 @@ class ReservationServiceTest {
             mock(SponsorshipReservationRepository.class);
     private final SponsorshipRepository packages = mock(SponsorshipRepository.class);
     private final ReservationMailService mail = mock(ReservationMailService.class);
-    private final com.housingplatform.reservation.service.BoothService boothService =
-            mock(com.housingplatform.reservation.service.BoothService.class);
+    private final BoothService boothService = mock(BoothService.class);
     private final ReservationService service =
-            new ReservationService(
+            new ReservationServiceImpl(
                     repo,
                     packages,
                     mail,
@@ -47,13 +52,9 @@ class ReservationServiceTest {
                                     com.housingplatform.reservation.service
                                             .ReservationPaymentService.class),
                     mock(org.springframework.context.ApplicationEventPublisher.class),
-                    mock(
-                            com.housingplatform.reservation.service.ReservationOrganizationLinker
-                                    .class),
-                    mock(
-                            com.housingplatform.exhibition.repository.ExhibitionInterestRepository
-                                    .class),
-                    mock(com.housingplatform.reservation.service.ReservationApplicationSync.class));
+                    mock(ReservationOrganizationLinker.class),
+                    mock(ExhibitionInterestRepository.class),
+                    mock(ReservationApplicationSync.class));
 
     private static Sponsorship gold(UUID id) {
         Sponsorship s =
@@ -228,8 +229,7 @@ class ReservationServiceTest {
         when(boothService.hold(any(), any())).thenReturn(List.of("B104"));
         when(boothService.codesFor(any())).thenReturn(List.of("B104"));
 
-        com.housingplatform.reservation.dto.ReservationDtos.AdminCreate c =
-                new com.housingplatform.reservation.dto.ReservationDtos.AdminCreate();
+        ReservationDtos.AdminCreate c = new ReservationDtos.AdminCreate();
         c.setSponsorshipId(id);
         c.setCompany("Walk-in PLC");
         c.setContactName("Dawit");

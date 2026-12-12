@@ -2,8 +2,11 @@ package com.housingplatform.market.api;
 
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.dto.MarketDtos.*;
+import com.housingplatform.market.dto.SampleDataSummary;
+import com.housingplatform.market.dto.SampleDeveloperSummary;
 import com.housingplatform.market.service.MarketCategoryService;
 import com.housingplatform.market.service.MarketListingService;
+import com.housingplatform.market.service.MarketSampleDataService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,7 +29,7 @@ public class AdminMarketController {
 
     private final MarketCategoryService categoryService;
     private final MarketListingService listingService;
-    private final com.housingplatform.market.service.MarketSampleDataService sampleData;
+    private final MarketSampleDataService sampleData;
 
     @GetMapping("/categories")
     public ResponseEntity<List<CategoryResponse>> categories() {
@@ -97,15 +100,12 @@ public class AdminMarketController {
     }
 
     @PostMapping("/sample-data")
-    public ResponseEntity<com.housingplatform.market.service.MarketSampleDataService.Summary>
-            seedSampleData() {
+    public ResponseEntity<SampleDataSummary> seedSampleData() {
         return ResponseEntity.ok(sampleData.seed());
     }
 
     @PostMapping("/sample-data/developer")
-    public ResponseEntity<
-                    com.housingplatform.market.service.MarketSampleDataService.DeveloperSummary>
-            seedDeveloperSampleData() {
+    public ResponseEntity<SampleDeveloperSummary> seedDeveloperSampleData() {
         return ResponseEntity.ok(sampleData.seedDeveloper());
     }
 
@@ -115,8 +115,7 @@ public class AdminMarketController {
     }
 
     @DeleteMapping("/sample-data")
-    public ResponseEntity<com.housingplatform.market.service.MarketSampleDataService.Summary>
-            removeSampleData() {
+    public ResponseEntity<SampleDataSummary> removeSampleData() {
         return ResponseEntity.ok(sampleData.remove());
     }
 }

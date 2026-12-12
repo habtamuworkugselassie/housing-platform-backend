@@ -1,6 +1,7 @@
 package com.housingplatform.purchase.domain;
 
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
+import com.housingplatform.payment.domain.PaymentChannel;
+import com.housingplatform.payment.domain.PaymentProvider;
 import com.housingplatform.shared.domain.BaseAuditEntity;
 import com.housingplatform.shared.domain.Currency;
 import jakarta.persistence.*;
@@ -57,7 +58,13 @@ public class PurchaseBalancePayment extends BaseAuditEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "preferred_method", length = 24)
-    private ChapaPaymentMethod preferredMethod;
+    private PaymentChannel preferredMethod;
+
+    /** The provider that carries this payment; it is verified with the same one. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_provider", nullable = false, length = 30)
+    @Builder.Default
+    private PaymentProvider paymentProvider = PaymentProvider.CHAPA;
 
     @Column(name = "provider_reference")
     private String providerReference;

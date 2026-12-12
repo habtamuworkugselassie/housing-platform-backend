@@ -1,5 +1,6 @@
 package com.housingplatform.loan.dto;
 
+import com.housingplatform.shared.domain.Currency;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import lombok.Data;
@@ -10,7 +11,7 @@ public class LoanApprovalRequest {
     @NotNull(message = "Approved amount is required")
     private BigDecimal approvedAmount;
 
-    private com.housingplatform.shared.domain.Currency approvedCurrency;
+    private Currency approvedCurrency;
 
     @NotNull(message = "Approved interest rate is required")
     private BigDecimal approvedInterestRate;

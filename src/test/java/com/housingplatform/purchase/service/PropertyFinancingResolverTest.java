@@ -14,11 +14,12 @@ import com.housingplatform.property.domain.Building;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing.FinancingMode;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing.OfferLevel;
-import com.housingplatform.purchase.service.PropertyFinancingResolver.EligibleOffer;
-import com.housingplatform.purchase.service.PropertyFinancingResolver.FinancingChoice;
-import com.housingplatform.purchase.service.PropertyFinancingResolver.FinancingResolution;
-import com.housingplatform.purchase.service.PropertyFinancingResolver.FinancingTerms;
+import com.housingplatform.purchase.dto.EligibleOffer;
+import com.housingplatform.purchase.dto.FinancingChoice;
+import com.housingplatform.purchase.dto.FinancingResolution;
+import com.housingplatform.purchase.dto.FinancingTerms;
 import com.housingplatform.purchase.service.PropertyFinancingResolver.NotAppliedReason;
+import com.housingplatform.purchase.service.impl.PropertyFinancingResolverImpl;
 import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
 import java.math.BigDecimal;
@@ -47,7 +48,7 @@ class PropertyFinancingResolverTest {
 
     @Mock private FinancingOfferRepository financingOfferRepository;
     @Mock private CreditProductRepository creditProductRepository;
-    @InjectMocks private PropertyFinancingResolver resolver;
+    @InjectMocks private PropertyFinancingResolverImpl resolver;
 
     private Property property;
 

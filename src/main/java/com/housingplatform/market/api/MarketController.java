@@ -1,6 +1,7 @@
 package com.housingplatform.market.api;
 
 import com.housingplatform.market.domain.MarketCategory;
+import com.housingplatform.market.dto.ListingSearchFilters;
 import com.housingplatform.market.dto.MarketDtos.*;
 import com.housingplatform.market.service.MarketCategoryService;
 import com.housingplatform.market.service.MarketListingService;
@@ -66,7 +67,7 @@ public class MarketController {
                 });
         return ResponseEntity.ok(
                 listingService.search(
-                        new MarketListingService.SearchFilters(
+                        new ListingSearchFilters(
                                 kind,
                                 category,
                                 q,

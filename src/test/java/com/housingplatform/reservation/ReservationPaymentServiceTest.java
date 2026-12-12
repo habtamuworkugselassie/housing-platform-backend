@@ -8,12 +8,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.housingplatform.payment.PaymentGatewayFixture;
 import com.housingplatform.payment.chapa.ChapaClient;
-import com.housingplatform.payment.chapa.ChapaClient.InitializeRequest;
-import com.housingplatform.payment.chapa.ChapaClient.InitializeResult;
-import com.housingplatform.payment.chapa.ChapaClient.VerifyResult;
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
-import com.housingplatform.payment.chapa.ChapaProperties;
+import com.housingplatform.payment.domain.PaymentChannel;
+import com.housingplatform.payment.dto.ChapaInitializeRequest;
+import com.housingplatform.payment.dto.ChapaInitializeResult;
+import com.housingplatform.payment.dto.ChapaVerifyResult;
 import com.housingplatform.reservation.domain.ReservationPayment;
 import com.housingplatform.reservation.domain.ReservationPayment.Purpose;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
@@ -24,6 +24,7 @@ import com.housingplatform.reservation.repository.SponsorshipReservationReposito
 import com.housingplatform.reservation.service.BoothService;
 import com.housingplatform.reservation.service.ReservationMailService;
 import com.housingplatform.reservation.service.ReservationPaymentService;
+import com.housingplatform.reservation.service.impl.ReservationPaymentServiceImpl;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -43,11 +44,10 @@ class ReservationPaymentServiceTest {
     private final BoothService booths = mock(BoothService.class);
     private final ReservationMailService mail = mock(ReservationMailService.class);
     private final ReservationPaymentService service =
-            new ReservationPaymentService(
+            new ReservationPaymentServiceImpl(
                     reservations,
                     payments,
-                    chapa,
-                    new ChapaProperties(),
+                    PaymentGatewayFixture.over(chapa),
                     booths,
                     mail,
                     mock(org.springframework.context.ApplicationEventPublisher.class));
@@ -107,16 +107,17 @@ class ReservationPaymentServiceTest {
         gold();
         when(chapa.isConfigured()).thenReturn(true);
         when(chapa.initialize(any()))
-                .thenReturn(new InitializeResult("https://checkout.chapa.co/x"));
+                .thenReturn(new ChapaInitializeResult("https://checkout.chapa.co/x"));
 
         CheckoutResponse c =
                 service.startCheckout(
-                        "RSV-K7M2PX", "sara@noah.et", Purpose.DEPOSIT, ChapaPaymentMethod.TELEBIRR);
+                        "RSV-K7M2PX", "sara@noah.et", Purpose.DEPOSIT, PaymentChannel.TELEBIRR);
 
         assertThat(c.getCheckoutUrl()).isEqualTo("https://checkout.chapa.co/x");
         assertThat(c.getAmount()).isEqualByComparingTo("75000");
         assertThat(c.getTxRef()).matches("RSV-K7M2PX-D-[A-Z2-9]{4}");
-        ArgumentCaptor<InitializeRequest> req = ArgumentCaptor.forClass(InitializeRequest.class);
+        ArgumentCaptor<ChapaInitializeRequest> req =
+                ArgumentCaptor.forClass(ChapaInitializeRequest.class);
         verify(chapa).initialize(req.capture());
         assertThat(req.getValue().returnUrl())
                 .startsWith("https://ethiobuildconnect.et/reserve/RSV-K7M2PX?email=sara%40noah.et");
@@ -139,7 +140,7 @@ class ReservationPaymentServiceTest {
         when(payments.findByTxRef("RSV-K7M2PX-D-AAAA")).thenReturn(Optional.of(dep));
         when(chapa.verify("RSV-K7M2PX-D-AAAA"))
                 .thenReturn(
-                        new VerifyResult(
+                        new ChapaVerifyResult(
                                 "success",
                                 new BigDecimal("75000"),
                                 "ETB",
@@ -158,7 +159,7 @@ class ReservationPaymentServiceTest {
         // A balance instalment online is capped too; the rest goes by transfer.
         when(chapa.isConfigured()).thenReturn(true);
         when(chapa.initialize(any()))
-                .thenReturn(new InitializeResult("https://checkout.chapa.co/y"));
+                .thenReturn(new ChapaInitializeResult("https://checkout.chapa.co/y"));
         assertThat(
                         service.startCheckout("RSV-K7M2PX", "sara@noah.et", Purpose.BALANCE, null)
                                 .getAmount())
@@ -176,7 +177,7 @@ class ReservationPaymentServiceTest {
         when(payments.findByTxRef("RSV-K7M2PX-B-BBBB")).thenReturn(Optional.of(bal));
         when(chapa.verify("RSV-K7M2PX-B-BBBB"))
                 .thenReturn(
-                        new VerifyResult(
+                        new ChapaVerifyResult(
                                 "success",
                                 new BigDecimal("825000"),
                                 "ETB",
@@ -209,7 +210,7 @@ class ReservationPaymentServiceTest {
         when(payments.findByTxRef(anyString())).thenReturn(Optional.of(dep));
         when(chapa.verify(anyString()))
                 .thenReturn(
-                        new VerifyResult(
+                        new ChapaVerifyResult(
                                 "failed", null, null, null, "RSV-K7M2PX-D-CCCC", null, null, null));
         service.handleProviderNotification("RSV-K7M2PX-D-CCCC");
         assertThat(dep.getStatus()).isEqualTo(ReservationPayment.Status.FAILED);

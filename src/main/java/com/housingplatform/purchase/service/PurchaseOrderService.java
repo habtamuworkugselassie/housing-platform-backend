@@ -3,10 +3,13 @@ package com.housingplatform.purchase.service;
 import com.housingplatform.loan.domain.LoanApplication;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder.PurchaseOrderStatus;
 import com.housingplatform.purchase.dto.AdminPurchaseOrderFilter;
+import com.housingplatform.purchase.dto.CancellationOutcome;
 import com.housingplatform.purchase.dto.CreatePurchaseOrderRequest;
+import com.housingplatform.purchase.dto.PurchaseOrderActor;
 import com.housingplatform.purchase.dto.PurchaseOrderResponse;
 import com.housingplatform.purchase.dto.PurchaseOrderStatsResponse;
 import com.housingplatform.purchase.dto.PurchasePreviewResponse;
+import com.housingplatform.purchase.dto.SignatureEvidence;
 import com.housingplatform.purchase.dto.UpdatePurchaseFinancingRequest;
 import com.housingplatform.shared.domain.Currency;
 import java.util.List;
@@ -59,6 +62,20 @@ public interface PurchaseOrderService {
     PurchaseOrderResponse reject(PurchaseOrderActor seller, UUID orderId, String reason);
 
     PurchaseOrderResponse cancel(PurchaseOrderActor buyer, UUID orderId, String reason);
+
+    /** What the buyer would get back by cancelling now, without cancelling. */
+    CancellationOutcome cancellationPreview(PurchaseOrderActor buyer, UUID orderId);
+
+    /** The seller pulls out of an accepted sale; everything the buyer paid is refunded. */
+    PurchaseOrderResponse withdraw(PurchaseOrderActor seller, UUID orderId, String reason);
+
+    /** Where the buyer wants a refund sent. */
+    PurchaseOrderResponse setRefundAccount(PurchaseOrderActor buyer, UUID orderId, String account);
+
+    /** Buyer or seller asks an admin to review a completed sale. */
+    PurchaseOrderResponse openDispute(PurchaseOrderActor actor, UUID orderId, String reason);
+
+    PurchaseOrderResponse resolveDispute(UUID orderId, String resolution);
 
     PurchaseOrderResponse acceptPartialApproval(PurchaseOrderActor buyer, UUID orderId);
 

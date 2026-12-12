@@ -2,6 +2,8 @@ package com.housingplatform.media.domain;
 
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.User;
+import com.housingplatform.market.domain.MarketListing;
+import com.housingplatform.market.domain.Tender;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.shared.domain.BaseEntity;
 import jakarta.persistence.*;
@@ -30,11 +32,11 @@ public class MediaAttachment extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "listing_id")
-    private com.housingplatform.market.domain.MarketListing listing;
+    private MarketListing listing;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "tender_id")
-    private com.housingplatform.market.domain.Tender tender;
+    private Tender tender;
 
     @Column(name = "image_url")
     private String imageUrl;

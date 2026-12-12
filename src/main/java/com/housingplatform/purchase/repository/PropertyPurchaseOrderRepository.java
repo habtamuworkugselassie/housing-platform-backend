@@ -72,4 +72,7 @@ public interface PropertyPurchaseOrderRepository
 
     List<PropertyPurchaseOrder> findByStatusAndExpiresAtBefore(
             PurchaseOrderStatus status, LocalDateTime cutoff);
+
+    List<PropertyPurchaseOrder> findByDisputeStatusOrderByDisputeOpenedAtAsc(
+            PropertyPurchaseOrder.DisputeStatus disputeStatus);
 }

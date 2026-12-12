@@ -1,5 +1,6 @@
 package com.housingplatform.shared.seo;
 
+import com.housingplatform.shared.dto.SeoLink;
 import java.util.List;
 import java.util.Map;
 import lombok.Builder;
@@ -39,12 +40,10 @@ public class SeoPage {
     @Builder.Default List<String> facts = List.of();
 
     /** Crawlable links to the next level (label, absolute URL). */
-    @Builder.Default List<Link> links = List.of();
+    @Builder.Default List<SeoLink> links = List.of();
 
     String imageUrl;
 
     /** Ready-made JSON-LD objects (serialised JSON), one script tag each. */
     @Builder.Default List<String> jsonLd = List.of();
-
-    public record Link(String label, String url) {}
 }

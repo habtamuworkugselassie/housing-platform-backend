@@ -1,6 +1,6 @@
 package com.housingplatform.identity.dto;
 
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
+import com.housingplatform.payment.domain.PaymentChannel;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -8,7 +8,7 @@ import lombok.Data;
 @Data
 public class PaymentPreferencesRequest {
 
-    private ChapaPaymentMethod preferredPaymentMethod;
+    private PaymentChannel preferredPaymentMethod;
 
     /** Mobile-money number, local (09…) or international form. */
     @Size(max = 32, message = "Phone number is too long")

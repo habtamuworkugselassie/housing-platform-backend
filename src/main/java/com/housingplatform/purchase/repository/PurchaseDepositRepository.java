@@ -11,4 +11,7 @@ public interface PurchaseDepositRepository extends JpaRepository<PurchaseDeposit
     Optional<PurchaseDeposit> findByTxRef(String txRef);
 
     Optional<PurchaseDeposit> findByPurchaseOrderId(UUID purchaseOrderId);
+
+    java.util.List<PurchaseDeposit> findByStatusOrderByUpdatedAtAsc(
+            PurchaseDeposit.DepositStatus status);
 }

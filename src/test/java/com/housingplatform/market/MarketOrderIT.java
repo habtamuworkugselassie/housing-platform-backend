@@ -23,6 +23,8 @@ import com.housingplatform.market.service.MarketListingService;
 import com.housingplatform.market.service.MarketQuoteService;
 import com.housingplatform.market.service.ProductOrderService;
 import com.housingplatform.payment.chapa.ChapaClient;
+import com.housingplatform.payment.dto.ChapaInitializeResult;
+import com.housingplatform.payment.dto.ChapaVerifyResult;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ForbiddenOperationException;
 import java.math.BigDecimal;
@@ -77,7 +79,7 @@ class MarketOrderIT extends BaseIntegrationTest {
         assertThat(cement.getStatus()).isEqualTo(MarketListing.Status.PUBLISHED);
         when(chapa.isConfigured()).thenReturn(true);
         when(chapa.initialize(any()))
-                .thenReturn(new ChapaClient.InitializeResult("https://checkout.chapa.co/x"));
+                .thenReturn(new ChapaInitializeResult("https://checkout.chapa.co/x"));
     }
 
     @AfterEach
@@ -186,7 +188,7 @@ class MarketOrderIT extends BaseIntegrationTest {
         SecurityContextHolder.clearContext();
         when(chapa.verify(anyString()))
                 .thenReturn(
-                        new ChapaClient.VerifyResult(
+                        new ChapaVerifyResult(
                                 "success",
                                 new BigDecimal("11500"),
                                 "ETB",

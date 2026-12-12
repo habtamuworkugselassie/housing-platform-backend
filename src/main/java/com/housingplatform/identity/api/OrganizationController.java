@@ -1,6 +1,9 @@
 package com.housingplatform.identity.api;
 
+import com.housingplatform.identity.dto.MediaReviewRequest;
 import com.housingplatform.identity.dto.OrganizationDocumentReviewsPatchRequest;
+import com.housingplatform.identity.dto.OrganizationLookupItem;
+import com.housingplatform.identity.dto.OrganizationMediaItem;
 import com.housingplatform.identity.dto.OrganizationRequest;
 import com.housingplatform.identity.dto.OrganizationResponse;
 import com.housingplatform.identity.dto.RejectOrganizationRequest;
@@ -77,7 +80,7 @@ public class OrganizationController {
             description =
                     "Name typeahead for the reservation and lead forms. Returns id, name, city, type and"
                             + " status for pending and approved organizations; at least two characters.")
-    public ResponseEntity<List<com.housingplatform.identity.dto.OrganizationLookupItem>> lookup(
+    public ResponseEntity<List<OrganizationLookupItem>> lookup(
             @RequestParam(required = false) String q) {
         return ResponseEntity.ok(organizationService.lookup(q));
     }
@@ -89,7 +92,7 @@ public class OrganizationController {
             description =
                     "Tells a form whether the typed company, email or phone already belongs to a pending or"
                             + " approved organization; 204 when nothing matches.")
-    public ResponseEntity<com.housingplatform.identity.dto.OrganizationLookupItem> match(
+    public ResponseEntity<OrganizationLookupItem> match(
             @RequestParam(required = false) String name,
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String phone) {
@@ -116,8 +119,7 @@ public class OrganizationController {
     @GetMapping("/media-reviews/pending")
     @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
     @Operation(summary = "Organization media waiting for admin review")
-    public ResponseEntity<List<com.housingplatform.identity.dto.OrganizationMediaItem>>
-            pendingMediaReviews() {
+    public ResponseEntity<List<OrganizationMediaItem>> pendingMediaReviews() {
         return ResponseEntity.ok(organizationService.listPendingOrganizationMedia());
     }
 
@@ -127,7 +129,7 @@ public class OrganizationController {
     public ResponseEntity<OrganizationResponse> reviewOrganizationMedia(
             @PathVariable UUID id,
             @PathVariable UUID attachmentId,
-            @RequestBody com.housingplatform.identity.dto.MediaReviewRequest body) {
+            @RequestBody MediaReviewRequest body) {
         return ResponseEntity.ok(
                 organizationService.reviewOrganizationMedia(
                         id, attachmentId, body.getStatus(), body.getNote()));

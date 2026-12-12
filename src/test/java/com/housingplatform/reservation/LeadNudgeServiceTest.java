@@ -19,6 +19,7 @@ import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
 import com.housingplatform.reservation.service.LeadNudgeService;
 import com.housingplatform.reservation.service.ReservationMailService;
+import com.housingplatform.reservation.service.impl.LeadNudgeServiceImpl;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -33,7 +34,7 @@ class LeadNudgeServiceTest {
     private final OutreachContactRepository outreach = mock(OutreachContactRepository.class);
     private final ReservationMailService mail = mock(ReservationMailService.class);
     private final LeadNudgeService service =
-            new LeadNudgeService(leads, reservations, outreach, mail);
+            new LeadNudgeServiceImpl(leads, reservations, outreach, mail);
 
     // Wednesday 2026-11-25 10:00 Addis.
     private final LocalDateTime now = LocalDateTime.of(2026, 11, 25, 10, 0);

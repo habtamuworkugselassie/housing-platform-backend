@@ -1,6 +1,7 @@
 package com.housingplatform.property.api;
 
 import com.housingplatform.property.domain.PropertyDocument;
+import com.housingplatform.property.dto.DocumentReviewRequest;
 import com.housingplatform.property.dto.PropertyDocumentResponse;
 import com.housingplatform.property.service.PropertyDocumentService;
 import com.housingplatform.shared.security.UserContext;
@@ -29,8 +30,6 @@ public class AdminPropertyDocumentController {
 
     private final PropertyDocumentService documents;
 
-    public record ReviewRequest(String note) {}
-
     @GetMapping
     @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
     @Operation(summary = "List documents, optionally by status (PENDING first to review)")
@@ -58,7 +57,8 @@ public class AdminPropertyDocumentController {
     @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
     @Operation(summary = "Mark a document verified; it is then listed in new agreements")
     public ResponseEntity<PropertyDocumentResponse> verify(
-            @PathVariable UUID documentId, @RequestBody(required = false) ReviewRequest request) {
+            @PathVariable UUID documentId,
+            @RequestBody(required = false) DocumentReviewRequest request) {
         return ResponseEntity.ok(
                 documents.verify(
                         UserContext.getCurrentUserId(),
@@ -70,7 +70,7 @@ public class AdminPropertyDocumentController {
     @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
     @Operation(summary = "Reject a document with a reason for the seller")
     public ResponseEntity<PropertyDocumentResponse> reject(
-            @PathVariable UUID documentId, @RequestBody ReviewRequest request) {
+            @PathVariable UUID documentId, @RequestBody DocumentReviewRequest request) {
         return ResponseEntity.ok(
                 documents.reject(
                         UserContext.getCurrentUserId(),

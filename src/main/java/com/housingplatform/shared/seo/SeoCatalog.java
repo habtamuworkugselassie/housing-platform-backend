@@ -1,5 +1,6 @@
 package com.housingplatform.shared.seo;
 
+import com.housingplatform.shared.dto.SeoEntry;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -13,22 +14,15 @@ import java.util.Optional;
 public final class SeoCatalog {
     private SeoCatalog() {}
 
-    public record Entry(
-            String titleEn, String descriptionEn, String titleAm, String descriptionAm) {
-        public boolean hasAmharic() {
-            return titleAm != null && descriptionAm != null;
-        }
-    }
-
-    private static final Map<String, Entry> ENTRIES = build();
+    private static final Map<String, SeoEntry> ENTRIES = build();
 
     private static void put(
-            Map<String, Entry> m, String key, String te, String de, String ta, String da) {
-        m.put(key, new Entry(te, de, ta, da));
+            Map<String, SeoEntry> m, String key, String te, String de, String ta, String da) {
+        m.put(key, new SeoEntry(te, de, ta, da));
     }
 
-    private static Map<String, Entry> build() {
-        Map<String, Entry> m = new LinkedHashMap<>();
+    private static Map<String, SeoEntry> build() {
+        Map<String, SeoEntry> m = new LinkedHashMap<>();
         put(
                 m,
                 "directory",
@@ -154,11 +148,11 @@ public final class SeoCatalog {
     /**
      * The entry for a path without leading slash or language prefix, e.g. {@code directory/banks}.
      */
-    public static Optional<Entry> find(String key) {
+    public static Optional<SeoEntry> find(String key) {
         return Optional.ofNullable(ENTRIES.get(key));
     }
 
-    public static Map<String, Entry> all() {
+    public static Map<String, SeoEntry> all() {
         return ENTRIES;
     }
 }

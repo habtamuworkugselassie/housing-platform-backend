@@ -1,6 +1,7 @@
 package com.housingplatform.property.service;
 
 import com.housingplatform.property.domain.Property;
+import com.housingplatform.property.dto.FirstPropertyMediaResponse;
 import com.housingplatform.property.dto.PropertyRequest;
 import com.housingplatform.property.dto.PropertyResponse;
 import java.util.List;
@@ -71,6 +72,5 @@ public interface PropertyService {
      * First image and video URLs from any of the organization's properties. Public, for sponsor
      * carousel fallback when the organization has no logo/video.
      */
-    com.housingplatform.property.dto.FirstPropertyMediaResponse
-            getFirstPropertyMediaForOrganization(UUID organizationId);
+    FirstPropertyMediaResponse getFirstPropertyMediaForOrganization(UUID organizationId);
 }

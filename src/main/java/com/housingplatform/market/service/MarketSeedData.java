@@ -1,6 +1,8 @@
 package com.housingplatform.market.service;
 
 import com.housingplatform.market.dto.MarketDtos.AttributeDef;
+import com.housingplatform.market.dto.SeedCategory;
+import com.housingplatform.market.dto.SeedGroup;
 import java.util.List;
 
 /**
@@ -10,24 +12,6 @@ import java.util.List;
  */
 public final class MarketSeedData {
     private MarketSeedData() {}
-
-    public record Cat(
-            String slug,
-            String nameEn,
-            String nameAm,
-            String kind,
-            String orgTypes,
-            String baseUnit,
-            boolean tenderable,
-            List<AttributeDef> attrs) {}
-
-    public record Group(
-            String slug,
-            String nameEn,
-            String nameAm,
-            String kind,
-            String orgTypes,
-            List<Cat> cats) {}
 
     private static AttributeDef num(String key, String en, String am, String unit, boolean filter) {
         return AttributeDef.builder()
@@ -79,16 +63,16 @@ public final class MarketSeedData {
     private static final String BUILDERS = "CONTRACTOR,FINISHING_CONTRACTOR";
     private static final String PRO = "CONSULTANT_ARCHITECT";
 
-    public static final List<Group> GROUPS =
+    public static final List<SeedGroup> GROUPS =
             List.of(
-                    new Group(
+                    new SeedGroup(
                             "materials",
                             "Construction materials",
                             "የግንባታ ቁሳቁሶች",
                             "PRODUCT",
                             SUP,
                             List.of(
-                                    new Cat(
+                                    new SeedCategory(
                                             "materials-cement",
                                             "Cement",
                                             "ሲሚንቶ",
@@ -116,7 +100,7 @@ public final class MarketSeedData {
                                                             "ዓይነት",
                                                             List.of("OPC", "PPC", "PLC")),
                                                     txt("brand", "Brand", "ብራንድ"))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "materials-steel",
                                             "Steel and rebar",
                                             "ብረትና ሪባር",
@@ -154,7 +138,7 @@ public final class MarketSeedData {
                                                                     "Deformed",
                                                                     "Plain",
                                                                     "Galvanised")))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "materials-aggregates",
                                             "Sand, gravel and aggregates",
                                             "አሸዋ፣ ጠጠርና ድንጋይ",
@@ -175,7 +159,7 @@ public final class MarketSeedData {
                                                                     "Masonry stone",
                                                                     "Selected fill")),
                                                     num("sizeMm", "Size", "መጠን", "mm", true))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "materials-blocks",
                                             "Blocks and bricks",
                                             "ብሎኬትና ጡብ",
@@ -202,7 +186,7 @@ public final class MarketSeedData {
                                                             "የመጨመቅ ጥንካሬ",
                                                             "MPa",
                                                             false))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "materials-timber",
                                             "Timber and formwork",
                                             "እንጨትና ፎርምወርክ",
@@ -222,7 +206,7 @@ public final class MarketSeedData {
                                                                     "Formwork panel",
                                                                     "Scaffold board")),
                                                     txt("dimensions", "Dimensions", "ልኬት"))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "materials-roofing",
                                             "Roofing",
                                             "የጣሪያ ቁሳቁስ",
@@ -243,7 +227,7 @@ public final class MarketSeedData {
                                                                     "Polycarbonate")),
                                                     num("gaugeMm", "Thickness", "ውፍረት", "mm", true),
                                                     txt("colour", "Colour", "ቀለም"))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "materials-tiles",
                                             "Tiles and finishes",
                                             "ሰራሚክና የወለል አጨራረስ",
@@ -270,7 +254,7 @@ public final class MarketSeedData {
                                                             "Use",
                                                             "አገልግሎት",
                                                             List.of("Floor", "Wall", "Outdoor")))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "materials-paint",
                                             "Paint and coatings",
                                             "ቀለምና ኮቲንግ",
@@ -297,7 +281,7 @@ public final class MarketSeedData {
                                                             "litre",
                                                             true),
                                                     txt("brand", "Brand", "ብራንድ"))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "materials-plumbing",
                                             "Plumbing and sanitary",
                                             "የቧንቧና ሳኒታሪ",
@@ -322,7 +306,7 @@ public final class MarketSeedData {
                                                                     "Mixer")),
                                                     txt("size", "Size", "መጠን"),
                                                     txt("brand", "Brand", "ብራንድ"))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "materials-electrical",
                                             "Electrical",
                                             "የኤሌክትሪክ ቁሳቁስ",
@@ -345,7 +329,7 @@ public final class MarketSeedData {
                                                                     "Solar")),
                                                     txt("rating", "Rating", "አቅም"),
                                                     txt("brand", "Brand", "ብራንድ"))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "materials-doors-windows",
                                             "Doors, windows and glass",
                                             "በር፣ መስኮትና መስታወት",
@@ -366,7 +350,7 @@ public final class MarketSeedData {
                                                                     "Glass")),
                                                     txt("dimensions", "Dimensions", "ልኬት"),
                                                     bool("glazed", "Double glazed", "ድርብ መስታወት"))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "materials-other",
                                             "Other materials",
                                             "ሌሎች ቁሳቁሶች",
@@ -375,14 +359,14 @@ public final class MarketSeedData {
                                             "piece",
                                             false,
                                             List.of(txt("spec", "Specification", "ዝርዝር"))))),
-                    new Group(
+                    new SeedGroup(
                             "equipment",
                             "Equipment and machinery",
                             "መሣሪያዎችና ማሽነሪ",
                             "PRODUCT",
                             SUP + "," + BUILDERS,
                             List.of(
-                                    new Cat(
+                                    new SeedCategory(
                                             "equipment-hire",
                                             "Equipment hire",
                                             "የመሣሪያ ኪራይ",
@@ -408,7 +392,7 @@ public final class MarketSeedData {
                                                             "withOperator",
                                                             "With operator",
                                                             "ከኦፕሬተር ጋር"))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "equipment-sale",
                                             "Equipment for sale",
                                             "ለሽያጭ የቀረቡ መሣሪያዎች",
@@ -424,14 +408,14 @@ public final class MarketSeedData {
                                                             "Condition",
                                                             "ሁኔታ",
                                                             List.of("New", "Used")))))),
-                    new Group(
+                    new SeedGroup(
                             "construction-services",
                             "Construction services",
                             "የግንባታ አገልግሎቶች",
                             "SERVICE",
                             BUILDERS,
                             List.of(
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-general-contracting",
                                             "General contracting",
                                             "አጠቃላይ ኮንትራክተር",
@@ -458,7 +442,7 @@ public final class MarketSeedData {
                                                             "regions",
                                                             "Regions covered",
                                                             "የሚሸፍኑ ክልሎች"))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-structural",
                                             "Structural and civil works",
                                             "የመዋቅርና ሲቪል ሥራ",
@@ -473,7 +457,7 @@ public final class MarketSeedData {
                                                             "የልምድ ዓመታት",
                                                             "years",
                                                             false))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-mep",
                                             "Electrical, plumbing and mechanical",
                                             "ኤሌክትሪክ፣ ቧንቧና ሜካኒካል",
@@ -493,7 +477,7 @@ public final class MarketSeedData {
                                                                     "Fire systems",
                                                                     "Lifts",
                                                                     "Solar")))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-finishing",
                                             "Finishing works",
                                             "የማጠናቀቂያ ሥራዎች",
@@ -514,7 +498,7 @@ public final class MarketSeedData {
                                                                     "Carpentry",
                                                                     "Kitchens",
                                                                     "Flooring")))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-landscaping",
                                             "Landscaping and external works",
                                             "የመሬት አቀማመጥና ውጫዊ ሥራ",
@@ -523,7 +507,7 @@ public final class MarketSeedData {
                                             "m2",
                                             true,
                                             List.of()),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-demolition",
                                             "Demolition and earthworks",
                                             "ማፍረስና የመሬት ሥራ",
@@ -532,14 +516,14 @@ public final class MarketSeedData {
                                             "m3",
                                             true,
                                             List.of()))),
-                    new Group(
+                    new SeedGroup(
                             "professional-services",
                             "Design and professional services",
                             "ዲዛይንና ሙያዊ አገልግሎቶች",
                             "SERVICE",
                             PRO,
                             List.of(
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-architectural-design",
                                             "Architectural design",
                                             "የአርክቴክቸር ዲዛይን",
@@ -565,7 +549,7 @@ public final class MarketSeedData {
                                                             "የልምድ ዓመታት",
                                                             "years",
                                                             false))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-structural-engineering",
                                             "Structural engineering",
                                             "የመዋቅር ምህንድስና",
@@ -574,7 +558,7 @@ public final class MarketSeedData {
                                             "project",
                                             true,
                                             List.of()),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-quantity-surveying",
                                             "Quantity surveying and cost planning",
                                             "የመጠን ቅየሳና የወጪ እቅድ",
@@ -583,7 +567,7 @@ public final class MarketSeedData {
                                             "project",
                                             true,
                                             List.of()),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-project-management",
                                             "Project management and supervision",
                                             "የፕሮጀክት አስተዳደርና ቁጥጥር",
@@ -592,7 +576,7 @@ public final class MarketSeedData {
                                             "project",
                                             true,
                                             List.of()),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-surveying",
                                             "Land surveying and soil tests",
                                             "የመሬት ቅየሳና የአፈር ምርመራ",
@@ -601,7 +585,7 @@ public final class MarketSeedData {
                                             "project",
                                             true,
                                             List.of()),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-interior-design",
                                             "Interior design",
                                             "የውስጥ ዲዛይን",
@@ -610,7 +594,7 @@ public final class MarketSeedData {
                                             "m2",
                                             true,
                                             List.of()),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-legal-permits",
                                             "Legal, permits and valuation",
                                             "ሕግ፣ ፈቃድና ግምት",
@@ -619,14 +603,14 @@ public final class MarketSeedData {
                                             "project",
                                             false,
                                             List.of()))),
-                    new Group(
+                    new SeedGroup(
                             "property-services",
                             "Property and related services",
                             "የንብረትና ተያያዥ አገልግሎቶች",
                             "SERVICE",
                             "REAL_ESTATE_COMPANY,DEVELOPER,INSURANCE,MEDIA_COMPANY",
                             List.of(
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-property-management",
                                             "Property management",
                                             "የንብረት አስተዳደር",
@@ -635,7 +619,7 @@ public final class MarketSeedData {
                                             "month",
                                             false,
                                             List.of()),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-insurance",
                                             "Construction and property insurance",
                                             "የግንባታና የንብረት ኢንሹራንስ",
@@ -654,7 +638,7 @@ public final class MarketSeedData {
                                                                     "Fire",
                                                                     "Liability",
                                                                     "Workers")))),
-                                    new Cat(
+                                    new SeedCategory(
                                             "services-media",
                                             "Marketing and media production",
                                             "ማርኬቲንግና የሚዲያ ፕሮዳክሽን",

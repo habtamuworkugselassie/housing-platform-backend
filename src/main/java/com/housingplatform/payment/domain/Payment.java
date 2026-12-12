@@ -1,6 +1,7 @@
 package com.housingplatform.payment.domain;
 
 import com.housingplatform.shared.domain.BaseAuditEntity;
+import com.housingplatform.shared.domain.Currency;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -38,8 +39,7 @@ public class Payment extends BaseAuditEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default
-    private com.housingplatform.shared.domain.Currency currency =
-            com.housingplatform.shared.domain.Currency.ETB;
+    private Currency currency = Currency.ETB;
 
     @Column(name = "payer_id", nullable = false)
     private UUID payerId;

@@ -1,6 +1,9 @@
 package com.housingplatform.shared.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.housingplatform.shared.security.CustomJwtAuthenticationConverter;
+import com.housingplatform.shared.security.InternalJwtDecoder;
+import com.housingplatform.shared.security.JwtExceptionHandlerFilter;
 import com.housingplatform.shared.security.RateLimitingFilter;
 import com.housingplatform.shared.security.ScopeAuthorizationFilter;
 import com.housingplatform.shared.service.TokenBlacklistService;
@@ -278,10 +281,10 @@ public class OAuth2ResourceServerConfig {
                                                 "SCOPE_realtor",
                                                 "SCOPE_supplier")
 
-                                        // Chapa calls this without a token; the controller checks
-                                        // its HMAC signature.
+                                        // Payment providers call this without a token; each
+                                        // provider's handler checks the signature.
                                         .requestMatchers(
-                                                HttpMethod.POST, "/api/v1/payments/chapa/webhook")
+                                                HttpMethod.POST, "/api/v1/payments/*/webhook")
                                         .permitAll()
 
                                         // Payment APIs (restricted)
@@ -376,8 +379,7 @@ public class OAuth2ResourceServerConfig {
                                                             message);
                                                 }))
                 .addFilterBefore(
-                        new com.housingplatform.shared.security.JwtExceptionHandlerFilter(),
-                        BearerTokenAuthenticationFilter.class)
+                        new JwtExceptionHandlerFilter(), BearerTokenAuthenticationFilter.class)
                 // Must run AFTER authentication. Spring Security orders
                 // UsernamePasswordAuthenticationFilter *before* BearerTokenAuthenticationFilter, so
                 // the
@@ -424,13 +426,12 @@ public class OAuth2ResourceServerConfig {
 
         // Otherwise, use our internal JWT decoder (for self-issued tokens)
         // This allows the application to issue its own tokens via /api/v1/auth/login
-        return new com.housingplatform.shared.security.InternalJwtDecoder(
-                jwtSecret, jwtIssuer, tokenBlacklistService);
+        return new InternalJwtDecoder(jwtSecret, jwtIssuer, tokenBlacklistService);
     }
 
     @Bean
     public Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter() {
-        return new com.housingplatform.shared.security.CustomJwtAuthenticationConverter();
+        return new CustomJwtAuthenticationConverter();
     }
 
     @Bean

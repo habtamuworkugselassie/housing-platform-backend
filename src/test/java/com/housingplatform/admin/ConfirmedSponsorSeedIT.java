@@ -3,9 +3,9 @@ package com.housingplatform.admin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.housingplatform.BaseIntegrationTest;
+import com.housingplatform.admin.dto.ConfirmedSponsorSeedDtos.CompanyReport;
+import com.housingplatform.admin.dto.ConfirmedSponsorSeedDtos.Report;
 import com.housingplatform.admin.service.ConfirmedSponsorSeedService;
-import com.housingplatform.admin.service.ConfirmedSponsorSeedService.CompanyReport;
-import com.housingplatform.admin.service.ConfirmedSponsorSeedService.Report;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.Sponsorship;
 import com.housingplatform.identity.repository.OrganizationRepository;

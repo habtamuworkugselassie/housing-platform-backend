@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.housingplatform.purchase.config.PurchaseDepositProperties;
+import com.housingplatform.purchase.service.impl.DepositPolicyImpl;
 import com.housingplatform.shared.domain.Currency;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,7 @@ class DepositPolicyOnlineLimitTest {
 
     @Test
     void theDepositNeverExceedsOneOnlinePayment() {
-        DepositPolicy policy = new DepositPolicy(new PurchaseDepositProperties());
+        DepositPolicyImpl policy = new DepositPolicyImpl(new PurchaseDepositProperties());
         // 1 % of 8.5 M = 85,000, above Chapa's 75,000 per payment.
         assertThat(policy.amountFor(new BigDecimal("8500000"), Currency.ETB))
                 .isEqualByComparingTo("85000.00");

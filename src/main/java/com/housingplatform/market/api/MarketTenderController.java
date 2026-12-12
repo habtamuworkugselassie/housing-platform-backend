@@ -1,6 +1,7 @@
 package com.housingplatform.market.api;
 
 import com.housingplatform.market.domain.Tender;
+import com.housingplatform.market.dto.TenderBoardFilters;
 import com.housingplatform.market.dto.TenderDtos.*;
 import com.housingplatform.market.service.TenderService;
 import com.housingplatform.property.api.DocumentFileResponses;
@@ -34,7 +35,7 @@ public class MarketTenderController {
             @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(
                 tenders.board(
-                        new TenderService.BoardFilters(category, region, q, status, organizationId),
+                        new TenderBoardFilters(category, region, q, status, organizationId),
                         page,
                         size));
     }

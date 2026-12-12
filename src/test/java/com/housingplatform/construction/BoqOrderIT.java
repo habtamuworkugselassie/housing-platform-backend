@@ -5,11 +5,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.housingplatform.BaseIntegrationTest;
 import com.housingplatform.construction.domain.ConstructionProject;
+import com.housingplatform.construction.domain.MaterialInventory;
+import com.housingplatform.construction.domain.MaterialOrder;
 import com.housingplatform.construction.dto.BillOfQuantitiesRequest;
 import com.housingplatform.construction.dto.BillOfQuantitiesResponse;
 import com.housingplatform.construction.dto.BoQItemRequest;
 import com.housingplatform.construction.repository.ConstructionProjectRepository;
+import com.housingplatform.construction.repository.MaterialInventoryRepository;
 import com.housingplatform.construction.service.BillOfQuantitiesService;
+import com.housingplatform.construction.service.MaterialOrderService;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.market.domain.MarketCategory;
@@ -20,6 +24,7 @@ import com.housingplatform.market.repository.MarketListingRepository;
 import com.housingplatform.market.service.BoqOrderService;
 import com.housingplatform.market.service.MarketCategoryService;
 import com.housingplatform.market.service.ProductOrderService;
+import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
 import java.math.BigDecimal;
 import java.util.List;
@@ -38,8 +43,8 @@ class BoqOrderIT extends BaseIntegrationTest {
     @Autowired ConstructionProjectRepository projects;
     @Autowired OrganizationRepository organizations;
     @Autowired MarketCategoryService categories;
-    @Autowired com.housingplatform.construction.service.MaterialOrderService materialOrders;
-    @Autowired com.housingplatform.construction.repository.MaterialInventoryRepository inventories;
+    @Autowired MaterialOrderService materialOrders;
+    @Autowired MaterialInventoryRepository inventories;
     @Autowired MarketListingRepository listings;
 
     private Organization developer;
@@ -98,7 +103,7 @@ class BoqOrderIT extends BaseIntegrationTest {
                                 .realEstateCompanyId(developer.getId())
                                 .status(ConstructionProject.ProjectStatus.PLANNING)
                                 .type(ConstructionProject.ProjectType.NEW_CONSTRUCTION)
-                                .currency(com.housingplatform.shared.domain.Currency.ETB)
+                                .currency(Currency.ETB)
                                 .locationAddress("Plot 14, Block C")
                                 .locationCity("Addis Ababa")
                                 .build());
@@ -223,8 +228,7 @@ class BoqOrderIT extends BaseIntegrationTest {
         assertThat(
                         materialOrders
                                 .getMyOrders(
-                                        com.housingplatform.construction.domain.MaterialOrder
-                                                .OrderStatus.DELIVERED,
+                                        MaterialOrder.OrderStatus.DELIVERED,
                                         org.springframework.data.domain.PageRequest.of(0, 20))
                                 .getTotalElements())
                 .isEqualTo(1);
@@ -233,10 +237,7 @@ class BoqOrderIT extends BaseIntegrationTest {
         var stock = inventories.findByProjectId(project.getId());
         assertThat(stock).hasSize(1);
         assertThat(stock.get(0).getQuantity()).isEqualByComparingTo("400");
-        assertThat(stock.get(0).getStatus())
-                .isEqualTo(
-                        com.housingplatform.construction.domain.MaterialInventory.InventoryStatus
-                                .IN_STOCK);
+        assertThat(stock.get(0).getStatus()).isEqualTo(MaterialInventory.InventoryStatus.IN_STOCK);
         assertThat(stock.get(0).getTotalValue()).isEqualByComparingTo("400000.00");
     }
 
