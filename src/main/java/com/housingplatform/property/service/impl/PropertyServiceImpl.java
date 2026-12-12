@@ -36,6 +36,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -62,7 +63,12 @@ public class PropertyServiceImpl implements PropertyService {
 
     private static final long MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
 
+    // Lists are cached too (a company's available properties, search results). Every change to a
+    // property clears them, or a new price, photo or listing stays invisible until they expire.
     @Override
+    @CacheEvict(
+            value = {"availablePropertiesByOrg", "propertiesSearch"},
+            allEntries = true)
     public PropertyResponse createProperty(PropertyRequest request, UUID agentId) {
         // Validate required fields for create operation
         if (request.getRealEstateCompanyId() == null) {
@@ -364,7 +370,13 @@ public class PropertyServiceImpl implements PropertyService {
     }
 
     @Override
-    @CacheEvict(value = "properties", key = "#id")
+    @Caching(
+            evict = {
+                @CacheEvict(value = "properties", key = "#id"),
+                @CacheEvict(
+                        value = {"availablePropertiesByOrg", "propertiesSearch"},
+                        allEntries = true)
+            })
     public PropertyResponse updateProperty(UUID id, PropertyRequest request, UUID agentId) {
         Property property =
                 propertyRepository
@@ -411,7 +423,13 @@ public class PropertyServiceImpl implements PropertyService {
     }
 
     @Override
-    @CacheEvict(value = "properties", key = "#id")
+    @Caching(
+            evict = {
+                @CacheEvict(value = "properties", key = "#id"),
+                @CacheEvict(
+                        value = {"availablePropertiesByOrg", "propertiesSearch"},
+                        allEntries = true)
+            })
     public void deleteProperty(UUID id, UUID agentId) {
         Property property =
                 propertyRepository
@@ -737,7 +755,13 @@ public class PropertyServiceImpl implements PropertyService {
     }
 
     @Override
-    @CacheEvict(value = "properties", key = "#id")
+    @Caching(
+            evict = {
+                @CacheEvict(value = "properties", key = "#id"),
+                @CacheEvict(
+                        value = {"availablePropertiesByOrg", "propertiesSearch"},
+                        allEntries = true)
+            })
     public PropertyResponse uploadPropertyMedia(
             UUID id, List<MultipartFile> files, List<String> captions, UUID agentId) {
         Property property =
@@ -837,7 +861,13 @@ public class PropertyServiceImpl implements PropertyService {
     }
 
     @Override
-    @CacheEvict(value = "properties", key = "#id")
+    @Caching(
+            evict = {
+                @CacheEvict(value = "properties", key = "#id"),
+                @CacheEvict(
+                        value = {"availablePropertiesByOrg", "propertiesSearch"},
+                        allEntries = true)
+            })
     public PropertyResponse deletePropertyImage(UUID id, UUID imageId, UUID agentId) {
         Property property =
                 propertyRepository
