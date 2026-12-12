@@ -17,39 +17,39 @@ import org.springframework.web.multipart.MultipartFile;
  */
 public interface PropertyDocumentService {
 
-  record Upload(
-      PropertyDocument.DocumentType type,
-      String documentNumber,
-      String issuingAuthority,
-      LocalDate issuedOn,
-      String description) {}
+    record Upload(
+            PropertyDocument.DocumentType type,
+            String documentNumber,
+            String issuingAuthority,
+            LocalDate issuedOn,
+            String description) {}
 
-  /** A file ready to stream. */
-  record DocumentFile(Path path, String fileName, String contentType, long size) {}
+    /** A file ready to stream. */
+    record DocumentFile(Path path, String fileName, String contentType, long size) {}
 
-  // ---- seller (or admin)
+    // ---- seller (or admin)
 
-  List<PropertyDocumentResponse> listForManager(UUID propertyId);
+    List<PropertyDocumentResponse> listForManager(UUID propertyId);
 
-  PropertyDocumentResponse upload(UUID propertyId, MultipartFile file, Upload details);
+    PropertyDocumentResponse upload(UUID propertyId, MultipartFile file, Upload details);
 
-  void delete(UUID propertyId, UUID documentId);
+    void delete(UUID propertyId, UUID documentId);
 
-  DocumentFile fileForManager(UUID propertyId, UUID documentId) throws IOException;
+    DocumentFile fileForManager(UUID propertyId, UUID documentId) throws IOException;
 
-  // ---- admin
+    // ---- admin
 
-  Page<PropertyDocumentResponse> adminList(PropertyDocument.DocumentStatus status, Pageable page);
+    Page<PropertyDocumentResponse> adminList(PropertyDocument.DocumentStatus status, Pageable page);
 
-  PropertyDocumentResponse verify(UUID adminUserId, UUID documentId, String note);
+    PropertyDocumentResponse verify(UUID adminUserId, UUID documentId, String note);
 
-  PropertyDocumentResponse reject(UUID adminUserId, UUID documentId, String note);
+    PropertyDocumentResponse reject(UUID adminUserId, UUID documentId, String note);
 
-  DocumentFile fileForAdmin(UUID documentId) throws IOException;
+    DocumentFile fileForAdmin(UUID documentId) throws IOException;
 
-  // ---- buyers (verified documents only)
+    // ---- buyers (verified documents only)
 
-  List<PropertyDocumentResponse> verified(UUID propertyId);
+    List<PropertyDocumentResponse> verified(UUID propertyId);
 
-  DocumentFile verifiedFile(UUID propertyId, UUID documentId) throws IOException;
+    DocumentFile verifiedFile(UUID propertyId, UUID documentId) throws IOException;
 }

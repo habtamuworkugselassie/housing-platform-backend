@@ -25,67 +25,68 @@ import org.springframework.web.bind.annotation.*;
 @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
 public class MaterialController {
 
-  private final MaterialService materialService;
+    private final MaterialService materialService;
 
-  @GetMapping
-  @Operation(
-      summary = "List materials",
-      description = "Retrieve all materials with optional filtering")
-  public ResponseEntity<Page<MaterialResponse>> getAllMaterials(
-      @RequestParam(required = false) UUID supplierId,
-      @RequestParam(required = false) String category,
-      @RequestParam(defaultValue = "0") Integer page,
-      @RequestParam(defaultValue = "20") Integer size) {
-    Pageable pageable = PageRequest.of(page, size);
-    Page<MaterialResponse> materials =
-        materialService.getAllMaterials(supplierId, category, pageable);
-    return ResponseEntity.ok(materials);
-  }
+    @GetMapping
+    @Operation(
+            summary = "List materials",
+            description = "Retrieve all materials with optional filtering")
+    public ResponseEntity<Page<MaterialResponse>> getAllMaterials(
+            @RequestParam(required = false) UUID supplierId,
+            @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "0") Integer page,
+            @RequestParam(defaultValue = "20") Integer size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<MaterialResponse> materials =
+                materialService.getAllMaterials(supplierId, category, pageable);
+        return ResponseEntity.ok(materials);
+    }
 
-  @GetMapping("/{id}")
-  @Operation(summary = "Get material by ID", description = "Retrieve material information by ID")
-  public ResponseEntity<MaterialResponse> getMaterialById(@PathVariable UUID id) {
-    MaterialResponse material = materialService.getMaterialById(id);
-    return ResponseEntity.ok(material);
-  }
+    @GetMapping("/{id}")
+    @Operation(summary = "Get material by ID", description = "Retrieve material information by ID")
+    public ResponseEntity<MaterialResponse> getMaterialById(@PathVariable UUID id) {
+        MaterialResponse material = materialService.getMaterialById(id);
+        return ResponseEntity.ok(material);
+    }
 
-  @PostMapping
-  @AuthPolicyScope(AuthPolicyScope.Policy.SUPPLIER_SECURED)
-  @AuthActionScope("materials.create")
-  @Operation(
-      summary = "Create material",
-      description = "Create a new material listing (supplier only)")
-  public ResponseEntity<MaterialResponse> createMaterial(
-      @Valid @RequestBody MaterialRequest materialRequest) {
-    // Materials are owned by the supplier organization (the same id material orders and
-    // /suppliers/{supplierId}/materials use). Fall back to the user id only for supplier accounts
-    // without an organization, matching the previous behaviour.
-    UUID supplierId =
-        UserContext.getCurrentUserOrganizationId().orElseGet(UserContext::getCurrentUserId);
-    MaterialResponse created = materialService.createMaterial(supplierId, materialRequest);
-    return ResponseEntity.status(HttpStatus.CREATED).body(created);
-  }
+    @PostMapping
+    @AuthPolicyScope(AuthPolicyScope.Policy.SUPPLIER_SECURED)
+    @AuthActionScope("materials.create")
+    @Operation(
+            summary = "Create material",
+            description = "Create a new material listing (supplier only)")
+    public ResponseEntity<MaterialResponse> createMaterial(
+            @Valid @RequestBody MaterialRequest materialRequest) {
+        // Materials are owned by the supplier organization (the same id material orders and
+        // /suppliers/{supplierId}/materials use). Fall back to the user id only for supplier
+        // accounts
+        // without an organization, matching the previous behaviour.
+        UUID supplierId =
+                UserContext.getCurrentUserOrganizationId().orElseGet(UserContext::getCurrentUserId);
+        MaterialResponse created = materialService.createMaterial(supplierId, materialRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
 
-  @PutMapping("/{id}")
-  @AuthPolicyScope(AuthPolicyScope.Policy.SUPPLIER_SECURED)
-  @AuthActionScope("materials.update")
-  @Operation(
-      summary = "Update material",
-      description = "Update material information (supplier only)")
-  public ResponseEntity<MaterialResponse> updateMaterial(
-      @PathVariable UUID id, @Valid @RequestBody MaterialRequest materialRequest) {
-    UUID supplierId = UserContext.getCurrentUserId();
-    MaterialResponse updated = materialService.updateMaterial(supplierId, id, materialRequest);
-    return ResponseEntity.ok(updated);
-  }
+    @PutMapping("/{id}")
+    @AuthPolicyScope(AuthPolicyScope.Policy.SUPPLIER_SECURED)
+    @AuthActionScope("materials.update")
+    @Operation(
+            summary = "Update material",
+            description = "Update material information (supplier only)")
+    public ResponseEntity<MaterialResponse> updateMaterial(
+            @PathVariable UUID id, @Valid @RequestBody MaterialRequest materialRequest) {
+        UUID supplierId = UserContext.getCurrentUserId();
+        MaterialResponse updated = materialService.updateMaterial(supplierId, id, materialRequest);
+        return ResponseEntity.ok(updated);
+    }
 
-  @DeleteMapping("/{id}")
-  @AuthPolicyScope(AuthPolicyScope.Policy.SUPPLIER_SECURED)
-  @AuthActionScope("materials.delete")
-  @Operation(summary = "Delete material", description = "Delete a material (supplier only)")
-  public ResponseEntity<Void> deleteMaterial(@PathVariable UUID id) {
-    UUID supplierId = UserContext.getCurrentUserId();
-    materialService.deleteMaterial(supplierId, id);
-    return ResponseEntity.noContent().build();
-  }
+    @DeleteMapping("/{id}")
+    @AuthPolicyScope(AuthPolicyScope.Policy.SUPPLIER_SECURED)
+    @AuthActionScope("materials.delete")
+    @Operation(summary = "Delete material", description = "Delete a material (supplier only)")
+    public ResponseEntity<Void> deleteMaterial(@PathVariable UUID id) {
+        UUID supplierId = UserContext.getCurrentUserId();
+        materialService.deleteMaterial(supplierId, id);
+        return ResponseEntity.noContent().build();
+    }
 }

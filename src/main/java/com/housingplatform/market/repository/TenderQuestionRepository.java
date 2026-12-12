@@ -8,5 +8,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface TenderQuestionRepository extends JpaRepository<TenderQuestion, UUID> {
-  List<TenderQuestion> findByTenderIdOrderByAskedAtAsc(UUID tenderId);
+    List<TenderQuestion> findByTenderIdOrderByAskedAtAsc(UUID tenderId);
 }

@@ -20,136 +20,303 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 /** What a search engine is served for a product page: its own title, canonical, price and text. */
 class SeoPagesIT extends BaseIntegrationTest {
-  @Autowired SeoService seo;
-  @Autowired MarketListingRepository listings;
-  @Autowired MarketCategoryService categories;
-  @Autowired OrganizationRepository organizations;
-  @Autowired SitemapController sitemap;
-  @Autowired com.housingplatform.market.service.MarketListingService listingService;
+    @Autowired SeoService seo;
+    @Autowired MarketListingRepository listings;
+    @Autowired MarketCategoryService categories;
+    @Autowired OrganizationRepository organizations;
+    @Autowired SitemapController sitemap;
+    @Autowired com.housingplatform.market.service.MarketListingService listingService;
 
-  @Test
-  void listingPageCarriesItsOwnMetadataAndMissingOnesAre404() {
-    categories.seedIfMissing();
-    Organization seller = organizations.save(Organization.builder().name("Derba Distributors").registrationNumber("R-" + UUID.randomUUID()).type(Organization.OrganizationType.SUPPLIER).status(Organization.OrganizationStatus.APPROVED).build());
-    MarketCategory cat = categories.loadBySlug("materials-cement");
-    MarketListing l = listings.save(MarketListing.builder().organization(seller).category(cat).kind(cat.getKind()).title("Derba OPC 42.5N").slug("derba-opc-seo").descriptionEn("Ordinary Portland cement for structural concrete.")
-        .priceModel(MarketListing.PriceModel.PER_UNIT).unitPrice(new BigDecimal("1000")).vatInclusive(false).unit("bag").status(MarketListing.Status.PUBLISHED).build());
+    @Test
+    void listingPageCarriesItsOwnMetadataAndMissingOnesAre404() {
+        categories.seedIfMissing();
+        Organization seller =
+                organizations.save(
+                        Organization.builder()
+                                .name("Derba Distributors")
+                                .registrationNumber("R-" + UUID.randomUUID())
+                                .type(Organization.OrganizationType.SUPPLIER)
+                                .status(Organization.OrganizationStatus.APPROVED)
+                                .build());
+        MarketCategory cat = categories.loadBySlug("materials-cement");
+        MarketListing l =
+                listings.save(
+                        MarketListing.builder()
+                                .organization(seller)
+                                .category(cat)
+                                .kind(cat.getKind())
+                                .title("Derba OPC 42.5N")
+                                .slug("derba-opc-seo")
+                                .descriptionEn("Ordinary Portland cement for structural concrete.")
+                                .priceModel(MarketListing.PriceModel.PER_UNIT)
+                                .unitPrice(new BigDecimal("1000"))
+                                .vatInclusive(false)
+                                .unit("bag")
+                                .status(MarketListing.Status.PUBLISHED)
+                                .build());
 
-    SeoPage ok = seo.resolve("/seo-proxy/marketplace/listings/derba-opc-seo").orElseThrow();
-    assertThat(ok.getStatus()).isEqualTo(200);
-    String html = SeoHtmlRenderer.render(ok);
-    assertThat(html).contains("<title>Derba OPC 42.5N | Ethio Build Connect</title>")
-        .contains("<link rel=\"canonical\" href=\"https://ethiobuildconnect.et/marketplace/listings/derba-opc-seo\">")
-        .contains("Seller: Derba Distributors").contains("Price: 1000 ETB per bag").contains("Ordinary Portland cement");
+        SeoPage ok = seo.resolve("/seo-proxy/marketplace/listings/derba-opc-seo").orElseThrow();
+        assertThat(ok.getStatus()).isEqualTo(200);
+        String html = SeoHtmlRenderer.render(ok);
+        assertThat(html)
+                .contains("<title>Derba OPC 42.5N | Ethio Build Connect</title>")
+                .contains(
+                        "<link rel=\"canonical\" href=\"https://ethiobuildconnect.et/marketplace/listings/derba-opc-seo\">")
+                .contains("Seller: Derba Distributors")
+                .contains("Price: 1000 ETB per bag")
+                .contains("Ordinary Portland cement");
 
-    assertThat(seo.resolve("/marketplace/listings/does-not-exist").orElseThrow().getStatus()).isEqualTo(410);
-    assertThat(seo.resolve("/marketplace/tenders/TND-0000-NOPE").orElseThrow().getStatus()).isEqualTo(410);
-    assertThat(seo.resolve("/properties/00000000-0000-0000-0000-000000000000").orElseThrow().getStatus()).isEqualTo(410);
-    assertThat(seo.resolve("/some/unknown/page")).isEmpty();
-  }
-
-  @Test
-  void fixedPagesHaveOwnMetadataAndOnlyTranslatedOnesHaveAmharic() {
-    SeoPage en = seo.resolve("/directory/contractors").orElseThrow();
-    assertThat(en.getTitle()).contains("Contractors Directory");
-    assertThat(en.getCanonical()).isEqualTo("https://ethiobuildconnect.et/directory/contractors");
-    assertThat(en.isIndexable()).isTrue();
-    assertThat(en.getAlternates()).containsKeys("en", "am", "x-default");
-
-    SeoPage am = seo.resolve("/am/directory/contractors/").orElseThrow();
-    assertThat(am.getLocale()).isEqualTo("am");
-    assertThat(am.getCanonical()).isEqualTo("https://ethiobuildconnect.et/am/directory/contractors");
-    assertThat(am.isIndexable()).isTrue();
-
-    // No Amharic text for the products board: the /am URL must not be offered for indexing.
-    SeoPage amProducts = seo.resolve("/am/marketplace/products").orElseThrow();
-    assertThat(amProducts.isIndexable()).isFalse();
-    assertThat(amProducts.getAlternates()).isEmpty();
-    assertThat(seo.resolve("/marketplace/products").orElseThrow().getAlternates()).isEmpty();
-  }
-
-  @Test
-  void listPagesLinkToRecordsAndRecordsCarryStructuredData() {
-    categories.seedIfMissing();
-    Organization seller = organizations.saveAndFlush(Organization.builder().name("Habesha Steel").registrationNumber("R-" + UUID.randomUUID()).type(Organization.OrganizationType.SUPPLIER).status(Organization.OrganizationStatus.APPROVED).build());
-    MarketCategory cat = categories.loadBySlug("materials-cement");
-    listings.saveAndFlush(MarketListing.builder().organization(seller).category(cat).kind(cat.getKind()).title("Rebar 12mm").slug("rebar-12-seo").descriptionEn("Deformed steel bar.")
-        .priceModel(MarketListing.PriceModel.PER_UNIT).unitPrice(new BigDecimal("500")).vatInclusive(true).unit("ton").brand("Ethio Steel").leadTimeDays(3).deliveryAreas("Addis Ababa,Oromia").status(MarketListing.Status.PUBLISHED).build());
-
-    String products = SeoHtmlRenderer.render(seo.resolve("/marketplace/products").orElseThrow());
-    assertThat(products).contains("href=\"https://ethiobuildconnect.et/marketplace/listings/rebar-12-seo\"").contains("\"@type\":\"ItemList\"").contains("\"@type\":\"BreadcrumbList\"");
-    String suppliers = SeoHtmlRenderer.render(seo.resolve("/directory/suppliers").orElseThrow());
-    assertThat(suppliers).contains("Habesha Steel").contains("/organizations/" + organizations.findAll().get(0).getId());
-
-    String detail = SeoHtmlRenderer.render(seo.resolve("/marketplace/listings/rebar-12-seo").orElseThrow());
-    assertThat(detail).contains("\"@type\":\"Product\"").contains("\"brand\":{\"@type\":\"Brand\",\"name\":\"Ethio Steel\"}").contains("\"priceCurrency\":\"ETB\"")
-        .doesNotContain("aggregateRating") // no reviews yet, so none is claimed
-        .contains("MerchantReturnNotPermitted") // default: no returns
-        .contains("\"@type\":\"OfferShippingDetails\"").contains("\"maxValue\":3").contains("Returns: not accepted").contains("Lead time: 3 days");
-    assertThat(detail).doesNotContain("shippingRate").doesNotContain("transitTime"); // the seller stated neither
-  }
-
-  @Test
-  void productPageStatesDeliveryFeeAndTransitTimeOnceTheSellerSetsThem() {
-    categories.seedIfMissing();
-    Organization seller = organizations.saveAndFlush(Organization.builder().name("Abay Cement").registrationNumber("R-" + UUID.randomUUID()).type(Organization.OrganizationType.SUPPLIER).status(Organization.OrganizationStatus.APPROVED).build());
-    MarketCategory cat = categories.loadBySlug("materials-cement");
-    listings.saveAndFlush(MarketListing.builder().organization(seller).category(cat).kind(cat.getKind()).title("OPC cement").slug("opc-delivery-seo")
-        .priceModel(MarketListing.PriceModel.PER_UNIT).unitPrice(new BigDecimal("1500")).vatInclusive(true).unit("bag").leadTimeDays(1).deliveryFee(new BigDecimal("350.00")).deliveryDays(2).status(MarketListing.Status.PUBLISHED).build());
-    listings.saveAndFlush(MarketListing.builder().organization(seller).category(cat).kind(cat.getKind()).title("PPC cement").slug("ppc-free-delivery-seo")
-        .priceModel(MarketListing.PriceModel.PER_UNIT).unitPrice(new BigDecimal("1400")).vatInclusive(true).unit("bag").deliveryFee(BigDecimal.ZERO.setScale(2)).status(MarketListing.Status.PUBLISHED).build());
-
-    String paid = SeoHtmlRenderer.render(seo.resolve("/marketplace/listings/opc-delivery-seo").orElseThrow());
-    assertThat(paid).contains("\"shippingRate\":{\"@type\":\"MonetaryAmount\",\"value\":\"350\",\"currency\":\"ETB\"}")
-        .contains("\"transitTime\":{\"@type\":\"QuantitativeValue\",\"minValue\":0,\"maxValue\":2,\"unitCode\":\"DAY\"}")
-        .contains("\"handlingTime\":{\"@type\":\"QuantitativeValue\",\"minValue\":0,\"maxValue\":1,\"unitCode\":\"DAY\"}")
-        .contains("Delivery fee: 350 ETB").contains("Delivery time: up to 2 days after dispatch");
-
-    String free = SeoHtmlRenderer.render(seo.resolve("/marketplace/listings/ppc-free-delivery-seo").orElseThrow());
-    assertThat(free).contains("\"shippingRate\":{\"@type\":\"MonetaryAmount\",\"value\":\"0\",\"currency\":\"ETB\"}").contains("Delivery: free").doesNotContain("transitTime");
-  }
-
-  /** Every page the sitemap lists must resolve to metadata whose canonical is that very URL. */
-  @Test
-  void everySitemapUrlHasItsOwnIndexablePage() {
-    String xml = sitemap.getSitemap();
-    java.util.regex.Matcher m = java.util.regex.Pattern.compile("<loc>([^<]+)</loc>").matcher(xml);
-    java.util.Set<String> titles = new java.util.HashSet<>();
-    int checked = 0;
-    while (m.find()) {
-      String url = m.group(1);
-      String path = url.replace("https://ethiobuildconnect.et", "");
-      if (path.isEmpty() || path.equals("/") || path.equals("/am") || path.equals("/ethiopia-real-estate-market")) continue; // prerendered by the frontend build
-      SeoPage page = seo.resolve(path).orElseThrow(() -> new AssertionError("no SEO page for " + path));
-      assertThat(page.getStatus()).as(path).isEqualTo(200);
-      assertThat(page.getCanonical()).as(path).isEqualTo(url);
-      assertThat(page.isIndexable()).as(path).isTrue();
-      assertThat(titles.add(page.getTitle())).as("duplicate title for " + path).isTrue();
-      checked++;
+        assertThat(seo.resolve("/marketplace/listings/does-not-exist").orElseThrow().getStatus())
+                .isEqualTo(410);
+        assertThat(seo.resolve("/marketplace/tenders/TND-0000-NOPE").orElseThrow().getStatus())
+                .isEqualTo(410);
+        assertThat(
+                        seo.resolve("/properties/00000000-0000-0000-0000-000000000000")
+                                .orElseThrow()
+                                .getStatus())
+                .isEqualTo(410);
+        assertThat(seo.resolve("/some/unknown/page")).isEmpty();
     }
-    assertThat(checked).isGreaterThan(10);
-    // Amharic is listed only for pages that have Amharic text.
-    assertThat(xml).contains("/am/directory/contractors").doesNotContain("/am/marketplace/products").doesNotContain("/am/directory/media");
-  }
 
-  @Test
-  void sellerCanSetAReturnWindowAndItShowsOnItsProductPages() {
-    categories.seedIfMissing();
-    Organization seller = organizations.saveAndFlush(Organization.builder().name("Derba Cement").registrationNumber("R-" + UUID.randomUUID()).type(Organization.OrganizationType.SUPPLIER).status(Organization.OrganizationStatus.APPROVED).build());
-    MarketCategory cat = categories.loadBySlug("materials-cement");
-    listings.saveAndFlush(MarketListing.builder().organization(seller).category(cat).kind(cat.getKind()).title("Derba OPC").slug("derba-returns-seo").descriptionEn("Cement.")
-        .priceModel(MarketListing.PriceModel.PER_UNIT).unitPrice(new BigDecimal("1000")).vatInclusive(true).unit("bag").status(MarketListing.Status.PUBLISHED).build());
-    com.housingplatform.construction.ConstructionTestAuth.signIn(UUID.randomUUID(), seller.getId(), "supplier");
-    try {
-      assertThat(listingService.returnPolicy().getType()).isEqualTo(Organization.ReturnPolicy.NOT_PERMITTED);
-      var set = new com.housingplatform.market.dto.MarketDtos.ReturnPolicyDto(Organization.ReturnPolicy.FINITE_WINDOW, 7, Organization.ReturnFees.FREE, "Unopened bags only");
-      listingService.updateReturnPolicy(set);
-      org.assertj.core.api.Assertions.assertThatThrownBy(() -> listingService.updateReturnPolicy(new com.housingplatform.market.dto.MarketDtos.ReturnPolicyDto(Organization.ReturnPolicy.FINITE_WINDOW, null, null, null)))
-          .hasMessageContaining("how many days");
-    } finally {
-      com.housingplatform.construction.ConstructionTestAuth.clear();
+    @Test
+    void fixedPagesHaveOwnMetadataAndOnlyTranslatedOnesHaveAmharic() {
+        SeoPage en = seo.resolve("/directory/contractors").orElseThrow();
+        assertThat(en.getTitle()).contains("Contractors Directory");
+        assertThat(en.getCanonical())
+                .isEqualTo("https://ethiobuildconnect.et/directory/contractors");
+        assertThat(en.isIndexable()).isTrue();
+        assertThat(en.getAlternates()).containsKeys("en", "am", "x-default");
+
+        SeoPage am = seo.resolve("/am/directory/contractors/").orElseThrow();
+        assertThat(am.getLocale()).isEqualTo("am");
+        assertThat(am.getCanonical())
+                .isEqualTo("https://ethiobuildconnect.et/am/directory/contractors");
+        assertThat(am.isIndexable()).isTrue();
+
+        // No Amharic text for the products board: the /am URL must not be offered for indexing.
+        SeoPage amProducts = seo.resolve("/am/marketplace/products").orElseThrow();
+        assertThat(amProducts.isIndexable()).isFalse();
+        assertThat(amProducts.getAlternates()).isEmpty();
+        assertThat(seo.resolve("/marketplace/products").orElseThrow().getAlternates()).isEmpty();
     }
-    String html = SeoHtmlRenderer.render(seo.resolve("/marketplace/listings/derba-returns-seo").orElseThrow());
-    assertThat(html).contains("MerchantReturnFiniteReturnWindow").contains("\"merchantReturnDays\":7").contains("FreeReturn").contains("Returns: accepted within 7 days (free return)");
-  }
+
+    @Test
+    void listPagesLinkToRecordsAndRecordsCarryStructuredData() {
+        categories.seedIfMissing();
+        Organization seller =
+                organizations.saveAndFlush(
+                        Organization.builder()
+                                .name("Habesha Steel")
+                                .registrationNumber("R-" + UUID.randomUUID())
+                                .type(Organization.OrganizationType.SUPPLIER)
+                                .status(Organization.OrganizationStatus.APPROVED)
+                                .build());
+        MarketCategory cat = categories.loadBySlug("materials-cement");
+        listings.saveAndFlush(
+                MarketListing.builder()
+                        .organization(seller)
+                        .category(cat)
+                        .kind(cat.getKind())
+                        .title("Rebar 12mm")
+                        .slug("rebar-12-seo")
+                        .descriptionEn("Deformed steel bar.")
+                        .priceModel(MarketListing.PriceModel.PER_UNIT)
+                        .unitPrice(new BigDecimal("500"))
+                        .vatInclusive(true)
+                        .unit("ton")
+                        .brand("Ethio Steel")
+                        .leadTimeDays(3)
+                        .deliveryAreas("Addis Ababa,Oromia")
+                        .status(MarketListing.Status.PUBLISHED)
+                        .build());
+
+        String products =
+                SeoHtmlRenderer.render(seo.resolve("/marketplace/products").orElseThrow());
+        assertThat(products)
+                .contains("href=\"https://ethiobuildconnect.et/marketplace/listings/rebar-12-seo\"")
+                .contains("\"@type\":\"ItemList\"")
+                .contains("\"@type\":\"BreadcrumbList\"");
+        String suppliers =
+                SeoHtmlRenderer.render(seo.resolve("/directory/suppliers").orElseThrow());
+        assertThat(suppliers)
+                .contains("Habesha Steel")
+                .contains("/organizations/" + organizations.findAll().get(0).getId());
+
+        String detail =
+                SeoHtmlRenderer.render(
+                        seo.resolve("/marketplace/listings/rebar-12-seo").orElseThrow());
+        assertThat(detail)
+                .contains("\"@type\":\"Product\"")
+                .contains("\"brand\":{\"@type\":\"Brand\",\"name\":\"Ethio Steel\"}")
+                .contains("\"priceCurrency\":\"ETB\"")
+                .doesNotContain("aggregateRating") // no reviews yet, so none is claimed
+                .contains("MerchantReturnNotPermitted") // default: no returns
+                .contains("\"@type\":\"OfferShippingDetails\"")
+                .contains("\"maxValue\":3")
+                .contains("Returns: not accepted")
+                .contains("Lead time: 3 days");
+        assertThat(detail)
+                .doesNotContain("shippingRate")
+                .doesNotContain("transitTime"); // the seller stated neither
+    }
+
+    @Test
+    void productPageStatesDeliveryFeeAndTransitTimeOnceTheSellerSetsThem() {
+        categories.seedIfMissing();
+        Organization seller =
+                organizations.saveAndFlush(
+                        Organization.builder()
+                                .name("Abay Cement")
+                                .registrationNumber("R-" + UUID.randomUUID())
+                                .type(Organization.OrganizationType.SUPPLIER)
+                                .status(Organization.OrganizationStatus.APPROVED)
+                                .build());
+        MarketCategory cat = categories.loadBySlug("materials-cement");
+        listings.saveAndFlush(
+                MarketListing.builder()
+                        .organization(seller)
+                        .category(cat)
+                        .kind(cat.getKind())
+                        .title("OPC cement")
+                        .slug("opc-delivery-seo")
+                        .priceModel(MarketListing.PriceModel.PER_UNIT)
+                        .unitPrice(new BigDecimal("1500"))
+                        .vatInclusive(true)
+                        .unit("bag")
+                        .leadTimeDays(1)
+                        .deliveryFee(new BigDecimal("350.00"))
+                        .deliveryDays(2)
+                        .status(MarketListing.Status.PUBLISHED)
+                        .build());
+        listings.saveAndFlush(
+                MarketListing.builder()
+                        .organization(seller)
+                        .category(cat)
+                        .kind(cat.getKind())
+                        .title("PPC cement")
+                        .slug("ppc-free-delivery-seo")
+                        .priceModel(MarketListing.PriceModel.PER_UNIT)
+                        .unitPrice(new BigDecimal("1400"))
+                        .vatInclusive(true)
+                        .unit("bag")
+                        .deliveryFee(BigDecimal.ZERO.setScale(2))
+                        .status(MarketListing.Status.PUBLISHED)
+                        .build());
+
+        String paid =
+                SeoHtmlRenderer.render(
+                        seo.resolve("/marketplace/listings/opc-delivery-seo").orElseThrow());
+        assertThat(paid)
+                .contains(
+                        "\"shippingRate\":{\"@type\":\"MonetaryAmount\",\"value\":\"350\",\"currency\":\"ETB\"}")
+                .contains(
+                        "\"transitTime\":{\"@type\":\"QuantitativeValue\",\"minValue\":0,\"maxValue\":2,\"unitCode\":\"DAY\"}")
+                .contains(
+                        "\"handlingTime\":{\"@type\":\"QuantitativeValue\",\"minValue\":0,\"maxValue\":1,\"unitCode\":\"DAY\"}")
+                .contains("Delivery fee: 350 ETB")
+                .contains("Delivery time: up to 2 days after dispatch");
+
+        String free =
+                SeoHtmlRenderer.render(
+                        seo.resolve("/marketplace/listings/ppc-free-delivery-seo").orElseThrow());
+        assertThat(free)
+                .contains(
+                        "\"shippingRate\":{\"@type\":\"MonetaryAmount\",\"value\":\"0\",\"currency\":\"ETB\"}")
+                .contains("Delivery: free")
+                .doesNotContain("transitTime");
+    }
+
+    /** Every page the sitemap lists must resolve to metadata whose canonical is that very URL. */
+    @Test
+    void everySitemapUrlHasItsOwnIndexablePage() {
+        String xml = sitemap.getSitemap();
+        java.util.regex.Matcher m =
+                java.util.regex.Pattern.compile("<loc>([^<]+)</loc>").matcher(xml);
+        java.util.Set<String> titles = new java.util.HashSet<>();
+        int checked = 0;
+        while (m.find()) {
+            String url = m.group(1);
+            String path = url.replace("https://ethiobuildconnect.et", "");
+            if (path.isEmpty()
+                    || path.equals("/")
+                    || path.equals("/am")
+                    || path.equals("/ethiopia-real-estate-market"))
+                continue; // prerendered by the frontend build
+            SeoPage page =
+                    seo.resolve(path)
+                            .orElseThrow(() -> new AssertionError("no SEO page for " + path));
+            assertThat(page.getStatus()).as(path).isEqualTo(200);
+            assertThat(page.getCanonical()).as(path).isEqualTo(url);
+            assertThat(page.isIndexable()).as(path).isTrue();
+            assertThat(titles.add(page.getTitle())).as("duplicate title for " + path).isTrue();
+            checked++;
+        }
+        assertThat(checked).isGreaterThan(10);
+        // Amharic is listed only for pages that have Amharic text.
+        assertThat(xml)
+                .contains("/am/directory/contractors")
+                .doesNotContain("/am/marketplace/products")
+                .doesNotContain("/am/directory/media");
+    }
+
+    @Test
+    void sellerCanSetAReturnWindowAndItShowsOnItsProductPages() {
+        categories.seedIfMissing();
+        Organization seller =
+                organizations.saveAndFlush(
+                        Organization.builder()
+                                .name("Derba Cement")
+                                .registrationNumber("R-" + UUID.randomUUID())
+                                .type(Organization.OrganizationType.SUPPLIER)
+                                .status(Organization.OrganizationStatus.APPROVED)
+                                .build());
+        MarketCategory cat = categories.loadBySlug("materials-cement");
+        listings.saveAndFlush(
+                MarketListing.builder()
+                        .organization(seller)
+                        .category(cat)
+                        .kind(cat.getKind())
+                        .title("Derba OPC")
+                        .slug("derba-returns-seo")
+                        .descriptionEn("Cement.")
+                        .priceModel(MarketListing.PriceModel.PER_UNIT)
+                        .unitPrice(new BigDecimal("1000"))
+                        .vatInclusive(true)
+                        .unit("bag")
+                        .status(MarketListing.Status.PUBLISHED)
+                        .build());
+        com.housingplatform.construction.ConstructionTestAuth.signIn(
+                UUID.randomUUID(), seller.getId(), "supplier");
+        try {
+            assertThat(listingService.returnPolicy().getType())
+                    .isEqualTo(Organization.ReturnPolicy.NOT_PERMITTED);
+            var set =
+                    new com.housingplatform.market.dto.MarketDtos.ReturnPolicyDto(
+                            Organization.ReturnPolicy.FINITE_WINDOW,
+                            7,
+                            Organization.ReturnFees.FREE,
+                            "Unopened bags only");
+            listingService.updateReturnPolicy(set);
+            org.assertj.core.api.Assertions.assertThatThrownBy(
+                            () ->
+                                    listingService.updateReturnPolicy(
+                                            new com.housingplatform.market.dto.MarketDtos
+                                                    .ReturnPolicyDto(
+                                                    Organization.ReturnPolicy.FINITE_WINDOW,
+                                                    null,
+                                                    null,
+                                                    null)))
+                    .hasMessageContaining("how many days");
+        } finally {
+            com.housingplatform.construction.ConstructionTestAuth.clear();
+        }
+        String html =
+                SeoHtmlRenderer.render(
+                        seo.resolve("/marketplace/listings/derba-returns-seo").orElseThrow());
+        assertThat(html)
+                .contains("MerchantReturnFiniteReturnWindow")
+                .contains("\"merchantReturnDays\":7")
+                .contains("FreeReturn")
+                .contains("Returns: accepted within 7 days (free return)");
+    }
 }

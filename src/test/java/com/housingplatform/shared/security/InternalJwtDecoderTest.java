@@ -21,56 +21,56 @@ import org.springframework.security.oauth2.jwt.JwtException;
  */
 class InternalJwtDecoderTest {
 
-  private static final String SECRET =
-      "test-secret-key-for-testing-purposes-only-minimum-32-characters";
-  private static final String ISSUER = "housing-platform-test";
+    private static final String SECRET =
+            "test-secret-key-for-testing-purposes-only-minimum-32-characters";
+    private static final String ISSUER = "housing-platform-test";
 
-  private final SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
-  private final InternalJwtDecoder decoder = new InternalJwtDecoder(SECRET, ISSUER);
+    private final SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
+    private final InternalJwtDecoder decoder = new InternalJwtDecoder(SECRET, ISSUER);
 
-  private String accessToken(String issuer) {
-    Instant now = Instant.now();
-    return Jwts.builder()
-        .subject(UUID.randomUUID().toString())
-        .issuer(issuer)
-        .issuedAt(Date.from(now))
-        .expiration(Date.from(now.plus(1, ChronoUnit.HOURS)))
-        .claim("email", "user@example.com")
-        .claim("scope", "buyer")
-        .signWith(key)
-        .compact();
-  }
+    private String accessToken(String issuer) {
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .subject(UUID.randomUUID().toString())
+                .issuer(issuer)
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(1, ChronoUnit.HOURS)))
+                .claim("email", "user@example.com")
+                .claim("scope", "buyer")
+                .signWith(key)
+                .compact();
+    }
 
-  private String refreshToken() {
-    Instant now = Instant.now();
-    return Jwts.builder()
-        .subject(UUID.randomUUID().toString())
-        .issuer(ISSUER)
-        .issuedAt(Date.from(now))
-        .expiration(Date.from(now.plus(7, ChronoUnit.DAYS)))
-        .claim("type", "refresh")
-        .signWith(key)
-        .compact();
-  }
+    private String refreshToken() {
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .subject(UUID.randomUUID().toString())
+                .issuer(ISSUER)
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(7, ChronoUnit.DAYS)))
+                .claim("type", "refresh")
+                .signWith(key)
+                .compact();
+    }
 
-  @Test
-  void decodesAValidAccessToken() {
-    Jwt jwt = decoder.decode(accessToken(ISSUER));
-    assertThat(jwt.getClaimAsString("scope")).isEqualTo("buyer");
-    assertThat(jwt.getClaimAsString("iss")).isEqualTo(ISSUER);
-  }
+    @Test
+    void decodesAValidAccessToken() {
+        Jwt jwt = decoder.decode(accessToken(ISSUER));
+        assertThat(jwt.getClaimAsString("scope")).isEqualTo("buyer");
+        assertThat(jwt.getClaimAsString("iss")).isEqualTo(ISSUER);
+    }
 
-  @Test
-  void rejectsARefreshTokenUsedAsAnAccessToken() {
-    assertThatThrownBy(() -> decoder.decode(refreshToken()))
-        .isInstanceOf(JwtException.class)
-        .hasMessageContaining("Refresh tokens cannot be used");
-  }
+    @Test
+    void rejectsARefreshTokenUsedAsAnAccessToken() {
+        assertThatThrownBy(() -> decoder.decode(refreshToken()))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("Refresh tokens cannot be used");
+    }
 
-  @Test
-  void rejectsATokenMintedUnderTheWrongIssuer() {
-    assertThatThrownBy(() -> decoder.decode(accessToken("some-other-issuer")))
-        .isInstanceOf(JwtException.class)
-        .hasMessageContaining("issuer");
-  }
+    @Test
+    void rejectsATokenMintedUnderTheWrongIssuer() {
+        assertThatThrownBy(() -> decoder.decode(accessToken("some-other-issuer")))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("issuer");
+    }
 }

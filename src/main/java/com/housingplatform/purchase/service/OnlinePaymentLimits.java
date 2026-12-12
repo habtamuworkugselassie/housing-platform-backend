@@ -17,58 +17,60 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class OnlinePaymentLimits {
 
-  static final String ETB_KEY = "purchase.online.maxEtb";
-  static final String USD_KEY = "purchase.online.maxUsd";
+    static final String ETB_KEY = "purchase.online.maxEtb";
+    static final String USD_KEY = "purchase.online.maxUsd";
 
-  /** Observed on the Chapa Global test account; admins change it for the live limits. */
-  static final BigDecimal DEFAULT_MAX_ETB = new BigDecimal("75000");
+    /** Observed on the Chapa Global test account; admins change it for the live limits. */
+    static final BigDecimal DEFAULT_MAX_ETB = new BigDecimal("75000");
 
-  private final SiteSettingRepository settings;
+    private final SiteSettingRepository settings;
 
-  public record Limits(BigDecimal maxEtb, BigDecimal maxUsd) {}
+    public record Limits(BigDecimal maxEtb, BigDecimal maxUsd) {}
 
-  @Transactional(readOnly = true)
-  public Limits get() {
-    return new Limits(read(ETB_KEY, DEFAULT_MAX_ETB), read(USD_KEY, null));
-  }
+    @Transactional(readOnly = true)
+    public Limits get() {
+        return new Limits(read(ETB_KEY, DEFAULT_MAX_ETB), read(USD_KEY, null));
+    }
 
-  /** Null for no limit. */
-  @Transactional(readOnly = true)
-  public BigDecimal maxFor(Currency currency) {
-    Limits l = get();
-    return currency == Currency.USD ? l.maxUsd() : l.maxEtb();
-  }
+    /** Null for no limit. */
+    @Transactional(readOnly = true)
+    public BigDecimal maxFor(Currency currency) {
+        Limits l = get();
+        return currency == Currency.USD ? l.maxUsd() : l.maxEtb();
+    }
 
-  /** A zero or empty value removes the limit for that currency. */
-  @Transactional
-  public Limits set(BigDecimal maxEtb, BigDecimal maxUsd) {
-    write(ETB_KEY, maxEtb);
-    write(USD_KEY, maxUsd);
-    return get();
-  }
+    /** A zero or empty value removes the limit for that currency. */
+    @Transactional
+    public Limits set(BigDecimal maxEtb, BigDecimal maxUsd) {
+        write(ETB_KEY, maxEtb);
+        write(USD_KEY, maxUsd);
+        return get();
+    }
 
-  private BigDecimal read(String key, BigDecimal fallback) {
-    return settings
-        .findById(key)
-        .map(SiteSetting::getSettingValue)
-        .map(
-            v -> {
-              try {
-                BigDecimal b = new BigDecimal(v.trim());
-                return b.signum() > 0 ? b : null;
-              } catch (NumberFormatException e) {
-                return fallback;
-              }
-            })
-        .orElse(fallback);
-  }
+    private BigDecimal read(String key, BigDecimal fallback) {
+        return settings.findById(key)
+                .map(SiteSetting::getSettingValue)
+                .map(
+                        v -> {
+                            try {
+                                BigDecimal b = new BigDecimal(v.trim());
+                                return b.signum() > 0 ? b : null;
+                            } catch (NumberFormatException e) {
+                                return fallback;
+                            }
+                        })
+                .orElse(fallback);
+    }
 
-  private void write(String key, BigDecimal value) {
-    SiteSetting s =
-        settings.findById(key).orElseGet(() -> SiteSetting.builder().settingKey(key).build());
-    // Stored as "0" when cleared so the default does not come back.
-    s.setSettingValue(
-        value == null || value.signum() <= 0 ? "0" : value.stripTrailingZeros().toPlainString());
-    settings.save(s);
-  }
+    private void write(String key, BigDecimal value) {
+        SiteSetting s =
+                settings.findById(key)
+                        .orElseGet(() -> SiteSetting.builder().settingKey(key).build());
+        // Stored as "0" when cleared so the default does not come back.
+        s.setSettingValue(
+                value == null || value.signum() <= 0
+                        ? "0"
+                        : value.stripTrailingZeros().toPlainString());
+        settings.save(s);
+    }
 }

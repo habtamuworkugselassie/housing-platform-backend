@@ -10,27 +10,27 @@ import lombok.Data;
 @Data
 public class MaterialInventoryRequest {
 
-  @NotNull(message = "Material ID is required")
-  private UUID materialId;
+    @NotNull(message = "Material ID is required")
+    private UUID materialId;
 
-  private UUID projectId;
+    private UUID projectId;
 
-  @NotBlank(message = "Warehouse location is required")
-  private String warehouseLocation;
+    @NotBlank(message = "Warehouse location is required")
+    private String warehouseLocation;
 
-  @NotNull(message = "Quantity is required")
-  private BigDecimal quantity;
+    @NotNull(message = "Quantity is required")
+    private BigDecimal quantity;
 
-  private BigDecimal minimumStockLevel;
+    private BigDecimal minimumStockLevel;
 
-  private BigDecimal maximumStockLevel;
+    private BigDecimal maximumStockLevel;
 
-  private BigDecimal unitCost;
+    private BigDecimal unitCost;
 
-  @NotBlank(message = "Unit is required")
-  private String unit;
+    @NotBlank(message = "Unit is required")
+    private String unit;
 
-  private MaterialInventory.InventoryStatus status;
+    private MaterialInventory.InventoryStatus status;
 
-  private String notes;
+    private String notes;
 }

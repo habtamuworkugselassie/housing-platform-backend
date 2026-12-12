@@ -19,55 +19,58 @@ import org.springframework.web.bind.annotation.*;
 @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
 public class BidController {
 
-  private final TenderBidService service;
+    private final TenderBidService service;
 
-  @GetMapping("/invitations")
-  public ResponseEntity<List<TenderResponse>> invitations() {
-    return ResponseEntity.ok(service.invited());
-  }
+    @GetMapping("/invitations")
+    public ResponseEntity<List<TenderResponse>> invitations() {
+        return ResponseEntity.ok(service.invited());
+    }
 
-  @GetMapping("/mine")
-  public ResponseEntity<List<BidResponse>> mine() {
-    return ResponseEntity.ok(service.myBids());
-  }
+    @GetMapping("/mine")
+    public ResponseEntity<List<BidResponse>> mine() {
+        return ResponseEntity.ok(service.myBids());
+    }
 
-  @PostMapping("/tenders/{tenderId}/decline")
-  public ResponseEntity<TenderResponse> decline(@PathVariable UUID tenderId) {
-    return ResponseEntity.ok(service.decline(tenderId));
-  }
+    @PostMapping("/tenders/{tenderId}/decline")
+    public ResponseEntity<TenderResponse> decline(@PathVariable UUID tenderId) {
+        return ResponseEntity.ok(service.decline(tenderId));
+    }
 
-  @GetMapping("/tenders/{tenderId}/draft")
-  public ResponseEntity<BidResponse> draft(@PathVariable UUID tenderId) {
-    return ResponseEntity.ok(service.draft(tenderId));
-  }
+    @GetMapping("/tenders/{tenderId}/draft")
+    public ResponseEntity<BidResponse> draft(@PathVariable UUID tenderId) {
+        return ResponseEntity.ok(service.draft(tenderId));
+    }
 
-  @PutMapping("/tenders/{tenderId}/draft")
-  public ResponseEntity<BidResponse> saveDraft(@PathVariable UUID tenderId, @RequestBody BidRequest body) {
-    return ResponseEntity.ok(service.saveDraft(tenderId, body));
-  }
+    @PutMapping("/tenders/{tenderId}/draft")
+    public ResponseEntity<BidResponse> saveDraft(
+            @PathVariable UUID tenderId, @RequestBody BidRequest body) {
+        return ResponseEntity.ok(service.saveDraft(tenderId, body));
+    }
 
-  @PostMapping("/tenders/{tenderId}/submit")
-  public ResponseEntity<BidResponse> submit(@PathVariable UUID tenderId, @RequestBody(required = false) BidRequest body) {
-    return ResponseEntity.ok(service.submit(tenderId, body));
-  }
+    @PostMapping("/tenders/{tenderId}/submit")
+    public ResponseEntity<BidResponse> submit(
+            @PathVariable UUID tenderId, @RequestBody(required = false) BidRequest body) {
+        return ResponseEntity.ok(service.submit(tenderId, body));
+    }
 
-  @PostMapping("/tenders/{tenderId}/withdraw")
-  public ResponseEntity<BidResponse> withdraw(@PathVariable UUID tenderId) {
-    return ResponseEntity.ok(service.withdraw(tenderId));
-  }
+    @PostMapping("/tenders/{tenderId}/withdraw")
+    public ResponseEntity<BidResponse> withdraw(@PathVariable UUID tenderId) {
+        return ResponseEntity.ok(service.withdraw(tenderId));
+    }
 
-  @PostMapping("/tenders/{tenderId}/questions")
-  public ResponseEntity<TenderResponse> ask(@PathVariable UUID tenderId, @Valid @RequestBody QuestionRequest body) {
-    return ResponseEntity.ok(service.ask(tenderId, body.getQuestion()));
-  }
+    @PostMapping("/tenders/{tenderId}/questions")
+    public ResponseEntity<TenderResponse> ask(
+            @PathVariable UUID tenderId, @Valid @RequestBody QuestionRequest body) {
+        return ResponseEntity.ok(service.ask(tenderId, body.getQuestion()));
+    }
 
-  @GetMapping("/settings")
-  public ResponseEntity<PrefsResponse> prefs() {
-    return ResponseEntity.ok(service.prefs());
-  }
+    @GetMapping("/settings")
+    public ResponseEntity<PrefsResponse> prefs() {
+        return ResponseEntity.ok(service.prefs());
+    }
 
-  @PutMapping("/settings")
-  public ResponseEntity<PrefsResponse> savePrefs(@RequestBody PrefsRequest body) {
-    return ResponseEntity.ok(service.savePrefs(body));
-  }
+    @PutMapping("/settings")
+    public ResponseEntity<PrefsResponse> savePrefs(@RequestBody PrefsRequest body) {
+        return ResponseEntity.ok(service.savePrefs(body));
+    }
 }

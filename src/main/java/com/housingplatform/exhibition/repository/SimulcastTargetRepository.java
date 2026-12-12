@@ -6,5 +6,5 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface SimulcastTargetRepository extends JpaRepository<SimulcastTarget, UUID> {
-  List<SimulcastTarget> findAllByOrderByCreatedAtAsc();
+    List<SimulcastTarget> findAllByOrderByCreatedAtAsc();
 }

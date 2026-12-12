@@ -12,7 +12,7 @@ import java.util.UUID;
  * @param admin whether the caller holds an admin scope
  */
 public record PurchaseOrderActor(UUID userId, UUID organizationId, UUID agentId, boolean admin) {
-  public static PurchaseOrderActor buyer(UUID userId) {
-    return new PurchaseOrderActor(userId, null, null, false);
-  }
+    public static PurchaseOrderActor buyer(UUID userId) {
+        return new PurchaseOrderActor(userId, null, null, false);
+    }
 }

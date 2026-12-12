@@ -19,63 +19,65 @@ import java.util.UUID;
  */
 public interface PurchaseDepositService {
 
-  // ---- order workflow hooks (same transaction as the order)
+    // ---- order workflow hooks (same transaction as the order)
 
-  /** Creates the DUE deposit for the order; no-op when deposits are disabled or one exists. */
-  default void issueForOrder(PropertyPurchaseOrder order) {
-    issueForOrder(order, null, null);
-  }
+    /** Creates the DUE deposit for the order; no-op when deposits are disabled or one exists. */
+    default void issueForOrder(PropertyPurchaseOrder order) {
+        issueForOrder(order, null, null);
+    }
 
-  /**
-   * As above, remembering how the buyer wants to pay. A {@code payCurrency} of USD on an ETB order
-   * converts the deposit at the configured rate (card only).
-   */
-  void issueForOrder(
-      PropertyPurchaseOrder order, ChapaPaymentMethod preferredMethod, Currency payCurrency);
+    /**
+     * As above, remembering how the buyer wants to pay. A {@code payCurrency} of USD on an ETB
+     * order converts the deposit at the configured rate (card only).
+     */
+    void issueForOrder(
+            PropertyPurchaseOrder order, ChapaPaymentMethod preferredMethod, Currency payCurrency);
 
-  /** What a deposit on this price would be, for the order preview; null when disabled. */
-  default PurchasePreviewResponse.DepositQuote quote(BigDecimal price, Currency currency) {
-    return quote(price, currency, null);
-  }
+    /** What a deposit on this price would be, for the order preview; null when disabled. */
+    default PurchasePreviewResponse.DepositQuote quote(BigDecimal price, Currency currency) {
+        return quote(price, currency, null);
+    }
 
-  /** As above, in {@code payCurrency} when the buyer switches an ETB deposit to USD. */
-  PurchasePreviewResponse.DepositQuote quote(
-      BigDecimal price, Currency currency, Currency payCurrency);
+    /** As above, in {@code payCurrency} when the buyer switches an ETB deposit to USD. */
+    PurchasePreviewResponse.DepositQuote quote(
+            BigDecimal price, Currency currency, Currency payCurrency);
 
-  /** Cancels an unpaid deposit or flags a paid one for refund when the order closes. */
-  void onOrderClosed(PropertyPurchaseOrder order, String reason);
+    /** Cancels an unpaid deposit or flags a paid one for refund when the order closes. */
+    void onOrderClosed(PropertyPurchaseOrder order, String reason);
 
-  /** True when the order requires a deposit that is neither paid nor waived. */
-  boolean blocksCompletion(PropertyPurchaseOrder order);
+    /** True when the order requires a deposit that is neither paid nor waived. */
+    boolean blocksCompletion(PropertyPurchaseOrder order);
 
-  // ---- buyer
+    // ---- buyer
 
-  PurchaseDepositResponse get(PurchaseOrderActor actor, UUID orderId);
+    PurchaseDepositResponse get(PurchaseOrderActor actor, UUID orderId);
 
-  /** Starts (or restarts after a failure) a hosted checkout and returns where to send the buyer. */
-  default DepositCheckoutResponse startCheckout(PurchaseOrderActor buyer, UUID orderId) {
-    return startCheckout(buyer, orderId, null);
-  }
+    /**
+     * Starts (or restarts after a failure) a hosted checkout and returns where to send the buyer.
+     */
+    default DepositCheckoutResponse startCheckout(PurchaseOrderActor buyer, UUID orderId) {
+        return startCheckout(buyer, orderId, null);
+    }
 
-  /** As above; a non-null {@code method} replaces the one picked when the order was placed. */
-  DepositCheckoutResponse startCheckout(
-      PurchaseOrderActor buyer, UUID orderId, ChapaPaymentMethod method);
+    /** As above; a non-null {@code method} replaces the one picked when the order was placed. */
+    DepositCheckoutResponse startCheckout(
+            PurchaseOrderActor buyer, UUID orderId, ChapaPaymentMethod method);
 
-  /**
-   * Called when the buyer returns from the provider: confirms the result through the verify API.
-   */
-  PurchaseDepositResponse confirm(PurchaseOrderActor buyer, UUID orderId);
+    /**
+     * Called when the buyer returns from the provider: confirms the result through the verify API.
+     */
+    PurchaseDepositResponse confirm(PurchaseOrderActor buyer, UUID orderId);
 
-  // ---- provider
+    // ---- provider
 
-  /** Webhook entry point: verifies the referenced transaction and records the outcome. */
-  void handleProviderNotification(String txRef);
+    /** Webhook entry point: verifies the referenced transaction and records the outcome. */
+    void handleProviderNotification(String txRef);
 
-  // ---- admin
+    // ---- admin
 
-  PurchaseDepositResponse waive(UUID adminUserId, UUID orderId, String reason);
+    PurchaseDepositResponse waive(UUID adminUserId, UUID orderId, String reason);
 
-  PurchaseDepositResponse markRefunded(UUID adminUserId, UUID orderId, String refundReference);
+    PurchaseDepositResponse markRefunded(UUID adminUserId, UUID orderId, String refundReference);
 
-  PurchaseDepositResponse toResponse(PropertyPurchaseOrder order);
+    PurchaseDepositResponse toResponse(PropertyPurchaseOrder order);
 }

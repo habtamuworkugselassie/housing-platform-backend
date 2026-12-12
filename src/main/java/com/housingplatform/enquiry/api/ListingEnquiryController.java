@@ -22,15 +22,15 @@ import org.springframework.web.bind.annotation.RestController;
 @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
 public class ListingEnquiryController {
 
-  private final ListingEnquiryService service;
+    private final ListingEnquiryService service;
 
-  @PostMapping
-  @Operation(
-      summary = "Send an enquiry about a property or organization",
-      description =
-          "Public endpoint, no account needed. Stores the lead, emails a receipt to the sender and the enquiry to the listing's company.")
-  public ResponseEntity<ListingEnquiryResponse> submit(
-      @Valid @RequestBody ListingEnquiryRequest request) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(service.submit(request));
-  }
+    @PostMapping
+    @Operation(
+            summary = "Send an enquiry about a property or organization",
+            description =
+                    "Public endpoint, no account needed. Stores the lead, emails a receipt to the sender and the enquiry to the listing's company.")
+    public ResponseEntity<ListingEnquiryResponse> submit(
+            @Valid @RequestBody ListingEnquiryRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.submit(request));
+    }
 }

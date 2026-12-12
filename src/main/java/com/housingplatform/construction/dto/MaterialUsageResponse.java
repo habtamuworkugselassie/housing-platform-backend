@@ -10,45 +10,45 @@ import lombok.Data;
 @Data
 public class MaterialUsageResponse {
 
-  private UUID id;
+    private UUID id;
 
-  private UUID projectId;
+    private UUID projectId;
 
-  private String projectName;
+    private String projectName;
 
-  private UUID phaseId;
+    private UUID phaseId;
 
-  private String phaseName;
+    private String phaseName;
 
-  private UUID materialId;
+    private UUID materialId;
 
-  private String materialName;
+    private String materialName;
 
-  private UUID inventoryId;
+    private UUID inventoryId;
 
-  private UUID orderId;
+    private UUID orderId;
 
-  private String orderNumber;
+    private String orderNumber;
 
-  private BigDecimal quantity;
+    private BigDecimal quantity;
 
-  private String unit;
+    private String unit;
 
-  private BigDecimal unitCost;
+    private BigDecimal unitCost;
 
-  private BigDecimal totalCost;
+    private BigDecimal totalCost;
 
-  private LocalDate usageDate;
+    private LocalDate usageDate;
 
-  private UUID usedBy;
+    private UUID usedBy;
 
-  private String usedByName;
+    private String usedByName;
 
-  private MaterialUsage.UsageType type;
+    private MaterialUsage.UsageType type;
 
-  private String notes;
+    private String notes;
 
-  private LocalDateTime createdAt;
+    private LocalDateTime createdAt;
 
-  private LocalDateTime updatedAt;
+    private LocalDateTime updatedAt;
 }

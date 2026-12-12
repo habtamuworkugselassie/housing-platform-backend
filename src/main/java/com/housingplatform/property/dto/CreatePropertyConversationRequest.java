@@ -9,9 +9,9 @@ import lombok.Data;
 @Data
 public class CreatePropertyConversationRequest {
 
-  @NotNull private UUID propertyId;
+    @NotNull private UUID propertyId;
 
-  @NotBlank
-  @Size(max = 4000)
-  private String message;
+    @NotBlank
+    @Size(max = 4000)
+    private String message;
 }

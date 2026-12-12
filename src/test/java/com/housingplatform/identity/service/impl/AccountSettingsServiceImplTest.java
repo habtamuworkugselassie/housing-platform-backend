@@ -32,104 +32,104 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class AccountSettingsServiceImplTest {
 
-  @Mock private UserRepository userRepository;
-  @Mock private PasswordEncoder passwordEncoder;
-  @Mock private UserMapper userMapper;
+    @Mock private UserRepository userRepository;
+    @Mock private PasswordEncoder passwordEncoder;
+    @Mock private UserMapper userMapper;
 
-  @InjectMocks private AccountSettingsServiceImpl service;
+    @InjectMocks private AccountSettingsServiceImpl service;
 
-  private final UUID userId = UUID.randomUUID();
-  private User user;
+    private final UUID userId = UUID.randomUUID();
+    private User user;
 
-  @BeforeEach
-  void setUp() {
-    user =
-        User.builder()
-            .id(userId)
-            .passwordHash("old-hash")
-            .firstName("Abebe")
-            .lastName("Kebede")
-            .status(User.UserStatus.ACTIVE)
-            .roles(new HashSet<>(Set.of(User.UserRole.BUYER)))
-            .build();
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-    when(passwordEncoder.encode("NewSecret1")).thenReturn("new-hash");
-  }
+    @BeforeEach
+    void setUp() {
+        user =
+                User.builder()
+                        .id(userId)
+                        .passwordHash("old-hash")
+                        .firstName("Abebe")
+                        .lastName("Kebede")
+                        .status(User.UserStatus.ACTIVE)
+                        .roles(new HashSet<>(Set.of(User.UserRole.BUYER)))
+                        .build();
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(passwordEncoder.encode("NewSecret1")).thenReturn("new-hash");
+    }
 
-  private static ChangePasswordRequest change(String current) {
-    ChangePasswordRequest r = new ChangePasswordRequest();
-    r.setCurrentPassword(current);
-    r.setNewPassword("NewSecret1");
-    return r;
-  }
+    private static ChangePasswordRequest change(String current) {
+        ChangePasswordRequest r = new ChangePasswordRequest();
+        r.setCurrentPassword(current);
+        r.setNewPassword("NewSecret1");
+        return r;
+    }
 
-  @Test
-  void aPasswordlessBuyerSetsAFirstPasswordWithoutACurrentOne() {
-    user.setPasswordSet(false);
+    @Test
+    void aPasswordlessBuyerSetsAFirstPasswordWithoutACurrentOne() {
+        user.setPasswordSet(false);
 
-    service.changePassword(userId, change(null));
+        service.changePassword(userId, change(null));
 
-    assertThat(user.getPasswordHash()).isEqualTo("new-hash");
-    assertThat(user.getPasswordSet()).isTrue();
-  }
+        assertThat(user.getPasswordHash()).isEqualTo("new-hash");
+        assertThat(user.getPasswordSet()).isTrue();
+    }
 
-  @Test
-  void aKnownPasswordMustBeConfirmed() {
-    user.setPasswordSet(true);
-    when(passwordEncoder.matches("wrong", "old-hash")).thenReturn(false);
-    when(passwordEncoder.matches("Right123", "old-hash")).thenReturn(true);
+    @Test
+    void aKnownPasswordMustBeConfirmed() {
+        user.setPasswordSet(true);
+        when(passwordEncoder.matches("wrong", "old-hash")).thenReturn(false);
+        when(passwordEncoder.matches("Right123", "old-hash")).thenReturn(true);
 
-    assertThatThrownBy(() -> service.changePassword(userId, change("wrong")))
-        .isInstanceOf(BusinessException.class)
-        .hasMessageContaining("current password");
-    assertThatThrownBy(() -> service.changePassword(userId, change(null)))
-        .isInstanceOf(BusinessException.class);
-    assertThat(user.getPasswordHash()).isEqualTo("old-hash");
+        assertThatThrownBy(() -> service.changePassword(userId, change("wrong")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("current password");
+        assertThatThrownBy(() -> service.changePassword(userId, change(null)))
+                .isInstanceOf(BusinessException.class);
+        assertThat(user.getPasswordHash()).isEqualTo("old-hash");
 
-    service.changePassword(userId, change("Right123"));
-    assertThat(user.getPasswordHash()).isEqualTo("new-hash");
-  }
+        service.changePassword(userId, change("Right123"));
+        assertThat(user.getPasswordHash()).isEqualTo("new-hash");
+    }
 
-  @Test
-  void anOlderAccountOfUnknownStateNeedsConfirmationUnlessItIsBuyerOnly() {
-    user.setPasswordSet(null);
-    assertThat(AccountSettingsServiceImpl.needsCurrentPassword(user)).isFalse();
+    @Test
+    void anOlderAccountOfUnknownStateNeedsConfirmationUnlessItIsBuyerOnly() {
+        user.setPasswordSet(null);
+        assertThat(AccountSettingsServiceImpl.needsCurrentPassword(user)).isFalse();
 
-    user.getRoles().add(User.UserRole.REALTOR);
-    assertThat(AccountSettingsServiceImpl.needsCurrentPassword(user)).isTrue();
+        user.getRoles().add(User.UserRole.REALTOR);
+        assertThat(AccountSettingsServiceImpl.needsCurrentPassword(user)).isTrue();
 
-    user.setRoles(new HashSet<>(Set.of(User.UserRole.ADMIN)));
-    assertThatThrownBy(() -> service.changePassword(userId, change(null)))
-        .isInstanceOf(BusinessException.class);
-    verify(userRepository, never()).save(any());
-  }
+        user.setRoles(new HashSet<>(Set.of(User.UserRole.ADMIN)));
+        assertThatThrownBy(() -> service.changePassword(userId, change(null)))
+                .isInstanceOf(BusinessException.class);
+        verify(userRepository, never()).save(any());
+    }
 
-  @Test
-  void paymentPreferencesStoreTheMethodAndANormalisedWalletNumber() {
-    PaymentPreferencesRequest r = new PaymentPreferencesRequest();
-    r.setPreferredPaymentMethod(ChapaPaymentMethod.TELEBIRR);
-    r.setPaymentPhone("0911 22 33 44");
+    @Test
+    void paymentPreferencesStoreTheMethodAndANormalisedWalletNumber() {
+        PaymentPreferencesRequest r = new PaymentPreferencesRequest();
+        r.setPreferredPaymentMethod(ChapaPaymentMethod.TELEBIRR);
+        r.setPaymentPhone("0911 22 33 44");
 
-    service.updatePaymentPreferences(userId, r);
+        service.updatePaymentPreferences(userId, r);
 
-    assertThat(user.getPreferredPaymentMethod()).isEqualTo(ChapaPaymentMethod.TELEBIRR);
-    assertThat(user.getPaymentPhone()).isEqualTo("+251911223344");
+        assertThat(user.getPreferredPaymentMethod()).isEqualTo(ChapaPaymentMethod.TELEBIRR);
+        assertThat(user.getPaymentPhone()).isEqualTo("+251911223344");
 
-    r.setPreferredPaymentMethod(null);
-    r.setPaymentPhone(" ");
-    service.updatePaymentPreferences(userId, r);
-    assertThat(user.getPreferredPaymentMethod()).isNull();
-    assertThat(user.getPaymentPhone()).isNull();
-  }
+        r.setPreferredPaymentMethod(null);
+        r.setPaymentPhone(" ");
+        service.updatePaymentPreferences(userId, r);
+        assertThat(user.getPreferredPaymentMethod()).isNull();
+        assertThat(user.getPaymentPhone()).isNull();
+    }
 
-  @Test
-  void aMalformedWalletNumberIsRefused() {
-    PaymentPreferencesRequest r = new PaymentPreferencesRequest();
-    r.setPaymentPhone("12");
+    @Test
+    void aMalformedWalletNumberIsRefused() {
+        PaymentPreferencesRequest r = new PaymentPreferencesRequest();
+        r.setPaymentPhone("12");
 
-    assertThatThrownBy(() -> service.updatePaymentPreferences(userId, r))
-        .isInstanceOf(BusinessException.class)
-        .hasMessageContaining("09");
-  }
+        assertThatThrownBy(() -> service.updatePaymentPreferences(userId, r))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("09");
+    }
 }

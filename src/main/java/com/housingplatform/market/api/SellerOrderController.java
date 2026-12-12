@@ -24,69 +24,84 @@ import org.springframework.web.bind.annotation.*;
 @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
 public class SellerOrderController {
 
-  private final MarketQuoteService quotes;
-  private final ProductOrderService orders;
+    private final MarketQuoteService quotes;
+    private final ProductOrderService orders;
 
-  @GetMapping("/quotes")
-  public ResponseEntity<List<QuoteRequestResponse>> inbox() {
-    return ResponseEntity.ok(quotes.inbox());
-  }
+    @GetMapping("/quotes")
+    public ResponseEntity<List<QuoteRequestResponse>> inbox() {
+        return ResponseEntity.ok(quotes.inbox());
+    }
 
-  @GetMapping("/quotes/{id}")
-  public ResponseEntity<QuoteRequestResponse> one(@PathVariable UUID id) {
-    return ResponseEntity.ok(quotes.one(id));
-  }
+    @GetMapping("/quotes/{id}")
+    public ResponseEntity<QuoteRequestResponse> one(@PathVariable UUID id) {
+        return ResponseEntity.ok(quotes.one(id));
+    }
 
-  @PostMapping("/quotes/{id}/quote")
-  @Operation(summary = "Send a price for the request (replaces an earlier open quote)")
-  public ResponseEntity<QuoteRequestResponse> quote(@PathVariable UUID id, @Valid @RequestBody QuoteCreate body) {
-    return ResponseEntity.ok(quotes.quote(id, body));
-  }
+    @PostMapping("/quotes/{id}/quote")
+    @Operation(summary = "Send a price for the request (replaces an earlier open quote)")
+    public ResponseEntity<QuoteRequestResponse> quote(
+            @PathVariable UUID id, @Valid @RequestBody QuoteCreate body) {
+        return ResponseEntity.ok(quotes.quote(id, body));
+    }
 
-  @PostMapping("/quotes/{id}/decline")
-  public ResponseEntity<QuoteRequestResponse> decline(@PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
-    return ResponseEntity.ok(quotes.decline(id, body == null ? null : body.getReason()));
-  }
+    @PostMapping("/quotes/{id}/decline")
+    public ResponseEntity<QuoteRequestResponse> decline(
+            @PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
+        return ResponseEntity.ok(quotes.decline(id, body == null ? null : body.getReason()));
+    }
 
-  @GetMapping("/orders")
-  public ResponseEntity<List<ProductOrderResponse>> board(@RequestParam(required = false) ProductOrder.Status status) {
-    return ResponseEntity.ok(orders.sellerBoard(status));
-  }
+    @GetMapping("/orders")
+    public ResponseEntity<List<ProductOrderResponse>> board(
+            @RequestParam(required = false) ProductOrder.Status status) {
+        return ResponseEntity.ok(orders.sellerBoard(status));
+    }
 
-  @GetMapping("/orders/stats")
-  public ResponseEntity<SellerOrderStats> stats() {
-    long open = quotes.inbox().stream().filter(q -> q.getStatus() == com.housingplatform.market.domain.QuoteRequest.Status.OPEN).count();
-    return ResponseEntity.ok(orders.sellerStats(open));
-  }
+    @GetMapping("/orders/stats")
+    public ResponseEntity<SellerOrderStats> stats() {
+        long open =
+                quotes.inbox().stream()
+                        .filter(
+                                q ->
+                                        q.getStatus()
+                                                == com.housingplatform.market.domain.QuoteRequest
+                                                        .Status.OPEN)
+                        .count();
+        return ResponseEntity.ok(orders.sellerStats(open));
+    }
 
-  @GetMapping("/orders/{id}")
-  public ResponseEntity<ProductOrderResponse> order(@PathVariable UUID id) {
-    return ResponseEntity.ok(orders.one(id));
-  }
+    @GetMapping("/orders/{id}")
+    public ResponseEntity<ProductOrderResponse> order(@PathVariable UUID id) {
+        return ResponseEntity.ok(orders.one(id));
+    }
 
-  @PostMapping("/orders/{id}/accept")
-  public ResponseEntity<ProductOrderResponse> accept(@PathVariable UUID id, @RequestBody(required = false) NoteRequest body) {
-    return ResponseEntity.ok(orders.accept(id, body == null ? null : body.getNote()));
-  }
+    @PostMapping("/orders/{id}/accept")
+    public ResponseEntity<ProductOrderResponse> accept(
+            @PathVariable UUID id, @RequestBody(required = false) NoteRequest body) {
+        return ResponseEntity.ok(orders.accept(id, body == null ? null : body.getNote()));
+    }
 
-  @PostMapping("/orders/{id}/reject")
-  public ResponseEntity<ProductOrderResponse> reject(@PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
-    return ResponseEntity.ok(orders.reject(id, body == null ? null : body.getReason()));
-  }
+    @PostMapping("/orders/{id}/reject")
+    public ResponseEntity<ProductOrderResponse> reject(
+            @PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
+        return ResponseEntity.ok(orders.reject(id, body == null ? null : body.getReason()));
+    }
 
-  @PostMapping("/orders/{id}/confirm-payment")
-  @Operation(summary = "Confirm a bank transfer or cash on delivery")
-  public ResponseEntity<ProductOrderResponse> confirmPayment(@PathVariable UUID id, @RequestBody(required = false) ConfirmPaymentRequest body) {
-    return ResponseEntity.ok(orders.confirmPayment(id, body == null ? null : body.getReference(), false));
-  }
+    @PostMapping("/orders/{id}/confirm-payment")
+    @Operation(summary = "Confirm a bank transfer or cash on delivery")
+    public ResponseEntity<ProductOrderResponse> confirmPayment(
+            @PathVariable UUID id, @RequestBody(required = false) ConfirmPaymentRequest body) {
+        return ResponseEntity.ok(
+                orders.confirmPayment(id, body == null ? null : body.getReference(), false));
+    }
 
-  @PostMapping("/orders/{id}/dispatch")
-  public ResponseEntity<ProductOrderResponse> dispatch(@PathVariable UUID id, @RequestBody(required = false) NoteRequest body) {
-    return ResponseEntity.ok(orders.dispatch(id, body == null ? null : body.getNote()));
-  }
+    @PostMapping("/orders/{id}/dispatch")
+    public ResponseEntity<ProductOrderResponse> dispatch(
+            @PathVariable UUID id, @RequestBody(required = false) NoteRequest body) {
+        return ResponseEntity.ok(orders.dispatch(id, body == null ? null : body.getNote()));
+    }
 
-  @GetMapping("/orders/{id}/slip")
-  public ResponseEntity<Resource> slip(@PathVariable UUID id) {
-    return DocumentFileResponses.inline(orders.slip(id));
-  }
+    @GetMapping("/orders/{id}/slip")
+    public ResponseEntity<Resource> slip(@PathVariable UUID id) {
+        return DocumentFileResponses.inline(orders.slip(id));
+    }
 }

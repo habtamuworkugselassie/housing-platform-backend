@@ -22,18 +22,18 @@ import org.springframework.web.bind.annotation.RestController;
 @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
 public class AdminDisplaySettingsController {
 
-  private final DisplaySettingsService displaySettingsService;
+    private final DisplaySettingsService displaySettingsService;
 
-  @GetMapping
-  @Operation(summary = "Get display timings (admin)")
-  public ResponseEntity<DisplaySettingsResponse> getDisplaySettings() {
-    return ResponseEntity.ok(displaySettingsService.getDisplaySettings());
-  }
+    @GetMapping
+    @Operation(summary = "Get display timings (admin)")
+    public ResponseEntity<DisplaySettingsResponse> getDisplaySettings() {
+        return ResponseEntity.ok(displaySettingsService.getDisplaySettings());
+    }
 
-  @PutMapping
-  @Operation(summary = "Update display timings")
-  public ResponseEntity<DisplaySettingsResponse> updateDisplaySettings(
-      @Valid @RequestBody DisplaySettingsUpdateRequest request) {
-    return ResponseEntity.ok(displaySettingsService.updateDisplaySettings(request));
-  }
+    @PutMapping
+    @Operation(summary = "Update display timings")
+    public ResponseEntity<DisplaySettingsResponse> updateDisplaySettings(
+            @Valid @RequestBody DisplaySettingsUpdateRequest request) {
+        return ResponseEntity.ok(displaySettingsService.updateDisplaySettings(request));
+    }
 }

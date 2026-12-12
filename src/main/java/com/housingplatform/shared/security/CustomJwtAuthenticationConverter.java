@@ -8,19 +8,19 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 
 public class CustomJwtAuthenticationConverter
-    implements Converter<Jwt, AbstractAuthenticationToken> {
+        implements Converter<Jwt, AbstractAuthenticationToken> {
 
-  private final JwtGrantedAuthoritiesConverter authoritiesConverter;
+    private final JwtGrantedAuthoritiesConverter authoritiesConverter;
 
-  public CustomJwtAuthenticationConverter() {
-    this.authoritiesConverter = new JwtGrantedAuthoritiesConverter();
-    this.authoritiesConverter.setAuthoritiesClaimName("scope");
-    this.authoritiesConverter.setAuthorityPrefix("SCOPE_");
-  }
+    public CustomJwtAuthenticationConverter() {
+        this.authoritiesConverter = new JwtGrantedAuthoritiesConverter();
+        this.authoritiesConverter.setAuthoritiesClaimName("scope");
+        this.authoritiesConverter.setAuthorityPrefix("SCOPE_");
+    }
 
-  @Override
-  public AbstractAuthenticationToken convert(Jwt jwt) {
-    Collection<GrantedAuthority> authorities = authoritiesConverter.convert(jwt);
-    return new HousingPlatformJwtAuthenticationToken(jwt, authorities);
-  }
+    @Override
+    public AbstractAuthenticationToken convert(Jwt jwt) {
+        Collection<GrantedAuthority> authorities = authoritiesConverter.convert(jwt);
+        return new HousingPlatformJwtAuthenticationToken(jwt, authorities);
+    }
 }

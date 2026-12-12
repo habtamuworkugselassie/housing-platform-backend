@@ -8,14 +8,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface PaymentService {
-  PaymentResponse createPayment(UUID payerId, PaymentRequest request);
+    PaymentResponse createPayment(UUID payerId, PaymentRequest request);
 
-  PaymentResponse getPaymentById(UUID id);
+    PaymentResponse getPaymentById(UUID id);
 
-  Page<PaymentResponse> getAllPayments(
-      UUID loanApplicationId, UUID orderId, String status, Pageable pageable);
+    Page<PaymentResponse> getAllPayments(
+            UUID loanApplicationId, UUID orderId, String status, Pageable pageable);
 
-  PaymentResponse disburseLoan(UUID bankId, LoanDisbursementRequest request);
+    PaymentResponse disburseLoan(UUID bankId, LoanDisbursementRequest request);
 
-  PaymentResponse getPaymentStatus(UUID id);
+    PaymentResponse getPaymentStatus(UUID id);
 }

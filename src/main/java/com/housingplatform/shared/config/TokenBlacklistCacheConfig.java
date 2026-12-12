@@ -14,36 +14,43 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class TokenBlacklistCacheConfig {
 
-  public static final String JWT_BLACKLIST_CACHE = "jwtBlacklistCache";
+    public static final String JWT_BLACKLIST_CACHE = "jwtBlacklistCache";
 
-  @Bean(JWT_BLACKLIST_CACHE)
-  public Cache<String, Long> jwtBlacklistCache() {
-    return Caffeine.newBuilder()
-        .maximumSize(500_000)
-        .expireAfter(
-            new Expiry<String, Long>() {
-              @Override
-              public long expireAfterCreate(String key, Long expirationEpochMs, long currentTime) {
-                return ttlNanos(expirationEpochMs);
-              }
+    @Bean(JWT_BLACKLIST_CACHE)
+    public Cache<String, Long> jwtBlacklistCache() {
+        return Caffeine.newBuilder()
+                .maximumSize(500_000)
+                .expireAfter(
+                        new Expiry<String, Long>() {
+                            @Override
+                            public long expireAfterCreate(
+                                    String key, Long expirationEpochMs, long currentTime) {
+                                return ttlNanos(expirationEpochMs);
+                            }
 
-              @Override
-              public long expireAfterUpdate(
-                  String key, Long expirationEpochMs, long currentTime, long currentDuration) {
-                return ttlNanos(expirationEpochMs);
-              }
+                            @Override
+                            public long expireAfterUpdate(
+                                    String key,
+                                    Long expirationEpochMs,
+                                    long currentTime,
+                                    long currentDuration) {
+                                return ttlNanos(expirationEpochMs);
+                            }
 
-              @Override
-              public long expireAfterRead(
-                  String key, Long expirationEpochMs, long currentTime, long currentDuration) {
-                return currentDuration;
-              }
+                            @Override
+                            public long expireAfterRead(
+                                    String key,
+                                    Long expirationEpochMs,
+                                    long currentTime,
+                                    long currentDuration) {
+                                return currentDuration;
+                            }
 
-              private long ttlNanos(long expirationEpochMs) {
-                long ms = expirationEpochMs - System.currentTimeMillis();
-                return ms > 0 ? TimeUnit.MILLISECONDS.toNanos(ms) : 0L;
-              }
-            })
-        .build();
-  }
+                            private long ttlNanos(long expirationEpochMs) {
+                                long ms = expirationEpochMs - System.currentTimeMillis();
+                                return ms > 0 ? TimeUnit.MILLISECONDS.toNanos(ms) : 0L;
+                            }
+                        })
+                .build();
+    }
 }

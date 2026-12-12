@@ -22,17 +22,17 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class PropertyMessage extends BaseAuditEntity {
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "conversation_id", nullable = false)
-  private PropertyConversation conversation;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "conversation_id", nullable = false)
+    private PropertyConversation conversation;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "sender_user_id", nullable = false)
-  private User sender;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sender_user_id", nullable = false)
+    private User sender;
 
-  @Column(nullable = false, columnDefinition = "TEXT")
-  private String content;
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String content;
 
-  @Column(name = "read_at")
-  private LocalDateTime readAt;
+    @Column(name = "read_at")
+    private LocalDateTime readAt;
 }

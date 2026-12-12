@@ -25,25 +25,26 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class FavoritePropertyController {
 
-  private final FavoritePropertyService favoritePropertyService;
+    private final FavoritePropertyService favoritePropertyService;
 
-  @GetMapping
-  @Operation(summary = "List saved properties")
-  public ResponseEntity<List<PropertyResponse>> getFavorites() {
-    return ResponseEntity.ok(favoritePropertyService.getFavorites(UserContext.getCurrentUserId()));
-  }
+    @GetMapping
+    @Operation(summary = "List saved properties")
+    public ResponseEntity<List<PropertyResponse>> getFavorites() {
+        return ResponseEntity.ok(
+                favoritePropertyService.getFavorites(UserContext.getCurrentUserId()));
+    }
 
-  @PostMapping("/{propertyId}")
-  @Operation(summary = "Save a property")
-  public ResponseEntity<Void> addFavorite(@PathVariable UUID propertyId) {
-    favoritePropertyService.addFavorite(UserContext.getCurrentUserId(), propertyId);
-    return ResponseEntity.status(HttpStatus.CREATED).build();
-  }
+    @PostMapping("/{propertyId}")
+    @Operation(summary = "Save a property")
+    public ResponseEntity<Void> addFavorite(@PathVariable UUID propertyId) {
+        favoritePropertyService.addFavorite(UserContext.getCurrentUserId(), propertyId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
 
-  @DeleteMapping("/{propertyId}")
-  @Operation(summary = "Remove a saved property")
-  public ResponseEntity<Void> removeFavorite(@PathVariable UUID propertyId) {
-    favoritePropertyService.removeFavorite(UserContext.getCurrentUserId(), propertyId);
-    return ResponseEntity.noContent().build();
-  }
+    @DeleteMapping("/{propertyId}")
+    @Operation(summary = "Remove a saved property")
+    public ResponseEntity<Void> removeFavorite(@PathVariable UUID propertyId) {
+        favoritePropertyService.removeFavorite(UserContext.getCurrentUserId(), propertyId);
+        return ResponseEntity.noContent().build();
+    }
 }

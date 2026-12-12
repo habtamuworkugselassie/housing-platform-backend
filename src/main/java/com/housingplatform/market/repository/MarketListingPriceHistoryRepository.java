@@ -8,8 +8,8 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface MarketListingPriceHistoryRepository
-    extends JpaRepository<MarketListingPriceHistory, UUID> {
-  List<MarketListingPriceHistory> findTop60ByListingIdOrderByRecordedAtDesc(UUID listingId);
+        extends JpaRepository<MarketListingPriceHistory, UUID> {
+    List<MarketListingPriceHistory> findTop60ByListingIdOrderByRecordedAtDesc(UUID listingId);
 
-  void deleteByListingId(UUID listingId);
+    void deleteByListingId(UUID listingId);
 }

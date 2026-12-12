@@ -18,46 +18,46 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class ExhibitionVideoFeedback extends BaseEntity {
 
-  @Column(name = "submitter_name", nullable = false, length = 120)
-  private String submitterName;
+    @Column(name = "submitter_name", nullable = false, length = 120)
+    private String submitterName;
 
-  @Column(name = "submitter_email", nullable = false, length = 255)
-  private String submitterEmail;
+    @Column(name = "submitter_email", nullable = false, length = 255)
+    private String submitterEmail;
 
-  @Enumerated(EnumType.STRING)
-  @Column(name = "submitter_role", nullable = false, length = 20)
-  private SubmitterRole submitterRole;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "submitter_role", nullable = false, length = 20)
+    private SubmitterRole submitterRole;
 
-  /** Optional company / booth, mainly for exhibitor submissions. */
-  @Column(name = "company_name", length = 255)
-  private String companyName;
+    /** Optional company / booth, mainly for exhibitor submissions. */
+    @Column(name = "company_name", length = 255)
+    private String companyName;
 
-  @Column(columnDefinition = "TEXT")
-  private String caption;
+    @Column(columnDefinition = "TEXT")
+    private String caption;
 
-  /** Public URL path of the stored video (e.g. /api/v1/uploads/exhibition/feedback/videos/…). */
-  @Column(name = "video_url", nullable = false, length = 512)
-  private String videoUrl;
+    /** Public URL path of the stored video (e.g. /api/v1/uploads/exhibition/feedback/videos/…). */
+    @Column(name = "video_url", nullable = false, length = 512)
+    private String videoUrl;
 
-  @Column(name = "content_type", length = 100)
-  private String contentType;
+    @Column(name = "content_type", length = 100)
+    private String contentType;
 
-  /** Best-effort client IP, kept for rate limiting / abuse review; never exposed publicly. */
-  @Column(name = "submitter_ip", length = 64)
-  private String submitterIp;
+    /** Best-effort client IP, kept for rate limiting / abuse review; never exposed publicly. */
+    @Column(name = "submitter_ip", length = 64)
+    private String submitterIp;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 20)
-  private FeedbackStatus status;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private FeedbackStatus status;
 
-  public enum FeedbackStatus {
-    PENDING,
-    APPROVED,
-    REJECTED
-  }
+    public enum FeedbackStatus {
+        PENDING,
+        APPROVED,
+        REJECTED
+    }
 
-  public enum SubmitterRole {
-    VISITOR,
-    EXHIBITOR
-  }
+    public enum SubmitterRole {
+        VISITOR,
+        EXHIBITOR
+    }
 }

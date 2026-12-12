@@ -15,13 +15,13 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Health", description = "Application health check")
 public class HealthController {
 
-  @GetMapping
-  @Operation(summary = "Health check", description = "Check application health status")
-  public ResponseEntity<Map<String, Object>> health() {
-    Map<String, Object> response = new HashMap<>();
-    response.put("status", "UP");
-    response.put("timestamp", LocalDateTime.now());
-    response.put("service", "ethio-build-connect");
-    return ResponseEntity.ok(response);
-  }
+    @GetMapping
+    @Operation(summary = "Health check", description = "Check application health status")
+    public ResponseEntity<Map<String, Object>> health() {
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "UP");
+        response.put("timestamp", LocalDateTime.now());
+        response.put("service", "ethio-build-connect");
+        return ResponseEntity.ok(response);
+    }
 }

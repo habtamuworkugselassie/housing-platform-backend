@@ -12,32 +12,32 @@ import lombok.Data;
 @Data
 public class MaterialUsageRequest {
 
-  @NotNull(message = "Project ID is required")
-  private UUID projectId;
+    @NotNull(message = "Project ID is required")
+    private UUID projectId;
 
-  private UUID phaseId;
+    private UUID phaseId;
 
-  @NotNull(message = "Material ID is required")
-  private UUID materialId;
+    @NotNull(message = "Material ID is required")
+    private UUID materialId;
 
-  private UUID inventoryId;
+    private UUID inventoryId;
 
-  private UUID orderId;
+    private UUID orderId;
 
-  @NotNull(message = "Quantity is required")
-  @Positive(message = "Quantity must be positive")
-  private BigDecimal quantity;
+    @NotNull(message = "Quantity is required")
+    @Positive(message = "Quantity must be positive")
+    private BigDecimal quantity;
 
-  @NotBlank(message = "Unit is required")
-  private String unit;
+    @NotBlank(message = "Unit is required")
+    private String unit;
 
-  private BigDecimal unitCost;
+    private BigDecimal unitCost;
 
-  @NotNull(message = "Usage date is required")
-  private LocalDate usageDate;
+    @NotNull(message = "Usage date is required")
+    private LocalDate usageDate;
 
-  @NotNull(message = "Usage type is required")
-  private MaterialUsage.UsageType type;
+    @NotNull(message = "Usage type is required")
+    private MaterialUsage.UsageType type;
 
-  private String notes;
+    private String notes;
 }

@@ -9,9 +9,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PublicSupportChatResponse {
 
-  /** Assistant reply text */
-  private String reply;
+    /** Assistant reply text */
+    private String reply;
 
-  /** true when the answer came from the configured AI provider */
-  private boolean ai;
+    /** true when the answer came from the configured AI provider */
+    private boolean ai;
 }

@@ -7,31 +7,31 @@ import lombok.Data;
 @Data
 public class MaterialOrderItemResponse {
 
-  private UUID id;
+    private UUID id;
 
-  private UUID orderId;
+    private UUID orderId;
 
-  private UUID materialId;
+    private UUID materialId;
 
-  private String materialName;
+    private String materialName;
 
-  private String description;
+    private String description;
 
-  private String category;
+    private String category;
 
-  private String unit;
+    private String unit;
 
-  private BigDecimal quantity;
+    private BigDecimal quantity;
 
-  private BigDecimal unitPrice;
+    private BigDecimal unitPrice;
 
-  private BigDecimal totalPrice;
+    private BigDecimal totalPrice;
 
-  private BigDecimal receivedQuantity;
+    private BigDecimal receivedQuantity;
 
-  private String brand;
+    private String brand;
 
-  private String specifications;
+    private String specifications;
 
-  private Integer sequence;
+    private Integer sequence;
 }

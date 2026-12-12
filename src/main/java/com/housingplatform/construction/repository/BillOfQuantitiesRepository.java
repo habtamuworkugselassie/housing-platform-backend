@@ -9,13 +9,13 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface BillOfQuantitiesRepository extends JpaRepository<BillOfQuantities, UUID> {
-  List<BillOfQuantities> findByPropertyId(UUID propertyId);
+    List<BillOfQuantities> findByPropertyId(UUID propertyId);
 
-  List<BillOfQuantities> findByProjectId(UUID projectId);
+    List<BillOfQuantities> findByProjectId(UUID projectId);
 
-  List<BillOfQuantities> findByProjectIdIn(Collection<UUID> projectIds);
+    List<BillOfQuantities> findByProjectIdIn(Collection<UUID> projectIds);
 
-  List<BillOfQuantities> findByPropertyIdIn(Collection<UUID> propertyIds);
+    List<BillOfQuantities> findByPropertyIdIn(Collection<UUID> propertyIds);
 
-  List<BillOfQuantities> findByStatus(BillOfQuantities.BoQStatus status);
+    List<BillOfQuantities> findByStatus(BillOfQuantities.BoQStatus status);
 }

@@ -9,11 +9,11 @@ import org.springframework.data.domain.Pageable;
 
 public interface ListingEnquiryService {
 
-  ListingEnquiryResponse submit(ListingEnquiryRequest request);
+    ListingEnquiryResponse submit(ListingEnquiryRequest request);
 
-  Page<ListingEnquiryResponse> adminList(ListingEnquiry.Status status, Pageable pageable);
+    Page<ListingEnquiryResponse> adminList(ListingEnquiry.Status status, Pageable pageable);
 
-  long countNew();
+    long countNew();
 
-  ListingEnquiryResponse updateStatus(UUID id, ListingEnquiry.Status status);
+    ListingEnquiryResponse updateStatus(UUID id, ListingEnquiry.Status status);
 }

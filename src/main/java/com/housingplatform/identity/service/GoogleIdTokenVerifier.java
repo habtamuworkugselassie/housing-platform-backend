@@ -25,68 +25,70 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class GoogleIdTokenVerifier {
 
-  private static final Set<String> ISSUERS =
-      Set.of("accounts.google.com", "https://accounts.google.com");
+    private static final Set<String> ISSUERS =
+            Set.of("accounts.google.com", "https://accounts.google.com");
 
-  private final GoogleAuthProperties properties;
-  private volatile JwtDecoder decoder;
+    private final GoogleAuthProperties properties;
+    private volatile JwtDecoder decoder;
 
-  /** What Google asserts about the person. */
-  public record GoogleIdentity(
-      String subject,
-      String email,
-      boolean emailVerified,
-      String givenName,
-      String familyName,
-      String fullName,
-      String pictureUrl) {}
+    /** What Google asserts about the person. */
+    public record GoogleIdentity(
+            String subject,
+            String email,
+            boolean emailVerified,
+            String givenName,
+            String familyName,
+            String fullName,
+            String pictureUrl) {}
 
-  public boolean isConfigured() {
-    return properties.isConfigured();
-  }
-
-  public GoogleIdentity verify(String idToken) {
-    if (!properties.isConfigured()) {
-      throw new BusinessException("Google sign-in is not configured on this server");
+    public boolean isConfigured() {
+        return properties.isConfigured();
     }
-    if (idToken == null || idToken.isBlank()) {
-      throw new BusinessException("Google credential is required");
-    }
-    Jwt jwt;
-    try {
-      jwt = decoder().decode(idToken);
-    } catch (JwtException e) {
-      throw new BusinessException("Google sign-in could not be verified. Please try again.");
-    }
-    return new GoogleIdentity(
-        jwt.getSubject(),
-        jwt.getClaimAsString("email"),
-        Boolean.TRUE.equals(jwt.getClaim("email_verified")),
-        jwt.getClaimAsString("given_name"),
-        jwt.getClaimAsString("family_name"),
-        jwt.getClaimAsString("name"),
-        jwt.getClaimAsString("picture"));
-  }
 
-  private JwtDecoder decoder() {
-    JwtDecoder local = decoder;
-    if (local == null) {
-      synchronized (this) {
-        if (decoder == null) {
-          NimbusJwtDecoder nimbus =
-              NimbusJwtDecoder.withJwkSetUri(properties.getJwkSetUri()).build();
-          OAuth2TokenValidator<Jwt> issuer =
-              new JwtClaimValidator<String>(JwtClaimNames.ISS, ISSUERS::contains);
-          OAuth2TokenValidator<Jwt> audience =
-              new JwtClaimValidator<List<String>>(
-                  JwtClaimNames.AUD, aud -> aud != null && aud.contains(properties.getClientId()));
-          nimbus.setJwtValidator(
-              new DelegatingOAuth2TokenValidator<>(new JwtTimestampValidator(), issuer, audience));
-          decoder = nimbus;
+    public GoogleIdentity verify(String idToken) {
+        if (!properties.isConfigured()) {
+            throw new BusinessException("Google sign-in is not configured on this server");
         }
-        local = decoder;
-      }
+        if (idToken == null || idToken.isBlank()) {
+            throw new BusinessException("Google credential is required");
+        }
+        Jwt jwt;
+        try {
+            jwt = decoder().decode(idToken);
+        } catch (JwtException e) {
+            throw new BusinessException("Google sign-in could not be verified. Please try again.");
+        }
+        return new GoogleIdentity(
+                jwt.getSubject(),
+                jwt.getClaimAsString("email"),
+                Boolean.TRUE.equals(jwt.getClaim("email_verified")),
+                jwt.getClaimAsString("given_name"),
+                jwt.getClaimAsString("family_name"),
+                jwt.getClaimAsString("name"),
+                jwt.getClaimAsString("picture"));
     }
-    return local;
-  }
+
+    private JwtDecoder decoder() {
+        JwtDecoder local = decoder;
+        if (local == null) {
+            synchronized (this) {
+                if (decoder == null) {
+                    NimbusJwtDecoder nimbus =
+                            NimbusJwtDecoder.withJwkSetUri(properties.getJwkSetUri()).build();
+                    OAuth2TokenValidator<Jwt> issuer =
+                            new JwtClaimValidator<String>(JwtClaimNames.ISS, ISSUERS::contains);
+                    OAuth2TokenValidator<Jwt> audience =
+                            new JwtClaimValidator<List<String>>(
+                                    JwtClaimNames.AUD,
+                                    aud -> aud != null && aud.contains(properties.getClientId()));
+                    nimbus.setJwtValidator(
+                            new DelegatingOAuth2TokenValidator<>(
+                                    new JwtTimestampValidator(), issuer, audience));
+                    decoder = nimbus;
+                }
+                local = decoder;
+            }
+        }
+        return local;
+    }
 }

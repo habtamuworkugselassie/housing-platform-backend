@@ -26,45 +26,47 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/property-conversations")
 @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
 @Tag(
-    name = "Property conversations",
-    description = "Buyer and assigned-agent listing conversations")
+        name = "Property conversations",
+        description = "Buyer and assigned-agent listing conversations")
 @RequiredArgsConstructor
 public class PropertyConversationController {
 
-  private final PropertyConversationService propertyConversationService;
+    private final PropertyConversationService propertyConversationService;
 
-  @PostMapping
-  @AuthPolicyScope(AuthPolicyScope.Policy.BUYER_SECURED)
-  @Operation(summary = "Start a conversation about a property")
-  public ResponseEntity<PropertyConversationResponse> create(
-      @Valid @RequestBody CreatePropertyConversationRequest request) {
-    PropertyConversationResponse response =
-        propertyConversationService.create(UserContext.getCurrentUserId(), request);
-    return ResponseEntity.status(HttpStatus.CREATED).body(response);
-  }
+    @PostMapping
+    @AuthPolicyScope(AuthPolicyScope.Policy.BUYER_SECURED)
+    @Operation(summary = "Start a conversation about a property")
+    public ResponseEntity<PropertyConversationResponse> create(
+            @Valid @RequestBody CreatePropertyConversationRequest request) {
+        PropertyConversationResponse response =
+                propertyConversationService.create(UserContext.getCurrentUserId(), request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
 
-  @GetMapping
-  @Operation(summary = "List the current user's property conversations")
-  public ResponseEntity<List<PropertyConversationResponse>> getConversations() {
-    return ResponseEntity.ok(
-        propertyConversationService.getConversations(UserContext.getCurrentUserId()));
-  }
+    @GetMapping
+    @Operation(summary = "List the current user's property conversations")
+    public ResponseEntity<List<PropertyConversationResponse>> getConversations() {
+        return ResponseEntity.ok(
+                propertyConversationService.getConversations(UserContext.getCurrentUserId()));
+    }
 
-  @GetMapping("/{conversationId}/messages")
-  @Operation(summary = "List messages and mark received messages as read")
-  public ResponseEntity<List<PropertyMessageResponse>> getMessages(
-      @PathVariable UUID conversationId) {
-    return ResponseEntity.ok(
-        propertyConversationService.getMessages(UserContext.getCurrentUserId(), conversationId));
-  }
+    @GetMapping("/{conversationId}/messages")
+    @Operation(summary = "List messages and mark received messages as read")
+    public ResponseEntity<List<PropertyMessageResponse>> getMessages(
+            @PathVariable UUID conversationId) {
+        return ResponseEntity.ok(
+                propertyConversationService.getMessages(
+                        UserContext.getCurrentUserId(), conversationId));
+    }
 
-  @PostMapping("/{conversationId}/messages")
-  @Operation(summary = "Send a message in a property conversation")
-  public ResponseEntity<PropertyMessageResponse> sendMessage(
-      @PathVariable UUID conversationId, @Valid @RequestBody CreatePropertyMessageRequest request) {
-    PropertyMessageResponse response =
-        propertyConversationService.sendMessage(
-            UserContext.getCurrentUserId(), conversationId, request);
-    return ResponseEntity.status(HttpStatus.CREATED).body(response);
-  }
+    @PostMapping("/{conversationId}/messages")
+    @Operation(summary = "Send a message in a property conversation")
+    public ResponseEntity<PropertyMessageResponse> sendMessage(
+            @PathVariable UUID conversationId,
+            @Valid @RequestBody CreatePropertyMessageRequest request) {
+        PropertyMessageResponse response =
+                propertyConversationService.sendMessage(
+                        UserContext.getCurrentUserId(), conversationId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
 }

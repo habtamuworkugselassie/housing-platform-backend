@@ -8,13 +8,13 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface BuildingRepository extends JpaRepository<Building, UUID> {
-  List<Building> findByRealEstateCompanyId(UUID companyId);
+    List<Building> findByRealEstateCompanyId(UUID companyId);
 
-  List<Building> findByAgentId(UUID agentId);
+    List<Building> findByAgentId(UUID agentId);
 
-  List<Building> findByStatus(Building.BuildingStatus status);
+    List<Building> findByStatus(Building.BuildingStatus status);
 
-  List<Building> findByCity(String city);
+    List<Building> findByCity(String city);
 
-  List<Building> findByBuildingType(Building.BuildingType buildingType);
+    List<Building> findByBuildingType(Building.BuildingType buildingType);
 }

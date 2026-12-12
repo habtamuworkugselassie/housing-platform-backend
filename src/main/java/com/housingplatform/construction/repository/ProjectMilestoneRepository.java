@@ -12,22 +12,25 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ProjectMilestoneRepository extends JpaRepository<ProjectMilestone, UUID> {
 
-  @Query(
-      "SELECT m FROM ProjectMilestone m WHERE m.project.id = :projectId ORDER BY m.targetDate ASC")
-  List<ProjectMilestone> findByProjectIdOrderByTargetDateAsc(@Param("projectId") UUID projectId);
+    @Query(
+            "SELECT m FROM ProjectMilestone m WHERE m.project.id = :projectId ORDER BY m.targetDate ASC")
+    List<ProjectMilestone> findByProjectIdOrderByTargetDateAsc(@Param("projectId") UUID projectId);
 
-  @Query("SELECT m FROM ProjectMilestone m WHERE m.phase.id = :phaseId ORDER BY m.targetDate ASC")
-  List<ProjectMilestone> findByPhaseIdOrderByTargetDateAsc(@Param("phaseId") UUID phaseId);
+    @Query("SELECT m FROM ProjectMilestone m WHERE m.phase.id = :phaseId ORDER BY m.targetDate ASC")
+    List<ProjectMilestone> findByPhaseIdOrderByTargetDateAsc(@Param("phaseId") UUID phaseId);
 
-  @Query("SELECT m FROM ProjectMilestone m WHERE m.project.id = :projectId AND m.status = :status")
-  List<ProjectMilestone> findByProjectIdAndStatus(
-      @Param("projectId") UUID projectId, @Param("status") ProjectMilestone.MilestoneStatus status);
+    @Query(
+            "SELECT m FROM ProjectMilestone m WHERE m.project.id = :projectId AND m.status = :status")
+    List<ProjectMilestone> findByProjectIdAndStatus(
+            @Param("projectId") UUID projectId,
+            @Param("status") ProjectMilestone.MilestoneStatus status);
 
-  @Query("SELECT m FROM ProjectMilestone m WHERE m.project.id = :projectId AND m.isCritical = true")
-  List<ProjectMilestone> findCriticalMilestonesByProjectId(@Param("projectId") UUID projectId);
+    @Query(
+            "SELECT m FROM ProjectMilestone m WHERE m.project.id = :projectId AND m.isCritical = true")
+    List<ProjectMilestone> findCriticalMilestonesByProjectId(@Param("projectId") UUID projectId);
 
-  @Query(
-      "SELECT m FROM ProjectMilestone m WHERE m.targetDate BETWEEN :startDate AND :endDate AND m.status != 'ACHIEVED' AND m.status != 'CANCELLED'")
-  List<ProjectMilestone> findUpcomingMilestones(
-      @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+    @Query(
+            "SELECT m FROM ProjectMilestone m WHERE m.targetDate BETWEEN :startDate AND :endDate AND m.status != 'ACHIEVED' AND m.status != 'CANCELLED'")
+    List<ProjectMilestone> findUpcomingMilestones(
+            @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 }

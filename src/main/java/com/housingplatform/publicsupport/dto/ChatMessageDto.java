@@ -8,11 +8,11 @@ import lombok.Data;
 @Data
 public class ChatMessageDto {
 
-  @NotBlank
-  @Pattern(regexp = "(?i)(user|assistant)")
-  private String role;
+    @NotBlank
+    @Pattern(regexp = "(?i)(user|assistant)")
+    private String role;
 
-  @NotBlank
-  @Size(max = 4000)
-  private String content;
+    @NotBlank
+    @Size(max = 4000)
+    private String content;
 }

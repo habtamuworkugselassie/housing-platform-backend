@@ -16,19 +16,19 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class PurchaseBalanceInstalment extends BaseAuditEntity {
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "purchase_order_id", nullable = false)
-  private PropertyPurchaseOrder purchaseOrder;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "purchase_order_id", nullable = false)
+    private PropertyPurchaseOrder purchaseOrder;
 
-  @Column(nullable = false)
-  private Integer sequence;
+    @Column(nullable = false)
+    private Integer sequence;
 
-  @Column(nullable = false, length = 100)
-  private String label;
+    @Column(nullable = false, length = 100)
+    private String label;
 
-  @Column(nullable = false, precision = 19, scale = 2)
-  private BigDecimal amount;
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal amount;
 
-  @Column(name = "due_date")
-  private LocalDate dueDate;
+    @Column(name = "due_date")
+    private LocalDate dueDate;
 }

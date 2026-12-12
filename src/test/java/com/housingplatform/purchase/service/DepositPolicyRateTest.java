@@ -13,27 +13,27 @@ import org.junit.jupiter.api.Test;
 
 class DepositPolicyRateTest {
 
-  @Test
-  void theAdminRateWinsOverTheConfiguredOneAndGarbageIsIgnored() {
-    PurchaseDepositProperties props = new PurchaseDepositProperties();
-    props.setEtbPerUsd(new BigDecimal("140"));
-    DepositPolicy policy = new DepositPolicy(props);
-    assertThat(policy.etbPerUsd()).isEqualByComparingTo("140");
+    @Test
+    void theAdminRateWinsOverTheConfiguredOneAndGarbageIsIgnored() {
+        PurchaseDepositProperties props = new PurchaseDepositProperties();
+        props.setEtbPerUsd(new BigDecimal("140"));
+        DepositPolicy policy = new DepositPolicy(props);
+        assertThat(policy.etbPerUsd()).isEqualByComparingTo("140");
 
-    SiteSettingRepository repo = mock(SiteSettingRepository.class);
-    policy.setSiteSettings(repo);
-    when(repo.findById(DepositPolicy.ETB_PER_USD_KEY))
-        .thenReturn(Optional.of(SiteSetting.builder().settingValue("155.5").build()));
-    assertThat(policy.etbPerUsd()).isEqualByComparingTo("155.5");
-    assertThat(policy.toUsd(new BigDecimal("85000"))).isEqualByComparingTo("546.62");
+        SiteSettingRepository repo = mock(SiteSettingRepository.class);
+        policy.setSiteSettings(repo);
+        when(repo.findById(DepositPolicy.ETB_PER_USD_KEY))
+                .thenReturn(Optional.of(SiteSetting.builder().settingValue("155.5").build()));
+        assertThat(policy.etbPerUsd()).isEqualByComparingTo("155.5");
+        assertThat(policy.toUsd(new BigDecimal("85000"))).isEqualByComparingTo("546.62");
 
-    when(repo.findById(DepositPolicy.ETB_PER_USD_KEY))
-        .thenReturn(Optional.of(SiteSetting.builder().settingValue("abc").build()));
-    assertThat(policy.etbPerUsd()).isEqualByComparingTo("140");
-  }
+        when(repo.findById(DepositPolicy.ETB_PER_USD_KEY))
+                .thenReturn(Optional.of(SiteSetting.builder().settingValue("abc").build()));
+        assertThat(policy.etbPerUsd()).isEqualByComparingTo("140");
+    }
 
-  @Test
-  void noRateMeansUsdIsOff() {
-    assertThat(new DepositPolicy(new PurchaseDepositProperties()).etbPerUsd()).isNull();
-  }
+    @Test
+    void noRateMeansUsdIsOff() {
+        assertThat(new DepositPolicy(new PurchaseDepositProperties()).etbPerUsd()).isNull();
+    }
 }

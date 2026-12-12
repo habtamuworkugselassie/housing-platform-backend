@@ -10,9 +10,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface SponsorshipRepository extends JpaRepository<Sponsorship, UUID> {
 
-  List<Sponsorship> findByStatus(Sponsorship.SponsorshipStatus status);
+    List<Sponsorship> findByStatus(Sponsorship.SponsorshipStatus status);
 
-  List<Sponsorship> findByType(Sponsorship.SponsorshipType type);
+    List<Sponsorship> findByType(Sponsorship.SponsorshipType type);
 
-  Optional<Sponsorship> findByName(String name);
+    Optional<Sponsorship> findByName(String name);
 }

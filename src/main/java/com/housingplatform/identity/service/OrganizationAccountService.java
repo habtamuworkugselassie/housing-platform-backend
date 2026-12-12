@@ -18,27 +18,27 @@ import java.util.UUID;
  */
 public interface OrganizationAccountService {
 
-  /** All logins linked to the organization, primary contact first. */
-  List<OrganizationAccountResponse> getAccounts(UUID organizationId);
+    /** All logins linked to the organization, primary contact first. */
+    List<OrganizationAccountResponse> getAccounts(UUID organizationId);
 
-  /** Creates a login for the organization with an admin-chosen password. */
-  OrganizationAccountResponse createAccount(
-      UUID organizationId, CreateOrganizationAccountRequest request);
+    /** Creates a login for the organization with an admin-chosen password. */
+    OrganizationAccountResponse createAccount(
+            UUID organizationId, CreateOrganizationAccountRequest request);
 
-  /** Replaces the account's password. The user is not emailed; the operator hands it over. */
-  OrganizationAccountResponse setPassword(
-      UUID organizationId, UUID userId, SetAccountPasswordRequest request);
+    /** Replaces the account's password. The user is not emailed; the operator hands it over. */
+    OrganizationAccountResponse setPassword(
+            UUID organizationId, UUID userId, SetAccountPasswordRequest request);
 
-  /** Enables, disables or suspends the account. */
-  OrganizationAccountResponse setStatus(
-      UUID organizationId, UUID userId, UpdateAccountStatusRequest request);
+    /** Enables, disables or suspends the account. */
+    OrganizationAccountResponse setStatus(
+            UUID organizationId, UUID userId, UpdateAccountStatusRequest request);
 
-  /** Promotes the account to the organization's primary contact (and real-estate super agent). */
-  OrganizationAccountResponse makePrimaryContact(UUID organizationId, UUID userId);
+    /** Promotes the account to the organization's primary contact (and real-estate super agent). */
+    OrganizationAccountResponse makePrimaryContact(UUID organizationId, UUID userId);
 
-  /**
-   * Detaches the account from the organization without deleting the person. Refused for the primary
-   * contact — promote a replacement first.
-   */
-  void unlinkAccount(UUID organizationId, UUID userId);
+    /**
+     * Detaches the account from the organization without deleting the person. Refused for the
+     * primary contact — promote a replacement first.
+     */
+    void unlinkAccount(UUID organizationId, UUID userId);
 }

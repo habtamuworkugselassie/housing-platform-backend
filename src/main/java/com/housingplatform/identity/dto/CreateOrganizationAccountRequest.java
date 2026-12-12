@@ -10,29 +10,29 @@ import lombok.Data;
 @Data
 public class CreateOrganizationAccountRequest {
 
-  @NotBlank(message = "Email is required")
-  @Email(message = "Email should be valid")
-  private String email;
+    @NotBlank(message = "Email is required")
+    @Email(message = "Email should be valid")
+    private String email;
 
-  @NotBlank(message = "Password is required")
-  @Size(min = 8, message = "Password must be at least 8 characters long")
-  @Pattern(
-      regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).*$",
-      message =
-          "Password must contain at least one uppercase letter, one lowercase letter, and one number")
-  private String password;
+    @NotBlank(message = "Password is required")
+    @Size(min = 8, message = "Password must be at least 8 characters long")
+    @Pattern(
+            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).*$",
+            message =
+                    "Password must contain at least one uppercase letter, one lowercase letter, and one number")
+    private String password;
 
-  @NotBlank(message = "First name is required")
-  private String firstName;
+    @NotBlank(message = "First name is required")
+    private String firstName;
 
-  @NotBlank(message = "Last name is required")
-  private String lastName;
+    @NotBlank(message = "Last name is required")
+    private String lastName;
 
-  private String phoneNumber;
+    private String phoneNumber;
 
-  /**
-   * Promote this account to the organization's primary contact (and, for real-estate companies, its
-   * super agent). Defaults to true when the organization has no primary contact yet.
-   */
-  private Boolean makePrimaryContact;
+    /**
+     * Promote this account to the organization's primary contact (and, for real-estate companies,
+     * its super agent). Defaults to true when the organization has no primary contact yet.
+     */
+    private Boolean makePrimaryContact;
 }

@@ -18,6 +18,7 @@ import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.identity.service.AuthenticationService;
 import com.housingplatform.identity.service.GoogleIdTokenVerifier;
 import com.housingplatform.identity.service.PasswordResetEmailService;
+import com.housingplatform.identity.service.UserPhoneLookup;
 import com.housingplatform.identity.service.VerificationService;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.DuplicateResourceException;
@@ -43,642 +44,658 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class AuthenticationServiceImpl implements AuthenticationService {
 
-  private static final int RESET_TOKEN_EXPIRY_HOURS = 1;
-  private static final int RESET_TOKEN_BYTES = 32;
+    private static final int RESET_TOKEN_EXPIRY_HOURS = 1;
+    private static final int RESET_TOKEN_BYTES = 32;
 
-  private final UserRepository userRepository;
-  private final OrganizationRepository organizationRepository;
-  private final RealEstateAgentRepository realEstateAgentRepository;
-  private final PasswordResetTokenRepository passwordResetTokenRepository;
-  private final PasswordEncoder passwordEncoder;
-  private final JwtTokenProvider jwtTokenProvider;
-  private final PasswordResetEmailService passwordResetEmailService;
-  private final VerificationService verificationService;
-  private final GoogleIdTokenVerifier googleIdTokenVerifier;
-  private final TokenBlacklistService tokenBlacklistService;
+    private final UserRepository userRepository;
+    private final OrganizationRepository organizationRepository;
+    private final RealEstateAgentRepository realEstateAgentRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final PasswordResetEmailService passwordResetEmailService;
+    private final VerificationService verificationService;
+    private final GoogleIdTokenVerifier googleIdTokenVerifier;
+    private final TokenBlacklistService tokenBlacklistService;
 
-  @Value("${app.password-reset.expiry-hours:" + RESET_TOKEN_EXPIRY_HOURS + "}")
-  private int resetTokenExpiryHours;
+    @Value("${app.password-reset.expiry-hours:" + RESET_TOKEN_EXPIRY_HOURS + "}")
+    private int resetTokenExpiryHours;
 
-  @Override
-  public AuthResponse login(LoginRequest request) {
-    // Find user by email, username, or phone number
-    User user =
-        userRepository
-            .findByEmail(request.getUsername())
-            .or(() -> userRepository.findByPhoneNumber(request.getUsername()))
-            .or(() -> findByPhoneInAnyForm(request.getUsername()))
-            .orElseThrow(() -> new BusinessException("Invalid credentials"));
+    @Override
+    public AuthResponse login(LoginRequest request) {
+        // Find user by email, username, or phone number
+        User user =
+                userRepository
+                        .findByEmail(request.getUsername())
+                        .or(() -> UserPhoneLookup.find(userRepository, request.getUsername()))
+                        .orElseThrow(() -> new BusinessException("Invalid credentials"));
 
-    // Verify password
-    if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-      throw new BusinessException("Invalid credentials");
-    }
-    if (!Boolean.TRUE.equals(user.getPasswordSet())) {
-      user.setPasswordSet(true); // signed in with one, so the account has a password
-      userRepository.save(user);
-    }
-
-    // Check if user account is valid (allow PENDING_VERIFICATION for newly
-    // registered users)
-    if (user.getStatus() == User.UserStatus.SUSPENDED
-        || user.getStatus() == User.UserStatus.INACTIVE) {
-      throw new BusinessException("User account is disabled");
-    }
-
-    // Extract scopes from user roles
-    List<String> scopes = mapRolesToScopes(user.getRoles());
-
-    // Extract role names
-    List<String> roles = user.getRoles().stream().map(Enum::name).collect(Collectors.toList());
-
-    UUID organizationId = resolveOrganizationIdForToken(user);
-
-    // Generate tokens
-    String accessToken =
-        jwtTokenProvider.generateToken(
-            user.getId(), user.getEmail(), scopes, roles, organizationId);
-
-    String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
-
-    return AuthResponse.builder()
-        .accessToken(accessToken)
-        .tokenType("Bearer")
-        .expiresIn(3600L) // 1 hour
-        .refreshToken(refreshToken)
-        .userId(user.getId())
-        .email(user.getEmail())
-        .firstName(user.getFirstName())
-        .lastName(user.getLastName())
-        .scopes(scopes)
-        .roles(roles)
-        .build();
-  }
-
-  /**
-   * Token scopes for a role set. {@link User.UserRole#SUPER_ADMIN} carries {@code admin} as well so
-   * every existing {@code ADMIN_SECURED} endpoint stays reachable, plus {@code super_admin} for the
-   * endpoints a plain admin must not touch.
-   */
-  private List<String> mapRolesToScopes(Collection<User.UserRole> roles) {
-    return roles.stream()
-        .flatMap(role -> mapRoleToScopes(role).stream())
-        .distinct()
-        .collect(Collectors.toList());
-  }
-
-  private List<String> mapRoleToScopes(User.UserRole role) {
-    return switch (role) {
-      case BUYER -> List.of(PortalScope.BUYER);
-      case BANKER -> List.of(PortalScope.BANKER);
-      case REALTOR -> List.of(PortalScope.REALTOR);
-      case SUPPLIER -> List.of(PortalScope.SUPPLIER);
-      case ADMIN -> List.of(PortalScope.ADMIN);
-      case SUPER_ADMIN -> List.of(PortalScope.ADMIN, PortalScope.SUPER_ADMIN);
-    };
-  }
-
-  /**
-   * JWT {@code organization_id} claim: prefer real-estate agent linkage, else direct {@link
-   * User#getOrganization()} (e.g. banker/supplier joined via registration).
-   */
-  private UUID resolveOrganizationIdForToken(User user) {
-    Optional<RealEstateAgent> agent = realEstateAgentRepository.findByUserId(user.getId());
-    if (agent.isPresent()) {
-      return agent.get().getOrganizationId();
-    }
-    if (user.getOrganization() != null) {
-      return user.getOrganization().getId();
-    }
-    return null;
-  }
-
-  private Organization resolveOrganizationForSelfRegistration(
-      User.UserRole role, UUID organizationId) {
-    Organization org =
-        organizationRepository
-            .findById(organizationId)
-            .orElseThrow(() -> new ResourceNotFoundException("Organization", organizationId));
-    if (org.getStatus() != Organization.OrganizationStatus.APPROVED) {
-      throw new BusinessException(
-          "Only verified (approved) organizations can be selected during registration");
-    }
-    switch (role) {
-      case REALTOR:
-        if (org.getType() != Organization.OrganizationType.REAL_ESTATE_COMPANY) {
-          throw new BusinessException("Selected organization must be a real estate company");
+        // Verify password
+        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            throw new BusinessException("Invalid credentials");
         }
-        break;
-      case BANKER:
-        if (org.getType() != Organization.OrganizationType.BANK) {
-          throw new BusinessException("Selected organization must be a bank");
+        if (!Boolean.TRUE.equals(user.getPasswordSet())) {
+            user.setPasswordSet(true); // signed in with one, so the account has a password
+            userRepository.save(user);
         }
-        break;
-      case SUPPLIER:
-        if (org.getType() != Organization.OrganizationType.SUPPLIER) {
-          throw new BusinessException("Selected organization must be a supplier");
+
+        // Check if user account is valid (allow PENDING_VERIFICATION for newly
+        // registered users)
+        if (user.getStatus() == User.UserStatus.SUSPENDED
+                || user.getStatus() == User.UserStatus.INACTIVE) {
+            throw new BusinessException("User account is disabled");
         }
-        break;
-      default:
-        throw new BusinessException(
-            "Organization can only be linked when registering as realtor, banker, or supplier");
-    }
-    return org;
-  }
 
-  @Override
-  public AuthResponse refreshToken(String refreshToken) {
-    if (refreshToken == null || refreshToken.trim().isEmpty()) {
-      throw new BusinessException("Refresh token is required");
-    }
+        // Extract scopes from user roles
+        List<String> scopes = mapRolesToScopes(user.getRoles());
 
-    try {
-      var claims = jwtTokenProvider.parseClaims(refreshToken);
+        // Extract role names
+        List<String> roles = user.getRoles().stream().map(Enum::name).collect(Collectors.toList());
 
-      // Check if token has the refresh type claim
-      Object typeClaim = claims.get("type");
-      if (typeClaim == null || !"refresh".equals(typeClaim.toString())) {
-        throw new BusinessException("Invalid refresh token: token is not a refresh token");
-      }
+        UUID organizationId = resolveOrganizationIdForToken(user);
 
-      // Check if token is expired
-      if (claims.getExpiration() != null && claims.getExpiration().before(new java.util.Date())) {
-        throw new BusinessException("Refresh token has expired. Please login again.");
-      }
+        // Generate tokens
+        String accessToken =
+                jwtTokenProvider.generateToken(
+                        user.getId(), user.getEmail(), scopes, roles, organizationId);
 
-      String subject = claims.getSubject();
-      if (subject == null || subject.trim().isEmpty()) {
-        throw new BusinessException("Invalid refresh token: missing user ID");
-      }
+        String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
 
-      UUID userId = UUID.fromString(subject);
-      User user =
-          userRepository
-              .findById(userId)
-              .orElseThrow(() -> new BusinessException("User not found"));
-
-      // Check if user account is valid (allow PENDING_VERIFICATION for newly
-      // registered users)
-      if (user.getStatus() == User.UserStatus.SUSPENDED
-          || user.getStatus() == User.UserStatus.INACTIVE) {
-        throw new BusinessException("User account is disabled");
-      }
-
-      // Extract scopes and roles
-      List<String> scopes = mapRolesToScopes(user.getRoles());
-
-      List<String> roles = user.getRoles().stream().map(Enum::name).collect(Collectors.toList());
-
-      UUID organizationId = resolveOrganizationIdForToken(user);
-
-      // Generate new tokens
-      String newAccessToken =
-          jwtTokenProvider.generateToken(
-              user.getId(), user.getEmail(), scopes, roles, organizationId);
-
-      String newRefreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
-
-      return AuthResponse.builder()
-          .accessToken(newAccessToken)
-          .tokenType("Bearer")
-          .expiresIn(3600L)
-          .refreshToken(newRefreshToken)
-          .userId(user.getId())
-          .email(user.getEmail())
-          .firstName(user.getFirstName())
-          .lastName(user.getLastName())
-          .scopes(scopes)
-          .roles(roles)
-          .build();
-    } catch (BusinessException e) {
-      // Re-throw business exceptions as-is
-      throw e;
-    } catch (IllegalArgumentException e) {
-      // UUID parsing error
-      throw new BusinessException("Invalid refresh token: malformed user ID");
-    } catch (io.jsonwebtoken.ExpiredJwtException e) {
-      throw new BusinessException("Refresh token has expired. Please login again.");
-    } catch (io.jsonwebtoken.JwtException e) {
-      throw new BusinessException(
-          "Invalid refresh token: "
-              + (e.getMessage() != null ? e.getMessage() : "Token validation failed"));
-    } catch (Exception e) {
-      throw new BusinessException(
-          "Invalid refresh token: "
-              + (e.getMessage() != null ? e.getMessage() : "Token validation failed"));
-    }
-  }
-
-  /**
-   * Phone numbers are stored in E.164, but people type them as 09…, and sign-in forms that prefix
-   * the country code turn that into +2510…; match those forms too.
-   */
-  private Optional<User> findByPhoneInAnyForm(String username) {
-    if (username == null || username.isBlank() || username.contains("@")) {
-      return Optional.empty();
-    }
-    String typed = username.trim().replaceAll("[\\s\\-().]", "").replaceFirst("^\\+2510", "+251");
-    try {
-      return userRepository.findByPhoneNumber(PhoneNumberNormalizer.toE164(typed));
-    } catch (BusinessException notAPhoneNumber) {
-      return Optional.empty();
-    }
-  }
-
-  @Override
-  public AuthResponse quickRegister(QuickRegistrationRequest request) {
-    String phone = PhoneNumberNormalizer.toE164(request.getPhoneNumber());
-    if (userRepository.existsByPhoneNumber(phone)) {
-      throw new DuplicateResourceException(
-          "This phone number already has an account. Sign in with a WhatsApp code instead.");
-    }
-    String email = null;
-    if (request.getEmail() != null && !request.getEmail().isBlank()) {
-      email = request.getEmail().trim().toLowerCase();
-      if (userRepository.existsByEmail(email)) {
-        throw new DuplicateResourceException("This email already has an account. Please sign in.");
-      }
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .tokenType("Bearer")
+                .expiresIn(3600L) // 1 hour
+                .refreshToken(refreshToken)
+                .userId(user.getId())
+                .email(user.getEmail())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .scopes(scopes)
+                .roles(roles)
+                .build();
     }
 
-    String[] names = splitFullName(request.getFullName());
-    boolean hasPassword = request.getPassword() != null && !request.getPassword().isBlank();
-    // A passwordless account still needs a hash the column accepts; a random secret nobody
-    // knows keeps password login impossible until the user sets one through password reset.
-    String passwordHash =
-        passwordEncoder.encode(hasPassword ? request.getPassword() : generateSecureToken());
-
-    Set<User.UserRole> roles = new HashSet<>();
-    roles.add(User.UserRole.BUYER);
-    User user =
-        User.builder()
-            .email(email)
-            .passwordHash(passwordHash)
-            .firstName(names[0])
-            .lastName(names[1])
-            .phoneNumber(phone)
-            .passwordSet(hasPassword)
-            .status(User.UserStatus.PENDING_VERIFICATION)
-            .emailVerified(false)
-            .phoneVerified(false)
-            .roles(roles)
-            .build();
-    User savedUser = userRepository.save(user);
-
-    // Best effort: the code lets the buyer confirm the phone later; a delivery problem must not
-    // block the purchase they came to make.
-    try {
-      verificationService.sendOtp(phone, null);
-    } catch (RuntimeException e) {
-      log.warn("Could not send verification code to {} after quick registration", phone, e);
+    /**
+     * Token scopes for a role set. {@link User.UserRole#SUPER_ADMIN} carries {@code admin} as well
+     * so every existing {@code ADMIN_SECURED} endpoint stays reachable, plus {@code super_admin}
+     * for the endpoints a plain admin must not touch.
+     */
+    private List<String> mapRolesToScopes(Collection<User.UserRole> roles) {
+        return roles.stream()
+                .flatMap(role -> mapRoleToScopes(role).stream())
+                .distinct()
+                .collect(Collectors.toList());
     }
 
-    return issueTokens(savedUser);
-  }
-
-  @Override
-  public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
-    GoogleIdTokenVerifier.GoogleIdentity identity =
-        googleIdTokenVerifier.verify(request.getIdToken());
-    if (identity.email() == null || identity.email().isBlank() || !identity.emailVerified()) {
-      throw new BusinessException(
-          "Your Google account has no verified email address, which we need to create an account");
-    }
-    String email = identity.email().trim().toLowerCase();
-
-    User user =
-        userRepository
-            .findByEmail(email)
-            .map(this::activateGoogleUser)
-            .orElseGet(() -> createGoogleUser(identity, email));
-    return issueTokens(user);
-  }
-
-  private User activateGoogleUser(User user) {
-    if (user.getStatus() == User.UserStatus.SUSPENDED
-        || user.getStatus() == User.UserStatus.INACTIVE) {
-      throw new BusinessException("User account is disabled");
-    }
-    boolean changed = false;
-    if (!Boolean.TRUE.equals(user.getEmailVerified())) {
-      user.setEmailVerified(true); // Google vouches for the address
-      changed = true;
-    }
-    if (user.getStatus() == User.UserStatus.PENDING_VERIFICATION) {
-      user.setStatus(User.UserStatus.ACTIVE);
-      changed = true;
-    }
-    return changed ? userRepository.save(user) : user;
-  }
-
-  private User createGoogleUser(GoogleIdTokenVerifier.GoogleIdentity identity, String email) {
-    String first = identity.givenName();
-    String last = identity.familyName();
-    if (first == null || first.isBlank()) {
-      String[] names = splitFullName(identity.fullName() != null ? identity.fullName() : email);
-      first = names[0];
-      last = last != null && !last.isBlank() ? last : names[1];
-    }
-    Set<User.UserRole> roles = new HashSet<>();
-    roles.add(User.UserRole.BUYER);
-    User user =
-        User.builder()
-            .email(email)
-            .passwordHash(passwordEncoder.encode(generateSecureToken()))
-            .passwordSet(false)
-            .firstName(first)
-            .lastName(last != null ? last : "")
-            .status(User.UserStatus.ACTIVE)
-            .emailVerified(true)
-            .phoneVerified(false)
-            .roles(roles)
-            .build();
-    return userRepository.save(user);
-  }
-
-  /**
-   * "Abebe Kebede Alemu" → first "Abebe", last "Kebede Alemu"; a single name has an empty last
-   * name.
-   */
-  public static String[] splitFullName(String fullName) {
-    String trimmed = fullName.trim().replaceAll("\\s+", " ");
-    int space = trimmed.indexOf(' ');
-    if (space < 0) {
-      return new String[] {trimmed, ""};
-    }
-    return new String[] {trimmed.substring(0, space), trimmed.substring(space + 1)};
-  }
-
-  private AuthResponse issueTokens(User user) {
-    List<String> scopes = mapRolesToScopes(user.getRoles());
-    List<String> roles = user.getRoles().stream().map(Enum::name).collect(Collectors.toList());
-    UUID organizationId = resolveOrganizationIdForToken(user);
-    String accessToken =
-        jwtTokenProvider.generateToken(
-            user.getId(), user.getEmail(), scopes, roles, organizationId);
-    return AuthResponse.builder()
-        .accessToken(accessToken)
-        .tokenType("Bearer")
-        .expiresIn(3600L)
-        .refreshToken(jwtTokenProvider.generateRefreshToken(user.getId()))
-        .userId(user.getId())
-        .email(user.getEmail())
-        .firstName(user.getFirstName())
-        .lastName(user.getLastName())
-        .scopes(scopes)
-        .roles(roles)
-        .build();
-  }
-
-  @Override
-  public AuthResponse register(RegistrationRequest request) {
-    // Check if email already exists
-    if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-      throw new BusinessException("Email already registered");
+    private List<String> mapRoleToScopes(User.UserRole role) {
+        return switch (role) {
+            case BUYER -> List.of(PortalScope.BUYER);
+            case BANKER -> List.of(PortalScope.BANKER);
+            case REALTOR -> List.of(PortalScope.REALTOR);
+            case SUPPLIER -> List.of(PortalScope.SUPPLIER);
+            case ADMIN -> List.of(PortalScope.ADMIN);
+            case SUPER_ADMIN -> List.of(PortalScope.ADMIN, PortalScope.SUPER_ADMIN);
+        };
     }
 
-    // Check if phone number already exists (if provided)
-    if (request.getPhoneNumber() != null && !request.getPhoneNumber().isBlank()) {
-      if (userRepository.findByPhoneNumber(request.getPhoneNumber()).isPresent()) {
-        throw new BusinessException("Phone number already registered");
-      }
+    /**
+     * JWT {@code organization_id} claim: prefer real-estate agent linkage, else direct {@link
+     * User#getOrganization()} (e.g. banker/supplier joined via registration).
+     */
+    private UUID resolveOrganizationIdForToken(User user) {
+        Optional<RealEstateAgent> agent = realEstateAgentRepository.findByUserId(user.getId());
+        if (agent.isPresent()) {
+            return agent.get().getOrganizationId();
+        }
+        if (user.getOrganization() != null) {
+            return user.getOrganization().getId();
+        }
+        return null;
     }
 
-    // Validate role - ADMIN / SUPER_ADMIN cannot be self-assigned
-    if (request.getRole() != null && request.getRole().isPrivileged()) {
-      throw new BusinessException(
-          "Admin role cannot be self-assigned. Please contact system administrator.");
+    private Organization resolveOrganizationForSelfRegistration(
+            User.UserRole role, UUID organizationId) {
+        Organization org =
+                organizationRepository
+                        .findById(organizationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Organization", organizationId));
+        if (org.getStatus() != Organization.OrganizationStatus.APPROVED) {
+            throw new BusinessException(
+                    "Only verified (approved) organizations can be selected during registration");
+        }
+        switch (role) {
+            case REALTOR:
+                if (org.getType() != Organization.OrganizationType.REAL_ESTATE_COMPANY) {
+                    throw new BusinessException(
+                            "Selected organization must be a real estate company");
+                }
+                break;
+            case BANKER:
+                if (org.getType() != Organization.OrganizationType.BANK) {
+                    throw new BusinessException("Selected organization must be a bank");
+                }
+                break;
+            case SUPPLIER:
+                if (org.getType() != Organization.OrganizationType.SUPPLIER) {
+                    throw new BusinessException("Selected organization must be a supplier");
+                }
+                break;
+            default:
+                throw new BusinessException(
+                        "Organization can only be linked when registering as realtor, banker, or supplier");
+        }
+        return org;
     }
 
-    // Create new user
-    Set<User.UserRole> roles = new HashSet<>();
-    roles.add(request.getRole());
+    @Override
+    public AuthResponse refreshToken(String refreshToken) {
+        if (refreshToken == null || refreshToken.trim().isEmpty()) {
+            throw new BusinessException("Refresh token is required");
+        }
 
-    Organization linkedOrganization = null;
-    if (request.getOrganizationId() != null) {
-      linkedOrganization =
-          resolveOrganizationForSelfRegistration(request.getRole(), request.getOrganizationId());
+        try {
+            var claims = jwtTokenProvider.parseClaims(refreshToken);
+
+            // Check if token has the refresh type claim
+            Object typeClaim = claims.get("type");
+            if (typeClaim == null || !"refresh".equals(typeClaim.toString())) {
+                throw new BusinessException("Invalid refresh token: token is not a refresh token");
+            }
+
+            // Check if token is expired
+            if (claims.getExpiration() != null
+                    && claims.getExpiration().before(new java.util.Date())) {
+                throw new BusinessException("Refresh token has expired. Please login again.");
+            }
+
+            String subject = claims.getSubject();
+            if (subject == null || subject.trim().isEmpty()) {
+                throw new BusinessException("Invalid refresh token: missing user ID");
+            }
+
+            UUID userId = UUID.fromString(subject);
+            User user =
+                    userRepository
+                            .findById(userId)
+                            .orElseThrow(() -> new BusinessException("User not found"));
+
+            // Check if user account is valid (allow PENDING_VERIFICATION for newly
+            // registered users)
+            if (user.getStatus() == User.UserStatus.SUSPENDED
+                    || user.getStatus() == User.UserStatus.INACTIVE) {
+                throw new BusinessException("User account is disabled");
+            }
+
+            // Extract scopes and roles
+            List<String> scopes = mapRolesToScopes(user.getRoles());
+
+            List<String> roles =
+                    user.getRoles().stream().map(Enum::name).collect(Collectors.toList());
+
+            UUID organizationId = resolveOrganizationIdForToken(user);
+
+            // Generate new tokens
+            String newAccessToken =
+                    jwtTokenProvider.generateToken(
+                            user.getId(), user.getEmail(), scopes, roles, organizationId);
+
+            String newRefreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
+
+            return AuthResponse.builder()
+                    .accessToken(newAccessToken)
+                    .tokenType("Bearer")
+                    .expiresIn(3600L)
+                    .refreshToken(newRefreshToken)
+                    .userId(user.getId())
+                    .email(user.getEmail())
+                    .firstName(user.getFirstName())
+                    .lastName(user.getLastName())
+                    .scopes(scopes)
+                    .roles(roles)
+                    .build();
+        } catch (BusinessException e) {
+            // Re-throw business exceptions as-is
+            throw e;
+        } catch (IllegalArgumentException e) {
+            // UUID parsing error
+            throw new BusinessException("Invalid refresh token: malformed user ID");
+        } catch (io.jsonwebtoken.ExpiredJwtException e) {
+            throw new BusinessException("Refresh token has expired. Please login again.");
+        } catch (io.jsonwebtoken.JwtException e) {
+            throw new BusinessException(
+                    "Invalid refresh token: "
+                            + (e.getMessage() != null
+                                    ? e.getMessage()
+                                    : "Token validation failed"));
+        } catch (Exception e) {
+            throw new BusinessException(
+                    "Invalid refresh token: "
+                            + (e.getMessage() != null
+                                    ? e.getMessage()
+                                    : "Token validation failed"));
+        }
     }
 
-    User user =
-        User.builder()
-            .email(request.getEmail().toLowerCase().trim())
-            .passwordHash(passwordEncoder.encode(request.getPassword()))
-            .passwordSet(true)
-            .firstName(request.getFirstName())
-            .lastName(request.getLastName())
-            .phoneNumber(request.getPhoneNumber() != null ? request.getPhoneNumber().trim() : null)
-            .status(
-                User.UserStatus
-                    .PENDING_VERIFICATION) // Require email verification before activation
-            .emailVerified(false)
-            .phoneVerified(false)
-            .roles(roles)
-            .organization(linkedOrganization)
-            .build();
+    @Override
+    public AuthResponse quickRegister(QuickRegistrationRequest request) {
+        boolean hasPhone = request.getPhoneNumber() != null && !request.getPhoneNumber().isBlank();
+        boolean hasEmail = request.getEmail() != null && !request.getEmail().isBlank();
+        if (!hasPhone && !hasEmail) {
+            throw new BusinessException("Enter a phone number or an email address");
+        }
+        // The phone is optional when an email is given: a code can always reach an email address,
+        // while texting one depends on an SMS channel being configured.
+        String phone = hasPhone ? PhoneNumberNormalizer.toE164(request.getPhoneNumber()) : null;
+        if (phone != null
+                && (userRepository.existsByPhoneNumber(phone)
+                        || UserPhoneLookup.exists(userRepository, phone))) {
+            throw new DuplicateResourceException(
+                    "This phone number already has an account. Sign in with a code instead.");
+        }
+        String email = null;
+        if (request.getEmail() != null && !request.getEmail().isBlank()) {
+            email = request.getEmail().trim().toLowerCase();
+            if (userRepository.existsByEmail(email)) {
+                throw new DuplicateResourceException(
+                        "This email already has an account. Please sign in.");
+            }
+        }
 
-    User savedUser = userRepository.save(user);
+        String[] names = splitFullName(request.getFullName());
+        boolean hasPassword = request.getPassword() != null && !request.getPassword().isBlank();
+        // A passwordless account still needs a hash the column accepts; a random secret nobody
+        // knows keeps password login impossible until the user sets one through password reset.
+        String passwordHash =
+                passwordEncoder.encode(hasPassword ? request.getPassword() : generateSecureToken());
 
-    if (request.getRole() == User.UserRole.REALTOR
-        && savedUser.getOrganization() != null
-        && savedUser.getOrganization().getType()
-            == Organization.OrganizationType.REAL_ESTATE_COMPANY) {
-      if (!realEstateAgentRepository.existsByUserId(savedUser.getId())) {
-        realEstateAgentRepository.save(
-            RealEstateAgent.builder()
-                .user(savedUser)
-                .organization(savedUser.getOrganization())
-                .status(RealEstateAgent.AgentStatus.ACTIVE)
-                .isSuperAgent(false)
-                .build());
-      }
+        Set<User.UserRole> roles = new HashSet<>();
+        roles.add(User.UserRole.BUYER);
+        User user =
+                User.builder()
+                        .email(email)
+                        .passwordHash(passwordHash)
+                        .firstName(names[0])
+                        .lastName(names[1])
+                        .phoneNumber(phone)
+                        .passwordSet(hasPassword)
+                        .status(User.UserStatus.PENDING_VERIFICATION)
+                        .emailVerified(false)
+                        .phoneVerified(false)
+                        .roles(roles)
+                        .build();
+        User savedUser = userRepository.save(user);
+
+        // Best effort: the code lets the buyer confirm the phone later; a delivery problem must not
+        // block the purchase they came to make.
+        try {
+            verificationService.sendOtp(phone != null ? phone : email, null);
+        } catch (RuntimeException e) {
+            log.warn(
+                    "Could not send verification code to {} after quick registration",
+                    phone != null ? phone : email,
+                    e);
+        }
+
+        return issueTokens(savedUser);
     }
 
-    // Extract scopes from user roles
-    List<String> scopes = mapRolesToScopes(savedUser.getRoles());
+    @Override
+    public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
+        GoogleIdTokenVerifier.GoogleIdentity identity =
+                googleIdTokenVerifier.verify(request.getIdToken());
+        if (identity.email() == null || identity.email().isBlank() || !identity.emailVerified()) {
+            throw new BusinessException(
+                    "Your Google account has no verified email address, which we need to create an account");
+        }
+        String email = identity.email().trim().toLowerCase();
 
-    // Extract role names
-    List<String> roleNames =
-        savedUser.getRoles().stream().map(Enum::name).collect(Collectors.toList());
-
-    UUID organizationId = resolveOrganizationIdForToken(savedUser);
-
-    // Generate tokens
-    String accessToken =
-        jwtTokenProvider.generateToken(
-            savedUser.getId(), savedUser.getEmail(), scopes, roleNames, organizationId);
-
-    String refreshToken = jwtTokenProvider.generateRefreshToken(savedUser.getId());
-
-    return AuthResponse.builder()
-        .accessToken(accessToken)
-        .tokenType("Bearer")
-        .expiresIn(3600L) // 1 hour
-        .refreshToken(refreshToken)
-        .userId(savedUser.getId())
-        .email(savedUser.getEmail())
-        .firstName(savedUser.getFirstName())
-        .lastName(savedUser.getLastName())
-        .scopes(scopes)
-        .roles(roleNames)
-        .build();
-  }
-
-  @Override
-  public void logout(String accessToken) {
-    if (accessToken != null && !accessToken.isBlank()) {
-      try {
-        var claims = jwtTokenProvider.parseClaims(accessToken);
-        tokenBlacklistService.blacklist(accessToken, claims.getExpiration());
-      } catch (Exception e) {
-        // Token may already be expired or malformed; blacklisting is best-effort.
-        // The client-side state will still be cleared.
-      }
-    }
-  }
-
-  @Override
-  public void requestPasswordReset(ForgotPasswordRequest request) {
-    Optional<User> userOpt = userRepository.findByEmail(request.getEmail().trim().toLowerCase());
-    if (userOpt.isEmpty()) {
-      return;
-    }
-    User user = userOpt.get();
-    passwordResetTokenRepository.deleteByUserId(user.getId());
-
-    String token = generateSecureToken();
-    Instant expiresAt = Instant.now().plusSeconds(resetTokenExpiryHours * 3600L);
-    PasswordResetToken resetToken =
-        PasswordResetToken.builder().token(token).userId(user.getId()).expiresAt(expiresAt).build();
-    passwordResetTokenRepository.save(resetToken);
-
-    passwordResetEmailService.sendPasswordResetEmail(user.getEmail(), token);
-  }
-
-  @Override
-  public void resetPassword(ResetPasswordRequest request) {
-    Instant now = Instant.now();
-    PasswordResetToken resetToken =
-        passwordResetTokenRepository
-            .findByTokenAndUsedAtIsNullAndExpiresAtAfter(request.getToken().trim(), now)
-            .orElseThrow(
-                () ->
-                    new BusinessException(
-                        "Invalid or expired reset link. Please request a new password reset."));
-
-    User user =
-        userRepository
-            .findById(resetToken.getUserId())
-            .orElseThrow(() -> new BusinessException("User not found"));
-
-    user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
-    user.setPasswordSet(true);
-    if (user.getStatus() == User.UserStatus.PENDING_VERIFICATION) {
-      user.setStatus(User.UserStatus.ACTIVE);
-    }
-    userRepository.save(user);
-
-    resetToken.setUsedAt(now);
-    passwordResetTokenRepository.save(resetToken);
-  }
-
-  private static String generateSecureToken() {
-    SecureRandom random = new SecureRandom();
-    byte[] bytes = new byte[RESET_TOKEN_BYTES];
-    random.nextBytes(bytes);
-    return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-  }
-
-  @Override
-  public void markContactVerified(String phoneNumber, boolean phoneProven, boolean emailProven) {
-    if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
-      return;
-    }
-    User user =
-        userRepository
-            .findByPhoneNumber(phoneNumber)
-            .orElseThrow(
-                () -> new BusinessException("User not found for phone number: " + phoneNumber));
-    if (applyProof(user, phoneProven, emailProven)) {
-      userRepository.save(user);
-    }
-  }
-
-  /**
-   * Marks what a correct one-time code proved and activates a pending account, since either proof
-   * shows the person controls a contact on it. Returns whether anything changed.
-   */
-  private static boolean applyProof(User user, boolean phoneProven, boolean emailProven) {
-    boolean changed = false;
-    if (phoneProven && !Boolean.TRUE.equals(user.getPhoneVerified())) {
-      user.setPhoneVerified(true);
-      changed = true;
-    }
-    if (emailProven && !Boolean.TRUE.equals(user.getEmailVerified())) {
-      user.setEmailVerified(true);
-      changed = true;
-    }
-    if ((phoneProven || emailProven) && user.getStatus() == User.UserStatus.PENDING_VERIFICATION) {
-      user.setStatus(User.UserStatus.ACTIVE);
-      changed = true;
-    }
-    return changed;
-  }
-
-  @Override
-  public void requestOtpLogin(String phoneNumber, String lang) {
-    verificationService.sendOtp(phoneNumber, lang);
-  }
-
-  @Override
-  public AuthResponse confirmOtpLogin(String phoneNumber, String code) {
-    VerificationService.OtpVerification proof = verificationService.verify(phoneNumber, code);
-    if (!proof.valid()) {
-      throw new BusinessException("Invalid or expired verification code");
+        User user =
+                userRepository
+                        .findByEmail(email)
+                        .map(this::activateGoogleUser)
+                        .orElseGet(() -> createGoogleUser(identity, email));
+        return issueTokens(user);
     }
 
-    User user =
-        userRepository
-            .findByPhoneNumber(phoneNumber)
-            .orElseThrow(
-                () ->
-                    new BusinessException(
-                        "User not found for this phone number. Please register."));
-
-    if (user.getStatus() == User.UserStatus.SUSPENDED
-        || user.getStatus() == User.UserStatus.INACTIVE) {
-      throw new BusinessException("User account is disabled");
+    private User activateGoogleUser(User user) {
+        if (user.getStatus() == User.UserStatus.SUSPENDED
+                || user.getStatus() == User.UserStatus.INACTIVE) {
+            throw new BusinessException("User account is disabled");
+        }
+        boolean changed = false;
+        if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+            user.setEmailVerified(true); // Google vouches for the address
+            changed = true;
+        }
+        if (user.getStatus() == User.UserStatus.PENDING_VERIFICATION) {
+            user.setStatus(User.UserStatus.ACTIVE);
+            changed = true;
+        }
+        return changed ? userRepository.save(user) : user;
     }
 
-    if (applyProof(user, proof.phoneProven(), proof.emailProven())) {
-      user = userRepository.save(user);
+    private User createGoogleUser(GoogleIdTokenVerifier.GoogleIdentity identity, String email) {
+        String first = identity.givenName();
+        String last = identity.familyName();
+        if (first == null || first.isBlank()) {
+            String[] names =
+                    splitFullName(identity.fullName() != null ? identity.fullName() : email);
+            first = names[0];
+            last = last != null && !last.isBlank() ? last : names[1];
+        }
+        Set<User.UserRole> roles = new HashSet<>();
+        roles.add(User.UserRole.BUYER);
+        User user =
+                User.builder()
+                        .email(email)
+                        .passwordHash(passwordEncoder.encode(generateSecureToken()))
+                        .passwordSet(false)
+                        .firstName(first)
+                        .lastName(last != null ? last : "")
+                        .status(User.UserStatus.ACTIVE)
+                        .emailVerified(true)
+                        .phoneVerified(false)
+                        .roles(roles)
+                        .build();
+        return userRepository.save(user);
     }
 
-    List<String> scopes = mapRolesToScopes(user.getRoles());
-
-    List<String> roleNames = user.getRoles().stream().map(Enum::name).collect(Collectors.toList());
-
-    UUID organizationId = null;
-    Optional<RealEstateAgent> agent = realEstateAgentRepository.findByUserId(user.getId());
-    if (agent.isPresent()) {
-      organizationId = agent.get().getOrganizationId();
+    /**
+     * "Abebe Kebede Alemu" → first "Abebe", last "Kebede Alemu"; a single name has an empty last
+     * name.
+     */
+    public static String[] splitFullName(String fullName) {
+        String trimmed = fullName.trim().replaceAll("\\s+", " ");
+        int space = trimmed.indexOf(' ');
+        if (space < 0) {
+            return new String[] {trimmed, ""};
+        }
+        return new String[] {trimmed.substring(0, space), trimmed.substring(space + 1)};
     }
 
-    String accessToken =
-        jwtTokenProvider.generateToken(
-            user.getId(), user.getEmail(), scopes, roleNames, organizationId);
-    String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
+    private AuthResponse issueTokens(User user) {
+        List<String> scopes = mapRolesToScopes(user.getRoles());
+        List<String> roles = user.getRoles().stream().map(Enum::name).collect(Collectors.toList());
+        UUID organizationId = resolveOrganizationIdForToken(user);
+        String accessToken =
+                jwtTokenProvider.generateToken(
+                        user.getId(), user.getEmail(), scopes, roles, organizationId);
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .tokenType("Bearer")
+                .expiresIn(3600L)
+                .refreshToken(jwtTokenProvider.generateRefreshToken(user.getId()))
+                .userId(user.getId())
+                .email(user.getEmail())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .scopes(scopes)
+                .roles(roles)
+                .build();
+    }
 
-    return AuthResponse.builder()
-        .accessToken(accessToken)
-        .tokenType("Bearer")
-        .expiresIn(3600L) // 1 hour
-        .refreshToken(refreshToken)
-        .userId(user.getId())
-        .email(user.getEmail())
-        .firstName(user.getFirstName())
-        .lastName(user.getLastName())
-        .scopes(scopes)
-        .roles(roleNames)
-        .build();
-  }
+    @Override
+    public AuthResponse register(RegistrationRequest request) {
+        // Check if email already exists
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+            throw new BusinessException("Email already registered");
+        }
+
+        // Check if phone number already exists (if provided)
+        if (request.getPhoneNumber() != null && !request.getPhoneNumber().isBlank()) {
+            if (UserPhoneLookup.exists(userRepository, request.getPhoneNumber())) {
+                throw new BusinessException("Phone number already registered");
+            }
+        }
+
+        // Validate role - ADMIN / SUPER_ADMIN cannot be self-assigned
+        if (request.getRole() != null && request.getRole().isPrivileged()) {
+            throw new BusinessException(
+                    "Admin role cannot be self-assigned. Please contact system administrator.");
+        }
+
+        // Create new user
+        Set<User.UserRole> roles = new HashSet<>();
+        roles.add(request.getRole());
+
+        Organization linkedOrganization = null;
+        if (request.getOrganizationId() != null) {
+            linkedOrganization =
+                    resolveOrganizationForSelfRegistration(
+                            request.getRole(), request.getOrganizationId());
+        }
+
+        User user =
+                User.builder()
+                        .email(request.getEmail().toLowerCase().trim())
+                        .passwordHash(passwordEncoder.encode(request.getPassword()))
+                        .passwordSet(true)
+                        .firstName(request.getFirstName())
+                        .lastName(request.getLastName())
+                        .phoneNumber(PhoneNumberNormalizer.canonical(request.getPhoneNumber()))
+                        .status(
+                                User.UserStatus
+                                        .PENDING_VERIFICATION) // Require email verification before
+                        // activation
+                        .emailVerified(false)
+                        .phoneVerified(false)
+                        .roles(roles)
+                        .organization(linkedOrganization)
+                        .build();
+
+        User savedUser = userRepository.save(user);
+
+        if (request.getRole() == User.UserRole.REALTOR
+                && savedUser.getOrganization() != null
+                && savedUser.getOrganization().getType()
+                        == Organization.OrganizationType.REAL_ESTATE_COMPANY) {
+            if (!realEstateAgentRepository.existsByUserId(savedUser.getId())) {
+                realEstateAgentRepository.save(
+                        RealEstateAgent.builder()
+                                .user(savedUser)
+                                .organization(savedUser.getOrganization())
+                                .status(RealEstateAgent.AgentStatus.ACTIVE)
+                                .isSuperAgent(false)
+                                .build());
+            }
+        }
+
+        // Extract scopes from user roles
+        List<String> scopes = mapRolesToScopes(savedUser.getRoles());
+
+        // Extract role names
+        List<String> roleNames =
+                savedUser.getRoles().stream().map(Enum::name).collect(Collectors.toList());
+
+        UUID organizationId = resolveOrganizationIdForToken(savedUser);
+
+        // Generate tokens
+        String accessToken =
+                jwtTokenProvider.generateToken(
+                        savedUser.getId(), savedUser.getEmail(), scopes, roleNames, organizationId);
+
+        String refreshToken = jwtTokenProvider.generateRefreshToken(savedUser.getId());
+
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .tokenType("Bearer")
+                .expiresIn(3600L) // 1 hour
+                .refreshToken(refreshToken)
+                .userId(savedUser.getId())
+                .email(savedUser.getEmail())
+                .firstName(savedUser.getFirstName())
+                .lastName(savedUser.getLastName())
+                .scopes(scopes)
+                .roles(roleNames)
+                .build();
+    }
+
+    @Override
+    public void logout(String accessToken) {
+        if (accessToken != null && !accessToken.isBlank()) {
+            try {
+                var claims = jwtTokenProvider.parseClaims(accessToken);
+                tokenBlacklistService.blacklist(accessToken, claims.getExpiration());
+            } catch (Exception e) {
+                // Token may already be expired or malformed; blacklisting is best-effort.
+                // The client-side state will still be cleared.
+            }
+        }
+    }
+
+    @Override
+    public void requestPasswordReset(ForgotPasswordRequest request) {
+        Optional<User> userOpt =
+                userRepository.findByEmail(request.getEmail().trim().toLowerCase());
+        if (userOpt.isEmpty()) {
+            return;
+        }
+        User user = userOpt.get();
+        passwordResetTokenRepository.deleteByUserId(user.getId());
+
+        String token = generateSecureToken();
+        Instant expiresAt = Instant.now().plusSeconds(resetTokenExpiryHours * 3600L);
+        PasswordResetToken resetToken =
+                PasswordResetToken.builder()
+                        .token(token)
+                        .userId(user.getId())
+                        .expiresAt(expiresAt)
+                        .build();
+        passwordResetTokenRepository.save(resetToken);
+
+        passwordResetEmailService.sendPasswordResetEmail(user.getEmail(), token);
+    }
+
+    @Override
+    public void resetPassword(ResetPasswordRequest request) {
+        Instant now = Instant.now();
+        PasswordResetToken resetToken =
+                passwordResetTokenRepository
+                        .findByTokenAndUsedAtIsNullAndExpiresAtAfter(request.getToken().trim(), now)
+                        .orElseThrow(
+                                () ->
+                                        new BusinessException(
+                                                "Invalid or expired reset link. Please request a new password reset."));
+
+        User user =
+                userRepository
+                        .findById(resetToken.getUserId())
+                        .orElseThrow(() -> new BusinessException("User not found"));
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setPasswordSet(true);
+        if (user.getStatus() == User.UserStatus.PENDING_VERIFICATION) {
+            user.setStatus(User.UserStatus.ACTIVE);
+        }
+        userRepository.save(user);
+
+        resetToken.setUsedAt(now);
+        passwordResetTokenRepository.save(resetToken);
+    }
+
+    private static String generateSecureToken() {
+        SecureRandom random = new SecureRandom();
+        byte[] bytes = new byte[RESET_TOKEN_BYTES];
+        random.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    @Override
+    public void markContactVerified(String phoneNumber, boolean phoneProven, boolean emailProven) {
+        if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
+            return;
+        }
+        User user =
+                UserPhoneLookup.findByPhoneOrEmail(userRepository, phoneNumber)
+                        .orElseThrow(
+                                () ->
+                                        new BusinessException(
+                                                "User not found for phone number: " + phoneNumber));
+        if (applyProof(user, phoneProven, emailProven)) {
+            userRepository.save(user);
+        }
+    }
+
+    /**
+     * Marks what a correct one-time code proved and activates a pending account, since either proof
+     * shows the person controls a contact on it. Returns whether anything changed.
+     */
+    private static boolean applyProof(User user, boolean phoneProven, boolean emailProven) {
+        boolean changed = false;
+        if (phoneProven && !Boolean.TRUE.equals(user.getPhoneVerified())) {
+            user.setPhoneVerified(true);
+            changed = true;
+        }
+        if (emailProven && !Boolean.TRUE.equals(user.getEmailVerified())) {
+            user.setEmailVerified(true);
+            changed = true;
+        }
+        if ((phoneProven || emailProven)
+                && user.getStatus() == User.UserStatus.PENDING_VERIFICATION) {
+            user.setStatus(User.UserStatus.ACTIVE);
+            changed = true;
+        }
+        return changed;
+    }
+
+    @Override
+    public void requestOtpLogin(String phoneNumber, String lang) {
+        verificationService.sendOtp(phoneNumber, lang);
+    }
+
+    @Override
+    public AuthResponse confirmOtpLogin(String phoneNumber, String code) {
+        VerificationService.OtpVerification proof = verificationService.verify(phoneNumber, code);
+        if (!proof.valid()) {
+            throw new BusinessException("Invalid or expired verification code");
+        }
+
+        User user =
+                UserPhoneLookup.findByPhoneOrEmail(userRepository, phoneNumber)
+                        .orElseThrow(
+                                () ->
+                                        new BusinessException(
+                                                "No account was found for this phone number or email. Please register."));
+
+        if (user.getStatus() == User.UserStatus.SUSPENDED
+                || user.getStatus() == User.UserStatus.INACTIVE) {
+            throw new BusinessException("User account is disabled");
+        }
+
+        if (applyProof(user, proof.phoneProven(), proof.emailProven())) {
+            user = userRepository.save(user);
+        }
+
+        List<String> scopes = mapRolesToScopes(user.getRoles());
+
+        List<String> roleNames =
+                user.getRoles().stream().map(Enum::name).collect(Collectors.toList());
+
+        UUID organizationId = null;
+        Optional<RealEstateAgent> agent = realEstateAgentRepository.findByUserId(user.getId());
+        if (agent.isPresent()) {
+            organizationId = agent.get().getOrganizationId();
+        }
+
+        String accessToken =
+                jwtTokenProvider.generateToken(
+                        user.getId(), user.getEmail(), scopes, roleNames, organizationId);
+        String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
+
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .tokenType("Bearer")
+                .expiresIn(3600L) // 1 hour
+                .refreshToken(refreshToken)
+                .userId(user.getId())
+                .email(user.getEmail())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .scopes(scopes)
+                .roles(roleNames)
+                .build();
+    }
 }

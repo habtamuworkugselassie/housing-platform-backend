@@ -8,17 +8,17 @@ import org.springframework.data.domain.Pageable;
 
 public interface AdminExhibitionInterestService {
 
-  Page<AdminExhibitionInterestResponse> list(Pageable pageable);
+    Page<AdminExhibitionInterestResponse> list(Pageable pageable);
 
-  /**
-   * @param q matches email, company or organization name (case-insensitive, contains)
-   * @param type exhibitor, partner or visitor
-   */
-  Page<AdminExhibitionInterestResponse> list(Pageable pageable, String q, String type);
+    /**
+     * @param q matches email, company or organization name (case-insensitive, contains)
+     * @param type exhibitor, partner or visitor
+     */
+    Page<AdminExhibitionInterestResponse> list(Pageable pageable, String q, String type);
 
-  AdminExhibitionInterestResponse verifyContact(
-      UUID interestId, ProvisionOrganizationPrimaryUserRequest request);
+    AdminExhibitionInterestResponse verifyContact(
+            UUID interestId, ProvisionOrganizationPrimaryUserRequest request);
 
-  /** Emails the lead a link to reserve (package, organization and contact prefilled). */
-  AdminExhibitionInterestResponse inviteToReserve(UUID interestId);
+    /** Emails the lead a link to reserve (package, organization and contact prefilled). */
+    AdminExhibitionInterestResponse inviteToReserve(UUID interestId);
 }

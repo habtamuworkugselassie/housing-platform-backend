@@ -4,6 +4,6 @@ import lombok.Data;
 
 @Data
 public class MediaReviewRequest {
-  private String status;
-  private String note;
+    private String status;
+    private String note;
 }

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface OutreachTemplateRepository extends JpaRepository<OutreachTemplate, UUID> {
-  Optional<OutreachTemplate> findByTemplateKeyAndLocale(String templateKey, String locale);
+    Optional<OutreachTemplate> findByTemplateKeyAndLocale(String templateKey, String locale);
 
-  List<OutreachTemplate> findAllByOrderByTemplateKeyAscLocaleAsc();
+    List<OutreachTemplate> findAllByOrderByTemplateKeyAscLocaleAsc();
 }

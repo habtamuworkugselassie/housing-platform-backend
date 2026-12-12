@@ -15,25 +15,25 @@ import lombok.*;
 @Builder
 public class ProductOrderHistory {
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.UUID)
-  private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "order_id")
-  private ProductOrder order;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "order_id")
+    private ProductOrder order;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 20)
-  private ProductOrder.Status status;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ProductOrder.Status status;
 
-  @Column(length = 1000)
-  private String note;
+    @Column(length = 1000)
+    private String note;
 
-  @Column(name = "actor_user_id")
-  private UUID actorUserId;
+    @Column(name = "actor_user_id")
+    private UUID actorUserId;
 
-  @Column(name = "created_at", nullable = false)
-  @Builder.Default
-  private LocalDateTime createdAt = LocalDateTime.now();
+    @Column(name = "created_at", nullable = false)
+    @Builder.Default
+    private LocalDateTime createdAt = LocalDateTime.now();
 }

@@ -7,5 +7,5 @@ import com.housingplatform.exhibition.domain.ExhibitionInterest;
  * to the team.
  */
 public interface ExhibitionInterestMailService {
-  void sendInterestEmails(ExhibitionInterest interest);
+    void sendInterestEmails(ExhibitionInterest interest);
 }

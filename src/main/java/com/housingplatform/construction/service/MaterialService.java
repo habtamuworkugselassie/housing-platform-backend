@@ -7,13 +7,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface MaterialService {
-  MaterialResponse createMaterial(UUID supplierId, MaterialRequest request);
+    MaterialResponse createMaterial(UUID supplierId, MaterialRequest request);
 
-  MaterialResponse getMaterialById(UUID id);
+    MaterialResponse getMaterialById(UUID id);
 
-  Page<MaterialResponse> getAllMaterials(UUID supplierId, String category, Pageable pageable);
+    Page<MaterialResponse> getAllMaterials(UUID supplierId, String category, Pageable pageable);
 
-  MaterialResponse updateMaterial(UUID supplierId, UUID materialId, MaterialRequest request);
+    MaterialResponse updateMaterial(UUID supplierId, UUID materialId, MaterialRequest request);
 
-  void deleteMaterial(UUID supplierId, UUID materialId);
+    void deleteMaterial(UUID supplierId, UUID materialId);
 }

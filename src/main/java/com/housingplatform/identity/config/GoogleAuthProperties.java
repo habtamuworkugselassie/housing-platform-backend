@@ -12,12 +12,12 @@ import org.springframework.stereotype.Component;
 @Setter
 public class GoogleAuthProperties {
 
-  /** Web client id from Google Cloud Console; empty disables the endpoint. */
-  private String clientId = "";
+    /** Web client id from Google Cloud Console; empty disables the endpoint. */
+    private String clientId = "";
 
-  private String jwkSetUri = "https://www.googleapis.com/oauth2/v3/certs";
+    private String jwkSetUri = "https://www.googleapis.com/oauth2/v3/certs";
 
-  public boolean isConfigured() {
-    return clientId != null && !clientId.isBlank();
-  }
+    public boolean isConfigured() {
+        return clientId != null && !clientId.isBlank();
+    }
 }

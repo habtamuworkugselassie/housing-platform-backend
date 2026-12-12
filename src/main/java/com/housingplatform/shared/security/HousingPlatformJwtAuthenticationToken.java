@@ -13,61 +13,61 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
  */
 public class HousingPlatformJwtAuthenticationToken extends JwtAuthenticationToken {
 
-  public static final String SCOPE_AUTHORITY_PREFIX = "SCOPE_";
+    public static final String SCOPE_AUTHORITY_PREFIX = "SCOPE_";
 
-  private final Set<String> scopes;
-  private final Set<String> roles;
+    private final Set<String> scopes;
+    private final Set<String> roles;
 
-  public HousingPlatformJwtAuthenticationToken(
-      Jwt jwt, Collection<? extends GrantedAuthority> authorities) {
-    super(jwt, authorities);
-    this.scopes = extractScopes(jwt);
-    this.roles = extractRoles(jwt);
-  }
-
-  private Set<String> extractScopes(Jwt jwt) {
-    String scopeClaim = jwt.getClaimAsString("scope");
-    if (scopeClaim != null && !scopeClaim.isEmpty()) {
-      return Set.of(scopeClaim.split(" "));
+    public HousingPlatformJwtAuthenticationToken(
+            Jwt jwt, Collection<? extends GrantedAuthority> authorities) {
+        super(jwt, authorities);
+        this.scopes = extractScopes(jwt);
+        this.roles = extractRoles(jwt);
     }
-    // Also check authorities for SCOPE_ prefix
-    return getAuthorities().stream()
-        .map(GrantedAuthority::getAuthority)
-        .filter(auth -> auth.startsWith(SCOPE_AUTHORITY_PREFIX))
-        .map(auth -> auth.substring(SCOPE_AUTHORITY_PREFIX.length()))
-        .collect(Collectors.toSet());
-  }
 
-  private Set<String> extractRoles(Jwt jwt) {
-    Object rolesClaim = jwt.getClaim("roles");
-    if (rolesClaim instanceof Collection) {
-      return ((Collection<?>) rolesClaim)
-          .stream().map(Object::toString).collect(Collectors.toSet());
+    private Set<String> extractScopes(Jwt jwt) {
+        String scopeClaim = jwt.getClaimAsString("scope");
+        if (scopeClaim != null && !scopeClaim.isEmpty()) {
+            return Set.of(scopeClaim.split(" "));
+        }
+        // Also check authorities for SCOPE_ prefix
+        return getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .filter(auth -> auth.startsWith(SCOPE_AUTHORITY_PREFIX))
+                .map(auth -> auth.substring(SCOPE_AUTHORITY_PREFIX.length()))
+                .collect(Collectors.toSet());
     }
-    return Set.of();
-  }
 
-  public Set<String> getScopes() {
-    return scopes;
-  }
+    private Set<String> extractRoles(Jwt jwt) {
+        Object rolesClaim = jwt.getClaim("roles");
+        if (rolesClaim instanceof Collection) {
+            return ((Collection<?>) rolesClaim)
+                    .stream().map(Object::toString).collect(Collectors.toSet());
+        }
+        return Set.of();
+    }
 
-  public Set<String> getRoles() {
-    return roles;
-  }
+    public Set<String> getScopes() {
+        return scopes;
+    }
 
-  public boolean hasScope(String scope) {
-    return scopes.contains(scope);
-  }
+    public Set<String> getRoles() {
+        return roles;
+    }
 
-  public boolean hasRole(String role) {
-    return roles.contains(role);
-  }
+    public boolean hasScope(String scope) {
+        return scopes.contains(scope);
+    }
 
-  public String getUserId() {
-    return getToken().getSubject();
-  }
+    public boolean hasRole(String role) {
+        return roles.contains(role);
+    }
 
-  public String getEmail() {
-    return getToken().getClaimAsString("email");
-  }
+    public String getUserId() {
+        return getToken().getSubject();
+    }
+
+    public String getEmail() {
+        return getToken().getClaimAsString("email");
+    }
 }

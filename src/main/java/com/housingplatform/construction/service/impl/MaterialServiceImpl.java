@@ -21,74 +21,76 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class MaterialServiceImpl implements MaterialService {
 
-  private final MaterialRepository materialRepository;
-  private final MaterialMapper materialMapper;
-  private final ConstructionAccessGuard accessGuard;
+    private final MaterialRepository materialRepository;
+    private final MaterialMapper materialMapper;
+    private final ConstructionAccessGuard accessGuard;
 
-  @Override
-  public MaterialResponse createMaterial(UUID supplierId, MaterialRequest request) {
-    Material material = materialMapper.toEntity(request);
-    material.setSupplierId(supplierId);
-    material.setStatus(Material.MaterialStatus.AVAILABLE);
-    Material saved = materialRepository.save(material);
-    return materialMapper.toResponse(saved);
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public MaterialResponse getMaterialById(UUID id) {
-    Material material =
-        materialRepository
-            .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Material", id));
-    return materialMapper.toResponse(material);
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public Page<MaterialResponse> getAllMaterials(
-      UUID supplierId, String category, Pageable pageable) {
-    Specification<Material> spec = Specification.where(null);
-
-    if (supplierId != null) {
-      spec = spec.and((root, query, cb) -> cb.equal(root.get("supplierId"), supplierId));
+    @Override
+    public MaterialResponse createMaterial(UUID supplierId, MaterialRequest request) {
+        Material material = materialMapper.toEntity(request);
+        material.setSupplierId(supplierId);
+        material.setStatus(Material.MaterialStatus.AVAILABLE);
+        Material saved = materialRepository.save(material);
+        return materialMapper.toResponse(saved);
     }
 
-    if (category != null) {
-      spec = spec.and((root, query, cb) -> cb.equal(root.get("category"), category));
+    @Override
+    @Transactional(readOnly = true)
+    public MaterialResponse getMaterialById(UUID id) {
+        Material material =
+                materialRepository
+                        .findById(id)
+                        .orElseThrow(() -> new ResourceNotFoundException("Material", id));
+        return materialMapper.toResponse(material);
     }
 
-    return materialRepository.findAll(spec, pageable).map(materialMapper::toResponse);
-  }
+    @Override
+    @Transactional(readOnly = true)
+    public Page<MaterialResponse> getAllMaterials(
+            UUID supplierId, String category, Pageable pageable) {
+        Specification<Material> spec = Specification.where(null);
 
-  @Override
-  public MaterialResponse updateMaterial(
-      UUID supplierId, UUID materialId, MaterialRequest request) {
-    Material material =
-        materialRepository
-            .findById(materialId)
-            .orElseThrow(() -> new ResourceNotFoundException("Material", materialId));
+        if (supplierId != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("supplierId"), supplierId));
+        }
 
-    // Only the owning supplier organization (or an admin) may change catalog entries; anyone else
-    // gets not-found.
-    accessGuard.checkMaterialOwner(material);
+        if (category != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("category"), category));
+        }
 
-    materialMapper.updateEntity(material, request);
-    Material updated = materialRepository.save(material);
-    return materialMapper.toResponse(updated);
-  }
+        return materialRepository.findAll(spec, pageable).map(materialMapper::toResponse);
+    }
 
-  @Override
-  public void deleteMaterial(UUID supplierId, UUID materialId) {
-    Material material =
-        materialRepository
-            .findById(materialId)
-            .orElseThrow(() -> new ResourceNotFoundException("Material", materialId));
+    @Override
+    public MaterialResponse updateMaterial(
+            UUID supplierId, UUID materialId, MaterialRequest request) {
+        Material material =
+                materialRepository
+                        .findById(materialId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Material", materialId));
 
-    // Only the owning supplier organization (or an admin) may change catalog entries; anyone else
-    // gets not-found.
-    accessGuard.checkMaterialOwner(material);
+        // Only the owning supplier organization (or an admin) may change catalog entries; anyone
+        // else
+        // gets not-found.
+        accessGuard.checkMaterialOwner(material);
 
-    materialRepository.delete(material);
-  }
+        materialMapper.updateEntity(material, request);
+        Material updated = materialRepository.save(material);
+        return materialMapper.toResponse(updated);
+    }
+
+    @Override
+    public void deleteMaterial(UUID supplierId, UUID materialId) {
+        Material material =
+                materialRepository
+                        .findById(materialId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Material", materialId));
+
+        // Only the owning supplier organization (or an admin) may change catalog entries; anyone
+        // else
+        // gets not-found.
+        accessGuard.checkMaterialOwner(material);
+
+        materialRepository.delete(material);
+    }
 }

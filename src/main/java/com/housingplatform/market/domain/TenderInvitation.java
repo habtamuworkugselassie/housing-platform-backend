@@ -15,38 +15,38 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class TenderInvitation {
-  public enum Source {
-    AUTO_MATCH,
-    MANUAL
-  }
+    public enum Source {
+        AUTO_MATCH,
+        MANUAL
+    }
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.UUID)
-  private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "tender_id")
-  private Tender tender;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "tender_id")
+    private Tender tender;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "organization_id")
-  private Organization organization;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "organization_id")
+    private Organization organization;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 20)
-  @Builder.Default
-  private Source source = Source.AUTO_MATCH;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private Source source = Source.AUTO_MATCH;
 
-  @Column(name = "notified_at")
-  private LocalDateTime notifiedAt;
+    @Column(name = "notified_at")
+    private LocalDateTime notifiedAt;
 
-  @Column(name = "viewed_at")
-  private LocalDateTime viewedAt;
+    @Column(name = "viewed_at")
+    private LocalDateTime viewedAt;
 
-  @Column(name = "declined_at")
-  private LocalDateTime declinedAt;
+    @Column(name = "declined_at")
+    private LocalDateTime declinedAt;
 
-  @Column(name = "created_at", nullable = false)
-  @Builder.Default
-  private LocalDateTime createdAt = LocalDateTime.now();
+    @Column(name = "created_at", nullable = false)
+    @Builder.Default
+    private LocalDateTime createdAt = LocalDateTime.now();
 }

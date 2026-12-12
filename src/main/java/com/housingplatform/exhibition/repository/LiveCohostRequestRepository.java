@@ -9,11 +9,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface LiveCohostRequestRepository extends JpaRepository<LiveCohostRequest, UUID> {
 
-  List<LiveCohostRequest> findByBroadcastIdAndStatusOrderByCreatedAtAsc(
-      UUID broadcastId, CohostStatus status);
+    List<LiveCohostRequest> findByBroadcastIdAndStatusOrderByCreatedAtAsc(
+            UUID broadcastId, CohostStatus status);
 
-  Optional<LiveCohostRequest> findByIdAndBroadcastId(UUID id, UUID broadcastId);
+    Optional<LiveCohostRequest> findByIdAndBroadcastId(UUID id, UUID broadcastId);
 
-  /** Abuse guard: how many co-host requests this room already holds in a status. */
-  long countByBroadcastIdAndStatus(UUID broadcastId, CohostStatus status);
+    /** Abuse guard: how many co-host requests this room already holds in a status. */
+    long countByBroadcastIdAndStatus(UUID broadcastId, CohostStatus status);
 }

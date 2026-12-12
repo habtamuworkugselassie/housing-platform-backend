@@ -9,13 +9,13 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface MarketCategoryRepository extends JpaRepository<MarketCategory, UUID> {
-  Optional<MarketCategory> findBySlug(String slug);
+    Optional<MarketCategory> findBySlug(String slug);
 
-  List<MarketCategory> findAllByOrderBySortOrderAscNameEnAsc();
+    List<MarketCategory> findAllByOrderBySortOrderAscNameEnAsc();
 
-  List<MarketCategory> findByActiveTrueOrderBySortOrderAscNameEnAsc();
+    List<MarketCategory> findByActiveTrueOrderBySortOrderAscNameEnAsc();
 
-  List<MarketCategory> findByParentIdOrderBySortOrderAsc(UUID parentId);
+    List<MarketCategory> findByParentIdOrderBySortOrderAsc(UUID parentId);
 
-  boolean existsBySlugIgnoreCase(String slug);
+    boolean existsBySlugIgnoreCase(String slug);
 }

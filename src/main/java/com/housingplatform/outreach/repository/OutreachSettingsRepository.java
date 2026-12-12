@@ -8,5 +8,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface OutreachSettingsRepository extends JpaRepository<OutreachSettings, UUID> {
-  Optional<OutreachSettings> findFirstByOrderByCreatedAtAsc();
+    Optional<OutreachSettings> findFirstByOrderByCreatedAtAsc();
 }

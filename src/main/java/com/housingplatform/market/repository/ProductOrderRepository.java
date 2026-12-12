@@ -10,22 +10,23 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ProductOrderRepository
-    extends JpaRepository<ProductOrder, UUID>, JpaSpecificationExecutor<ProductOrder> {
-  Optional<ProductOrder> findByTxRef(String txRef);
+        extends JpaRepository<ProductOrder, UUID>, JpaSpecificationExecutor<ProductOrder> {
+    Optional<ProductOrder> findByTxRef(String txRef);
 
-  boolean existsByOrderNumber(String orderNumber);
+    boolean existsByOrderNumber(String orderNumber);
 
-  List<ProductOrder> findByBuyerUserIdOrderByCreatedAtDesc(UUID buyerUserId);
+    List<ProductOrder> findByBuyerUserIdOrderByCreatedAtDesc(UUID buyerUserId);
 
-  List<ProductOrder> findBySellerIdOrderByCreatedAtDesc(UUID sellerId);
+    List<ProductOrder> findBySellerIdOrderByCreatedAtDesc(UUID sellerId);
 
-  List<ProductOrder> findByProjectIdOrderByCreatedAtDesc(UUID projectId);
+    List<ProductOrder> findByProjectIdOrderByCreatedAtDesc(UUID projectId);
 
-  List<ProductOrder> findByProjectIdInOrderByCreatedAtDesc(java.util.Collection<UUID> projectIds);
+    List<ProductOrder> findByProjectIdInOrderByCreatedAtDesc(java.util.Collection<UUID> projectIds);
 
-  List<ProductOrder> findByProjectIdIsNotNullOrderByCreatedAtDesc();
+    List<ProductOrder> findByProjectIdIsNotNullOrderByCreatedAtDesc();
 
-  List<ProductOrder> findByProjectIdIsNotNullAndSiteStockedAtIsNullAndStatusIn(java.util.Collection<ProductOrder.Status> statuses);
+    List<ProductOrder> findByProjectIdIsNotNullAndSiteStockedAtIsNullAndStatusIn(
+            java.util.Collection<ProductOrder.Status> statuses);
 
-  long countBySellerIdAndStatus(UUID sellerId, ProductOrder.Status status);
+    long countBySellerIdAndStatus(UUID sellerId, ProductOrder.Status status);
 }

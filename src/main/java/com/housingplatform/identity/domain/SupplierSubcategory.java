@@ -17,15 +17,15 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class SupplierSubcategory extends BaseAuditEntity {
 
-  @Column(nullable = false)
-  private String name;
+    @Column(nullable = false)
+    private String name;
 
-  @Column(nullable = false, unique = true, length = 100)
-  private String slug;
+    @Column(nullable = false, unique = true, length = 100)
+    private String slug;
 
-  @Column(name = "sort_order", nullable = false)
-  private int sortOrder;
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
 
-  @Column(nullable = false)
-  private boolean active;
+    @Column(nullable = false)
+    private boolean active;
 }

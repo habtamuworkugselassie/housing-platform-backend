@@ -17,16 +17,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class PublicSupportChatController {
 
-  private final PublicSupportChatService publicSupportChatService;
+    private final PublicSupportChatService publicSupportChatService;
 
-  @PostMapping("/chat")
-  @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
-  public PublicSupportChatResponse chat(@Valid @RequestBody PublicSupportChatRequest request) {
-    return publicSupportChatService.reply(request);
-  }
+    @PostMapping("/chat")
+    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
+    public PublicSupportChatResponse chat(@Valid @RequestBody PublicSupportChatRequest request) {
+        return publicSupportChatService.reply(request);
+    }
 
-  @ExceptionHandler(IllegalArgumentException.class)
-  public ResponseEntity<PublicSupportChatResponse> badRequest(IllegalArgumentException e) {
-    return ResponseEntity.badRequest().body(new PublicSupportChatResponse(e.getMessage(), false));
-  }
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<PublicSupportChatResponse> badRequest(IllegalArgumentException e) {
+        return ResponseEntity.badRequest()
+                .body(new PublicSupportChatResponse(e.getMessage(), false));
+    }
 }

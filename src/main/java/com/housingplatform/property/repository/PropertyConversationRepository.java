@@ -10,10 +10,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface PropertyConversationRepository extends JpaRepository<PropertyConversation, UUID> {
 
-  Optional<PropertyConversation> findByBuyerIdAndPropertyId(UUID buyerId, UUID propertyId);
+    Optional<PropertyConversation> findByBuyerIdAndPropertyId(UUID buyerId, UUID propertyId);
 
-  @Query(
-      "SELECT c FROM PropertyConversation c WHERE c.buyer.id = :userId "
-          + "OR c.agent.user.id = :userId ORDER BY c.updatedAt DESC")
-  List<PropertyConversation> findVisibleToUser(@Param("userId") UUID userId);
+    @Query(
+            "SELECT c FROM PropertyConversation c WHERE c.buyer.id = :userId "
+                    + "OR c.agent.user.id = :userId ORDER BY c.updatedAt DESC")
+    List<PropertyConversation> findVisibleToUser(@Param("userId") UUID userId);
 }

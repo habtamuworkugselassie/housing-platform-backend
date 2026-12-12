@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface OutreachMessageRepository extends JpaRepository<OutreachMessage, UUID> {
-  long countBySentAtGreaterThanEqual(LocalDateTime since);
+    long countBySentAtGreaterThanEqual(LocalDateTime since);
 
-  List<OutreachMessage> findByContactIdOrderBySentAtAsc(UUID contactId);
+    List<OutreachMessage> findByContactIdOrderBySentAtAsc(UUID contactId);
 }

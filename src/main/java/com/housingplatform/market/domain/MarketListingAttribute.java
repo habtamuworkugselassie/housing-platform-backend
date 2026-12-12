@@ -18,16 +18,16 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class MarketListingAttribute extends BaseEntity {
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "listing_id")
-  private MarketListing listing;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "listing_id")
+    private MarketListing listing;
 
-  @Column(name = "attr_key", nullable = false, length = 80)
-  private String attrKey;
+    @Column(name = "attr_key", nullable = false, length = 80)
+    private String attrKey;
 
-  @Column(name = "value_text", length = 500)
-  private String valueText;
+    @Column(name = "value_text", length = 500)
+    private String valueText;
 
-  @Column(name = "value_number", precision = 19, scale = 4)
-  private BigDecimal valueNumber;
+    @Column(name = "value_number", precision = 19, scale = 4)
+    private BigDecimal valueNumber;
 }

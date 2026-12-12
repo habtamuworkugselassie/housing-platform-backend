@@ -25,33 +25,33 @@ import org.springframework.web.client.RestClientException;
 @Slf4j
 public class PublicSupportChatService {
 
-  private final ObjectMapper objectMapper;
-  private final SupportChatRagContextService ragContextService;
+    private final ObjectMapper objectMapper;
+    private final SupportChatRagContextService ragContextService;
 
-  @Value("${app.support-chat.enabled:true}")
-  private boolean supportChatEnabled;
+    @Value("${app.support-chat.enabled:true}")
+    private boolean supportChatEnabled;
 
-  @Value("${app.support-chat.api-key:}")
-  private String llmApiKey;
+    @Value("${app.support-chat.api-key:}")
+    private String llmApiKey;
 
-  @Value("${app.support-chat.api-base-url:https://api.openai.com/v1}")
-  private String apiBaseUrl;
+    @Value("${app.support-chat.api-base-url:https://api.openai.com/v1}")
+    private String apiBaseUrl;
 
-  @Value("${app.support-chat.model:gpt-4o-mini}")
-  private String chatModel;
+    @Value("${app.support-chat.model:gpt-4o-mini}")
+    private String chatModel;
 
-  @PostConstruct
-  void logSupportChatConfig() {
-    log.info(
-        "Support chat: enabled={}, apiBaseUrl={}, model={}, llmApiKeyConfigured={}",
-        supportChatEnabled,
-        apiBaseUrl,
-        chatModel,
-        StringUtils.hasText(llmApiKey));
-  }
+    @PostConstruct
+    void logSupportChatConfig() {
+        log.info(
+                "Support chat: enabled={}, apiBaseUrl={}, model={}, llmApiKeyConfigured={}",
+                supportChatEnabled,
+                apiBaseUrl,
+                chatModel,
+                StringUtils.hasText(llmApiKey));
+    }
 
-  private static final String SYSTEM_PROMPT =
-      """
+    private static final String SYSTEM_PROMPT =
+            """
       You are the in-app guide for Ethio Build Connect (Ethiopia)—real estate and construction. \
       Write for everyday users: short sentences, plain words, no jargon. Sound warm and \
       conversational, not like a manual.
@@ -112,171 +112,174 @@ public class PublicSupportChatService {
       Length: about 120–180 words. Language: match the user for English or Amharic; otherwise \
       English.""";
 
-  public PublicSupportChatResponse reply(PublicSupportChatRequest request) {
-    if (!supportChatEnabled) {
-      return new PublicSupportChatResponse(disabledMessage(), false);
-    }
-    validateTurns(request.getMessages());
-    String userText = lastUserText(request.getMessages());
-    String ragBlock = ragContextService.buildContextBlock(userText);
-    if (StringUtils.hasText(llmApiKey)) {
-      try {
-        String text = callLlmChatCompletions(request.getMessages(), ragBlock);
-        if (StringUtils.hasText(text)) {
-          return new PublicSupportChatResponse(text.trim(), true);
+    public PublicSupportChatResponse reply(PublicSupportChatRequest request) {
+        if (!supportChatEnabled) {
+            return new PublicSupportChatResponse(disabledMessage(), false);
         }
-      } catch (RestClientException e) {
-        log.warn("Support chat LLM request failed: {}", e.getMessage());
-      } catch (Exception e) {
-        log.warn("Support chat LLM error", e);
-      }
-    }
-    return new PublicSupportChatResponse(fallbackReply(userText), false);
-  }
-
-  private void validateTurns(List<ChatMessageDto> messages) {
-    if (messages.isEmpty()) {
-      throw new IllegalArgumentException("messages required");
-    }
-    ChatMessageDto last = messages.get(messages.size() - 1);
-    if (!"user".equalsIgnoreCase(last.getRole())) {
-      throw new IllegalArgumentException("Last message must be from the user");
-    }
-  }
-
-  private String lastUserText(List<ChatMessageDto> messages) {
-    for (int i = messages.size() - 1; i >= 0; i--) {
-      if ("user".equalsIgnoreCase(messages.get(i).getRole())) {
-        return messages.get(i).getContent();
-      }
-    }
-    return "";
-  }
-
-  private String callLlmChatCompletions(List<ChatMessageDto> turns, String ragBlock) {
-    String base = apiBaseUrl.trim().replaceAll("/+$", "");
-    RestClient client =
-        RestClient.builder()
-            .baseUrl(base)
-            .defaultHeader("Authorization", "Bearer " + llmApiKey.trim())
-            .build();
-
-    String systemContent = SYSTEM_PROMPT;
-    if (StringUtils.hasText(ragBlock)) {
-      systemContent = SYSTEM_PROMPT + "\n\n" + ragBlock;
+        validateTurns(request.getMessages());
+        String userText = lastUserText(request.getMessages());
+        String ragBlock = ragContextService.buildContextBlock(userText);
+        if (StringUtils.hasText(llmApiKey)) {
+            try {
+                String text = callLlmChatCompletions(request.getMessages(), ragBlock);
+                if (StringUtils.hasText(text)) {
+                    return new PublicSupportChatResponse(text.trim(), true);
+                }
+            } catch (RestClientException e) {
+                log.warn("Support chat LLM request failed: {}", e.getMessage());
+            } catch (Exception e) {
+                log.warn("Support chat LLM error", e);
+            }
+        }
+        return new PublicSupportChatResponse(fallbackReply(userText), false);
     }
 
-    List<Map<String, String>> payloadMessages = new ArrayList<>();
-    payloadMessages.add(Map.of("role", "system", "content", systemContent));
-    for (ChatMessageDto t : turns) {
-      payloadMessages.add(
-          Map.of("role", t.getRole().toLowerCase(Locale.ROOT), "content", t.getContent().trim()));
+    private void validateTurns(List<ChatMessageDto> messages) {
+        if (messages.isEmpty()) {
+            throw new IllegalArgumentException("messages required");
+        }
+        ChatMessageDto last = messages.get(messages.size() - 1);
+        if (!"user".equalsIgnoreCase(last.getRole())) {
+            throw new IllegalArgumentException("Last message must be from the user");
+        }
     }
 
-    Map<String, Object> body = new HashMap<>();
-    body.put("model", chatModel);
-    body.put("messages", payloadMessages);
-    body.put("max_tokens", 800);
-    body.put("temperature", 0.65);
-
-    String raw =
-        client
-            .post()
-            .uri("/chat/completions")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .retrieve()
-            .body(String.class);
-
-    if (raw == null || raw.isBlank()) {
-      return "";
-    }
-    try {
-      JsonNode root = objectMapper.readTree(raw);
-      JsonNode choice = root.path("choices");
-      if (!choice.isArray() || choice.isEmpty()) {
+    private String lastUserText(List<ChatMessageDto> messages) {
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            if ("user".equalsIgnoreCase(messages.get(i).getRole())) {
+                return messages.get(i).getContent();
+            }
+        }
         return "";
-      }
-      return choice.get(0).path("message").path("content").asText("");
-    } catch (Exception e) {
-      log.warn("Failed to parse LLM chat completions JSON", e);
-      return "";
     }
-  }
 
-  private String disabledMessage() {
-    return "Support chat is temporarily unavailable. Please use the Contact section on the homepage.";
-  }
+    private String callLlmChatCompletions(List<ChatMessageDto> turns, String ragBlock) {
+        String base = apiBaseUrl.trim().replaceAll("/+$", "");
+        RestClient client =
+                RestClient.builder()
+                        .baseUrl(base)
+                        .defaultHeader("Authorization", "Bearer " + llmApiKey.trim())
+                        .build();
 
-  private String fallbackReply(String userText) {
-    String core = fallbackReplyCore(userText);
-    String hints = ragContextService.buildFallbackHints(userText);
-    if (StringUtils.hasText(hints)) {
-      return core + "\n\n" + hints;
-    }
-    return core;
-  }
+        String systemContent = SYSTEM_PROMPT;
+        if (StringUtils.hasText(ragBlock)) {
+            systemContent = SYSTEM_PROMPT + "\n\n" + ragBlock;
+        }
 
-  private String fallbackReplyCore(String userText) {
-    String t = userText == null ? "" : userText.toLowerCase(Locale.ROOT);
-    if (t.contains("register") || t.contains("sign up") || t.contains("account")) {
-      return "You can create an account from the Register link in the top navigation. "
-          + "After registering, you can access dashboards and features based on your role.";
+        List<Map<String, String>> payloadMessages = new ArrayList<>();
+        payloadMessages.add(Map.of("role", "system", "content", systemContent));
+        for (ChatMessageDto t : turns) {
+            payloadMessages.add(
+                    Map.of(
+                            "role",
+                            t.getRole().toLowerCase(Locale.ROOT),
+                            "content",
+                            t.getContent().trim()));
+        }
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("model", chatModel);
+        body.put("messages", payloadMessages);
+        body.put("max_tokens", 800);
+        body.put("temperature", 0.65);
+
+        String raw =
+                client.post()
+                        .uri("/chat/completions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(body)
+                        .retrieve()
+                        .body(String.class);
+
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        try {
+            JsonNode root = objectMapper.readTree(raw);
+            JsonNode choice = root.path("choices");
+            if (!choice.isArray() || choice.isEmpty()) {
+                return "";
+            }
+            return choice.get(0).path("message").path("content").asText("");
+        } catch (Exception e) {
+            log.warn("Failed to parse LLM chat completions JSON", e);
+            return "";
+        }
     }
-    if (t.contains("exhibition") || t.contains("exhibit") || t.contains("visitor")) {
-      return "Exhibition details and registration are on the homepage—scroll down, or use the footer "
-          + "for FAQ and contact. There is no separate Exhibition item in the top bar; start from "
-          + "the logo (home) or open the site root.";
+
+    private String disabledMessage() {
+        return "Support chat is temporarily unavailable. Please use the Contact section on the homepage.";
     }
-    if (t.contains("bole")
-        || t.contains("kirkos")
-        || t.contains("kazanchis")
-        || t.contains("piassa")
-        || t.contains("megenagna")
-        || t.contains("gerji")
-        || t.contains("summit")
-        || t.contains("gotera")) {
-      return "Places like Bole or Kirkos are areas inside Addis Ababa. Open Marketplace → Real "
-          + "estate, or go to /properties, set City to Addis Ababa, then scroll the results and read "
-          + "each listing—titles and addresses often mention the neighborhood. Use Find (Ctrl+F or "
-          + "Cmd+F) on the page to search for the area name. Are you looking to rent or buy, and do "
-          + "you have a rough budget in mind?";
+
+    private String fallbackReply(String userText) {
+        String core = fallbackReplyCore(userText);
+        String hints = ragContextService.buildFallbackHints(userText);
+        if (StringUtils.hasText(hints)) {
+            return core + "\n\n" + hints;
+        }
+        return core;
     }
-    if (t.contains("property")
-        || t.contains("listing")
-        || t.contains("house")
-        || t.contains("apartment")
-        || t.contains("villa")
-        || t.contains("betoch")) {
-      return "Use Marketplace → Real estate in the top bar, or open /properties. Use the City box "
-          + "for the town (for example Addis Ababa or Hawassa). For a smaller area inside the city, "
-          + "pick the city first, then read each listing. Open a card for photos and details. "
-          + "Sponsored listings may appear first. Are you renting or buying?";
+
+    private String fallbackReplyCore(String userText) {
+        String t = userText == null ? "" : userText.toLowerCase(Locale.ROOT);
+        if (t.contains("register") || t.contains("sign up") || t.contains("account")) {
+            return "You can create an account from the Register link in the top navigation. "
+                    + "After registering, you can access dashboards and features based on your role.";
+        }
+        if (t.contains("exhibition") || t.contains("exhibit") || t.contains("visitor")) {
+            return "Exhibition details and registration are on the homepage—scroll down, or use the footer "
+                    + "for FAQ and contact. There is no separate Exhibition item in the top bar; start from "
+                    + "the logo (home) or open the site root.";
+        }
+        if (t.contains("bole")
+                || t.contains("kirkos")
+                || t.contains("kazanchis")
+                || t.contains("piassa")
+                || t.contains("megenagna")
+                || t.contains("gerji")
+                || t.contains("summit")
+                || t.contains("gotera")) {
+            return "Places like Bole or Kirkos are areas inside Addis Ababa. Open Marketplace → Real "
+                    + "estate, or go to /properties, set City to Addis Ababa, then scroll the results and read "
+                    + "each listing—titles and addresses often mention the neighborhood. Use Find (Ctrl+F or "
+                    + "Cmd+F) on the page to search for the area name. Are you looking to rent or buy, and do "
+                    + "you have a rough budget in mind?";
+        }
+        if (t.contains("property")
+                || t.contains("listing")
+                || t.contains("house")
+                || t.contains("apartment")
+                || t.contains("villa")
+                || t.contains("betoch")) {
+            return "Use Marketplace → Real estate in the top bar, or open /properties. Use the City box "
+                    + "for the town (for example Addis Ababa or Hawassa). For a smaller area inside the city, "
+                    + "pick the city first, then read each listing. Open a card for photos and details. "
+                    + "Sponsored listings may appear first. Are you renting or buying?";
+        }
+        if (t.contains("location")
+                || t.contains("place")
+                || t.contains("area")
+                || t.contains("city")
+                || t.contains("where ")
+                || t.contains(" neighborhood")
+                || t.contains("addis")
+                || t.contains("hawassa")) {
+            return "From Marketplace → Real estate or /properties, choose the right city in the City "
+                    + "filter. The list shows homes and buildings for that city. For a neighborhood inside "
+                    + "that city, scroll and read the listings or use Find on the page. Tell me if you prefer "
+                    + "rent or buy and I can suggest what to look for next.";
+        }
+        if (t.contains("marketplace") || t.contains("bank") || t.contains("supplier")) {
+            return "Click Marketplace in the top bar to open the dropdown—choose Real estate, Banks, "
+                    + "Suppliers, and other categories to see approved organizations and their profiles.";
+        }
+        if (t.contains("login") || t.contains("password") || t.contains("forgot")) {
+            return "Use Login in the navigation to sign in. If you forgot your password, use the "
+                    + "forgot-password flow from the login page when available.";
+        }
+        return "I can walk you through the site. For listings, use Marketplace → Real estate or "
+                + "/properties, set the city, then browse. The top bar does not show a separate Properties "
+                + "or Exhibition item on desktop. What city are you interested in, and are you renting or "
+                + "buying? For account problems, use Contact on the homepage.";
     }
-    if (t.contains("location")
-        || t.contains("place")
-        || t.contains("area")
-        || t.contains("city")
-        || t.contains("where ")
-        || t.contains(" neighborhood")
-        || t.contains("addis")
-        || t.contains("hawassa")) {
-      return "From Marketplace → Real estate or /properties, choose the right city in the City "
-          + "filter. The list shows homes and buildings for that city. For a neighborhood inside "
-          + "that city, scroll and read the listings or use Find on the page. Tell me if you prefer "
-          + "rent or buy and I can suggest what to look for next.";
-    }
-    if (t.contains("marketplace") || t.contains("bank") || t.contains("supplier")) {
-      return "Click Marketplace in the top bar to open the dropdown—choose Real estate, Banks, "
-          + "Suppliers, and other categories to see approved organizations and their profiles.";
-    }
-    if (t.contains("login") || t.contains("password") || t.contains("forgot")) {
-      return "Use Login in the navigation to sign in. If you forgot your password, use the "
-          + "forgot-password flow from the login page when available.";
-    }
-    return "I can walk you through the site. For listings, use Marketplace → Real estate or "
-        + "/properties, set the city, then browse. The top bar does not show a separate Properties "
-        + "or Exhibition item on desktop. What city are you interested in, and are you renting or "
-        + "buying? For account problems, use Contact on the homepage.";
-  }
 }

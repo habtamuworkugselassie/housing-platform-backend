@@ -15,39 +15,39 @@ import java.util.Set;
  */
 public final class OrganizationRoles {
 
-  private OrganizationRoles() {}
+    private OrganizationRoles() {}
 
-  /** Portal role for staff of the given organization type. Never null. */
-  public static User.UserRole portalRoleFor(Organization.OrganizationType type) {
-    if (type == null) {
-      return User.UserRole.SUPPLIER;
+    /** Portal role for staff of the given organization type. Never null. */
+    public static User.UserRole portalRoleFor(Organization.OrganizationType type) {
+        if (type == null) {
+            return User.UserRole.SUPPLIER;
+        }
+        return switch (type) {
+            case REAL_ESTATE_COMPANY -> User.UserRole.REALTOR;
+            case BANK -> User.UserRole.BANKER;
+            case SUPPLIER,
+                    CONTRACTOR,
+                    DEVELOPER,
+                    INSURANCE,
+                    CONSULTANT_ARCHITECT,
+                    FINISHING_CONTRACTOR,
+                    MEDIA_COMPANY -> User.UserRole.SUPPLIER;
+        };
     }
-    return switch (type) {
-      case REAL_ESTATE_COMPANY -> User.UserRole.REALTOR;
-      case BANK -> User.UserRole.BANKER;
-      case SUPPLIER,
-          CONTRACTOR,
-          DEVELOPER,
-          INSURANCE,
-          CONSULTANT_ARCHITECT,
-          FINISHING_CONTRACTOR,
-          MEDIA_COMPANY -> User.UserRole.SUPPLIER;
-    };
-  }
 
-  /** Mutable default role set for a newly provisioned organization account. */
-  public static Set<User.UserRole> defaultRolesFor(Organization.OrganizationType type) {
-    Set<User.UserRole> roles = new HashSet<>();
-    roles.add(portalRoleFor(type));
-    return roles;
-  }
+    /** Mutable default role set for a newly provisioned organization account. */
+    public static Set<User.UserRole> defaultRolesFor(Organization.OrganizationType type) {
+        Set<User.UserRole> roles = new HashSet<>();
+        roles.add(portalRoleFor(type));
+        return roles;
+    }
 
-  /**
-   * True when at least one of {@code roles} is the portal role this organization type logs in with.
-   * Privileged roles are ignored here: an admin may also hold a company account.
-   */
-  public static boolean matchesPortalRole(
-      Organization.OrganizationType type, Set<User.UserRole> roles) {
-    return roles != null && roles.contains(portalRoleFor(type));
-  }
+    /**
+     * True when at least one of {@code roles} is the portal role this organization type logs in
+     * with. Privileged roles are ignored here: an admin may also hold a company account.
+     */
+    public static boolean matchesPortalRole(
+            Organization.OrganizationType type, Set<User.UserRole> roles) {
+        return roles != null && roles.contains(portalRoleFor(type));
+    }
 }

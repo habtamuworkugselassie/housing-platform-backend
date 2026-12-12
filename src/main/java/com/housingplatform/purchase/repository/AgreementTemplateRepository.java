@@ -10,14 +10,14 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface AgreementTemplateRepository extends JpaRepository<AgreementTemplate, UUID> {
 
-  List<AgreementTemplate> findByActiveTrueAndIssueTriggerOrderBySequenceAscTemplateVersionDesc(
-      AgreementTemplate.IssueTrigger trigger);
+    List<AgreementTemplate> findByActiveTrueAndIssueTriggerOrderBySequenceAscTemplateVersionDesc(
+            AgreementTemplate.IssueTrigger trigger);
 
-  Optional<AgreementTemplate> findFirstByTypeAndActiveTrueOrderByTemplateVersionDesc(
-      AgreementTemplate.AgreementType type);
+    Optional<AgreementTemplate> findFirstByTypeAndActiveTrueOrderByTemplateVersionDesc(
+            AgreementTemplate.AgreementType type);
 
-  Optional<AgreementTemplate> findFirstByTypeOrderByTemplateVersionDesc(
-      AgreementTemplate.AgreementType type);
+    Optional<AgreementTemplate> findFirstByTypeOrderByTemplateVersionDesc(
+            AgreementTemplate.AgreementType type);
 
-  List<AgreementTemplate> findAllByOrderByTypeAscTemplateVersionDesc();
+    List<AgreementTemplate> findAllByOrderByTypeAscTemplateVersionDesc();
 }

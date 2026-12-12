@@ -14,31 +14,34 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificationExecutor<User> {
-  Optional<User> findByEmail(String email);
+    Optional<User> findByEmail(String email);
 
-  Optional<User> findByPhoneNumber(String phoneNumber);
+    Optional<User> findByPhoneNumber(String phoneNumber);
 
-  boolean existsByEmail(String email);
+    boolean existsByEmail(String email);
 
-  boolean existsByPhoneNumber(String phoneNumber);
+    boolean existsByPhoneNumber(String phoneNumber);
 
-  @Query("SELECT u FROM User u WHERE u.organization.id = :organizationId ORDER BY u.createdAt ASC")
-  List<User> findByOrganizationId(@Param("organizationId") UUID organizationId);
+    @Query(
+            "SELECT u FROM User u WHERE u.organization.id = :organizationId ORDER BY u.createdAt ASC")
+    List<User> findByOrganizationId(@Param("organizationId") UUID organizationId);
 
-  @Query(
-      "SELECT u FROM User u WHERE "
-          + "LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%')) OR "
-          + "LOWER(u.firstName) LIKE LOWER(CONCAT('%', :search, '%')) OR "
-          + "LOWER(u.lastName) LIKE LOWER(CONCAT('%', :search, '%')) OR "
-          + "LOWER(u.phoneNumber) LIKE LOWER(CONCAT('%', :search, '%'))")
-  Page<User> searchUsers(@Param("search") String search, Pageable pageable);
+    @Query(
+            "SELECT u FROM User u WHERE "
+                    + "LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%')) OR "
+                    + "LOWER(u.firstName) LIKE LOWER(CONCAT('%', :search, '%')) OR "
+                    + "LOWER(u.lastName) LIKE LOWER(CONCAT('%', :search, '%')) OR "
+                    + "LOWER(u.phoneNumber) LIKE LOWER(CONCAT('%', :search, '%'))")
+    Page<User> searchUsers(@Param("search") String search, Pageable pageable);
 
-  /** Count active users holding a role, excluding one user — used to guard the last super-admin. */
-  @Query(
-      "SELECT COUNT(u) FROM User u JOIN u.roles r "
-          + "WHERE r = :role AND u.status = :status AND u.id <> :excludeId")
-  long countByRoleAndStatusExcludingId(
-      @Param("role") User.UserRole role,
-      @Param("status") User.UserStatus status,
-      @Param("excludeId") UUID excludeId);
+    /**
+     * Count active users holding a role, excluding one user — used to guard the last super-admin.
+     */
+    @Query(
+            "SELECT COUNT(u) FROM User u JOIN u.roles r "
+                    + "WHERE r = :role AND u.status = :status AND u.id <> :excludeId")
+    long countByRoleAndStatusExcludingId(
+            @Param("role") User.UserRole role,
+            @Param("status") User.UserStatus status,
+            @Param("excludeId") UUID excludeId);
 }

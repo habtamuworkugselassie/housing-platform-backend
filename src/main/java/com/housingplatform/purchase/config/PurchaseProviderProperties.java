@@ -16,24 +16,24 @@ import org.springframework.stereotype.Component;
 @Setter
 public class PurchaseProviderProperties {
 
-  private String name = "Dream Teams Trading PLC";
+    private String name = "Dream Teams Trading PLC";
 
-  private String registrationNumber = "";
+    private String registrationNumber = "";
 
-  private String address = "Addis Ababa, Ethiopia";
+    private String address = "Addis Ababa, Ethiopia";
 
-  private String email = "";
+    private String email = "";
 
-  private String phone = "";
+    private String phone = "";
 
-  /** Person recorded as signing on the provider's behalf. */
-  private String signatoryName = "Authorized Signatory";
+    /** Person recorded as signing on the provider's behalf. */
+    private String signatoryName = "Authorized Signatory";
 
-  private String signatoryTitle = "General Manager";
+    private String signatoryTitle = "General Manager";
 
-  /**
-   * When true the provider's signature is applied automatically the moment the buyer signs a
-   * standard-form agreement. When false an admin countersigns through the admin endpoint.
-   */
-  private boolean autoCountersign = true;
+    /**
+     * When true the provider's signature is applied automatically the moment the buyer signs a
+     * standard-form agreement. When false an admin countersigns through the admin endpoint.
+     */
+    private boolean autoCountersign = true;
 }

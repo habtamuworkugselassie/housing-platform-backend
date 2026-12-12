@@ -13,16 +13,16 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class OrganizationPhone extends BaseEntity {
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "contact_id", nullable = false)
-  private OrganizationContact contact;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "contact_id", nullable = false)
+    private OrganizationContact contact;
 
-  @Column(name = "country_code", nullable = false, length = 10)
-  private String countryCode = "+251";
+    @Column(name = "country_code", nullable = false, length = 10)
+    private String countryCode = "+251";
 
-  @Column(name = "number", nullable = false, length = 50)
-  private String number = "";
+    @Column(name = "number", nullable = false, length = 50)
+    private String number = "";
 
-  @Column(name = "display_order", nullable = false)
-  private Integer displayOrder = 0;
+    @Column(name = "display_order", nullable = false)
+    private Integer displayOrder = 0;
 }

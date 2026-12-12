@@ -1,0 +1,221 @@
+package com.housingplatform.admin;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.housingplatform.BaseIntegrationTest;
+import com.housingplatform.admin.service.ConfirmedSponsorSeedService;
+import com.housingplatform.admin.service.ConfirmedSponsorSeedService.CompanyReport;
+import com.housingplatform.admin.service.ConfirmedSponsorSeedService.Report;
+import com.housingplatform.identity.domain.Organization;
+import com.housingplatform.identity.domain.Sponsorship;
+import com.housingplatform.identity.repository.OrganizationRepository;
+import com.housingplatform.identity.repository.SponsorshipRepository;
+import com.housingplatform.market.repository.MarketListingRepository;
+import com.housingplatform.reservation.domain.Booth;
+import com.housingplatform.reservation.domain.SponsorshipReservation;
+import com.housingplatform.reservation.repository.BoothRepository;
+import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+/** The real confirmed-sponsors file loads cleanly, and loading it twice changes nothing. */
+class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
+
+    @Autowired ConfirmedSponsorSeedService seed;
+    @Autowired SponsorshipRepository packages;
+    @Autowired OrganizationRepository organizations;
+    @Autowired SponsorshipReservationRepository reservations;
+    @Autowired BoothRepository booths;
+    @Autowired MarketListingRepository listings;
+
+    private void ensurePackage(Sponsorship.SponsorshipType type, String price) {
+        boolean present =
+                packages.findAll().stream()
+                        .anyMatch(
+                                s ->
+                                        s.getType() == type
+                                                && s.getStatus()
+                                                        == Sponsorship.SponsorshipStatus.ACTIVE
+                                                && s.getPartnerRole()
+                                                        == Sponsorship.PartnerRole.SPONSOR);
+        if (!present) {
+            packages.save(
+                    Sponsorship.builder()
+                            .name("Seed IT " + type + " " + System.nanoTime())
+                            .type(type)
+                            .basePrice(new BigDecimal(price))
+                            .status(Sponsorship.SponsorshipStatus.ACTIVE)
+                            .build());
+        }
+    }
+
+    private Booth booth(String code, Booth.Type type, String price) {
+        List<Booth> existing = booths.findByCodeInIgnoreCase(List.of(code));
+        if (!existing.isEmpty()) return existing.get(0);
+        Booth b = new Booth();
+        b.setCode(code);
+        b.setBlock(code.substring(0, 1));
+        b.setMapCol(Integer.parseInt(code.substring(1)));
+        b.setMapRow(code.charAt(0));
+        b.setBoothType(type);
+        b.setSizeSqm(9);
+        b.setPriceEtb(new BigDecimal(price));
+        b.setStatus(Booth.Status.AVAILABLE);
+        return booths.saveAndFlush(b);
+    }
+
+    @Test
+    void loadsEveryCompanyOnTheListWithItsReservationAndBoothsAndIsRepeatable() {
+        ensurePackage(Sponsorship.SponsorshipType.PLATINUM, "1700000");
+        ensurePackage(Sponsorship.SponsorshipType.GOLD, "900000");
+        ensurePackage(Sponsorship.SponsorshipType.SILVER, "250000");
+
+        // The floor plan as production has it for these codes; A105 is held by another company.
+        booth("C101", Booth.Type.PREMIUM, "600000");
+        booth("C102", Booth.Type.PREMIUM, "600000");
+        booth("C103", Booth.Type.PREMIUM, "600000");
+        booth("C104", Booth.Type.CORNER, "400000");
+        booth("C105", Booth.Type.STANDARD, "250000");
+        booth("C106", Booth.Type.CORNER, "400000");
+        booth("C107", Booth.Type.CORNER, "400000");
+        booth("C108", Booth.Type.STANDARD, "250000");
+        booth("C109", Booth.Type.CORNER, "400000");
+        booth("B107", Booth.Type.CORNER, "400000");
+        booth("B108", Booth.Type.STANDARD, "250000");
+        booth("B109", Booth.Type.CORNER, "400000");
+        booth("A101", Booth.Type.PREMIUM, "600000");
+        booth("A102", Booth.Type.PREMIUM, "600000");
+        booth("A106", Booth.Type.CORNER, "400000");
+        booth("A108", Booth.Type.CORNER, "400000");
+        booth("D101", Booth.Type.PREMIUM, "600000");
+        booth("D102", Booth.Type.PREMIUM, "600000");
+        Booth taken = booth("A105", Booth.Type.CORNER, "400000");
+        taken.setStatus(Booth.Status.HELD);
+        booths.saveAndFlush(taken);
+
+        Report first = seed.apply();
+
+        assertThat(first.companies()).isEqualTo(8);
+        Map<String, CompanyReport> byKey =
+                first.details().stream()
+                        .collect(Collectors.toMap(CompanyReport::key, Function.identity()));
+        assertThat(byKey.keySet())
+                .containsExactlyInAnyOrder(
+                        "merit-properties",
+                        "elfro",
+                        "hast-enterprise",
+                        "wise-plc",
+                        "compass-properties",
+                        "blue-power-cable",
+                        "midroc-construction",
+                        "gemshu-beyene-construction");
+        // Every company has a reservation; none of the data is flagged as sample.
+        assertThat(first.details()).allSatisfy(d -> assertThat(d.reservation()).startsWith("RSV-"));
+
+        Organization merit =
+                organizations.findByRegistrationNumber("CONFIRMED-merit-properties").orElseThrow();
+        assertThat(merit.isSample()).isFalse();
+        assertThat(merit.getStatus()).isEqualTo(Organization.OrganizationStatus.APPROVED);
+        assertThat(merit.getType()).isEqualTo(Organization.OrganizationType.REAL_ESTATE_COMPANY);
+        assertThat(merit.getContact().getEmail()).isEqualTo("contact@meritproperties.et");
+        assertThat(merit.getContact().getPhones()).hasSize(2);
+        assertThat(merit.getContact().getPhones().get(0).getNumber()).isEqualTo("911975548");
+
+        // A company that could not be identified holds its booth but is not published.
+        assertThat(
+                        organizations
+                                .findByRegistrationNumber("CONFIRMED-wise-plc")
+                                .orElseThrow()
+                                .getStatus())
+                .isEqualTo(Organization.OrganizationStatus.PENDING_APPROVAL);
+        Organization blueNile =
+                organizations.findByRegistrationNumber("CONFIRMED-blue-power-cable").orElseThrow();
+        assertThat(blueNile.getName())
+                .isEqualTo("Power Blue Nile Cable and Wire Manufacturing PLC");
+        assertThat(blueNile.getStatus()).isEqualTo(Organization.OrganizationStatus.APPROVED);
+        assertThat(byKey.get("blue-power-cable").listingsAdded()).isEqualTo(4);
+
+        // Real offers are listed with no invented price.
+        Organization hast =
+                organizations.findByRegistrationNumber("CONFIRMED-hast-enterprise").orElseThrow();
+        assertThat(listings.findByOrganizationIdOrderByUpdatedAtDesc(hast.getId()))
+                .hasSize(6)
+                .allSatisfy(
+                        l -> {
+                            assertThat(l.getUnitPrice()).isNull();
+                            assertThat(l.getPriceModel().name()).isEqualTo("ON_REQUEST");
+                            assertThat(l.getStatus().name()).isEqualTo("PUBLISHED");
+                        });
+        assertThat(byKey.get("elfro").listingsAdded()).isEqualTo(4);
+        assertThat(byKey.get("midroc-construction").listingsAdded()).isEqualTo(2);
+        assertThat(byKey.get("gemshu-beyene-construction").listingsAdded()).isEqualTo(2);
+        // No project publishes floors, units, type and status together, so none is guessed.
+        assertThat(first.details()).allSatisfy(d -> assertThat(d.buildingsAdded()).isZero());
+
+        // Reservations never trigger the reminder jobs and owe the package price.
+        SponsorshipReservation meritRes =
+                reservations
+                        .findByReferenceIgnoreCase(byKey.get("merit-properties").reservation())
+                        .orElseThrow();
+        assertThat(meritRes.getPackageType()).isEqualTo("PLATINUM");
+        assertThat(meritRes.getStatus()).isEqualTo(SponsorshipReservation.Status.SIGNED);
+        assertThat(meritRes.getAmountPaid()).isEqualByComparingTo("0");
+        assertThat(meritRes.getReminderCount()).isGreaterThanOrEqualTo(2);
+        assertThat(meritRes.getPaymentReminderCount()).isGreaterThanOrEqualTo(3);
+        assertThat(meritRes.overdue(java.time.LocalDateTime.now().plusYears(1))).isFalse();
+
+        // Booths go to exactly the companies the organizer named.
+        assertThat(byKey.get("merit-properties").booths())
+                .containsExactly("C101", "C102", "C103", "C104", "C105", "C106");
+        assertThat(byKey.get("elfro").booths()).containsExactly("A106", "A108");
+        assertThat(byKey.get("compass-properties").booths()).containsExactly("A101", "A102");
+        assertThat(byKey.get("hast-enterprise").booths()).containsExactly("D101");
+        assertThat(byKey.get("wise-plc").booths()).containsExactly("D102");
+        // A105 is held by someone else in this test, as it is in production today.
+        assertThat(byKey.get("blue-power-cable").booths()).isEmpty();
+        assertThat(byKey.get("blue-power-cable").notes())
+                .anyMatch(n -> n.contains("A105") && n.contains("NOT allocated"));
+        assertThat(byKey.get("midroc-construction").booths())
+                .containsExactly("B107", "B108", "B109");
+        assertThat(byKey.get("gemshu-beyene-construction").booths())
+                .containsExactly("C107", "C108", "C109");
+        Booth c101 = booths.findByCodeInIgnoreCase(List.of("C101")).get(0);
+        assertThat(c101.getStatus()).isEqualTo(Booth.Status.HELD);
+        assertThat(c101.getHoldExpiresAt()).isNull();
+        assertThat(c101.getReservation().getId()).isEqualTo(meritRes.getId());
+        // More booths than the package carries online is an organizer decision the report states.
+        assertThat(byKey.get("merit-properties").notes())
+                .anyMatch(n -> n.contains("6 booths allocated"));
+        assertThat(byKey.get("hast-enterprise").notes())
+                .anyMatch(n -> n.contains("D101") && n.contains("premium"));
+
+        // Once the other holder lets A105 go, running the load again gives it to Blue Power.
+        Booth a105 = booths.findByCodeInIgnoreCase(List.of("A105")).get(0);
+        a105.setStatus(Booth.Status.AVAILABLE);
+        a105.setReservation(null);
+        booths.saveAndFlush(a105);
+
+        long orgsBefore = organizations.count();
+        long reservationsBefore = reservations.count();
+        long listingsBefore = listings.count();
+        Report second = seed.apply();
+        assertThat(
+                        second.details().stream()
+                                .filter(d -> d.key().equals("blue-power-cable"))
+                                .findFirst()
+                                .orElseThrow()
+                                .booths())
+                .containsExactly("A105");
+        assertThat(second.organizationsCreated()).isZero();
+        assertThat(organizations.count()).isEqualTo(orgsBefore);
+        assertThat(reservations.count()).isEqualTo(reservationsBefore);
+        assertThat(listings.count()).isEqualTo(listingsBefore);
+        assertThat(second.details())
+                .allSatisfy(d -> assertThat(d.organization()).isEqualTo("existing"));
+    }
+}

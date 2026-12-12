@@ -9,8 +9,8 @@ import lombok.Data;
 @Data
 public class PublicSupportChatRequest {
 
-  @NotEmpty
-  @Size(max = 24)
-  @Valid
-  private List<ChatMessageDto> messages;
+    @NotEmpty
+    @Size(max = 24)
+    @Valid
+    private List<ChatMessageDto> messages;
 }

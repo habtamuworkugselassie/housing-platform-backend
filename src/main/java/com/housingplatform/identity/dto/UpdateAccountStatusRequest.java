@@ -8,6 +8,6 @@ import lombok.Data;
 @Data
 public class UpdateAccountStatusRequest {
 
-  @NotNull(message = "Status is required")
-  private User.UserStatus status;
+    @NotNull(message = "Status is required")
+    private User.UserStatus status;
 }

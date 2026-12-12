@@ -12,37 +12,37 @@ import lombok.Data;
 @Data
 public class ConstructionProjectRequest {
 
-  @NotBlank(message = "Project name is required")
-  private String name;
+    @NotBlank(message = "Project name is required")
+    private String name;
 
-  private String description;
+    private String description;
 
-  private UUID propertyId;
+    private UUID propertyId;
 
-  private UUID buildingId;
+    private UUID buildingId;
 
-  @NotNull(message = "Real estate company ID is required")
-  private UUID realEstateCompanyId;
+    @NotNull(message = "Real estate company ID is required")
+    private UUID realEstateCompanyId;
 
-  private UUID projectManagerId;
+    private UUID projectManagerId;
 
-  @NotNull(message = "Project type is required")
-  private ConstructionProject.ProjectType type;
+    @NotNull(message = "Project type is required")
+    private ConstructionProject.ProjectType type;
 
-  private LocalDate startDate;
+    private LocalDate startDate;
 
-  private LocalDate plannedEndDate;
+    private LocalDate plannedEndDate;
 
-  private BigDecimal budget;
+    private BigDecimal budget;
 
-  @NotNull(message = "Currency is required")
-  private Currency currency;
+    @NotNull(message = "Currency is required")
+    private Currency currency;
 
-  private String locationAddress;
+    private String locationAddress;
 
-  private String locationCity;
+    private String locationCity;
 
-  private String locationState;
+    private String locationState;
 
-  private String locationCountry;
+    private String locationCountry;
 }

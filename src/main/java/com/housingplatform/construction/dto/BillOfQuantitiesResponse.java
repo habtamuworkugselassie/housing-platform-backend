@@ -15,14 +15,14 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BillOfQuantitiesResponse {
-  private UUID id;
-  private UUID propertyId;
-  private UUID projectId;
-  private String name;
-  private String description;
-  private BillOfQuantities.BoQStatus status;
-  private BigDecimal totalEstimatedCost;
-  private List<BoQItemResponse> items;
-  private LocalDateTime createdAt;
-  private LocalDateTime updatedAt;
+    private UUID id;
+    private UUID propertyId;
+    private UUID projectId;
+    private String name;
+    private String description;
+    private BillOfQuantities.BoQStatus status;
+    private BigDecimal totalEstimatedCost;
+    private List<BoQItemResponse> items;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

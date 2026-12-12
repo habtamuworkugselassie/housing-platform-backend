@@ -9,16 +9,16 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 @SpringBootApplication(
-    exclude = {RedisAutoConfiguration.class, RedisRepositoriesAutoConfiguration.class
-      // Redis is conditionally enabled via RedisConfig only when rate limiting is
-      // enabled
-    })
+        exclude = {RedisAutoConfiguration.class, RedisRepositoriesAutoConfiguration.class
+            // Redis is conditionally enabled via RedisConfig only when rate limiting is
+            // enabled
+        })
 @EnableJpaAuditing
 @EnableAsync
 @EnableCaching
 public class HousingPlatformApplication {
 
-  public static void main(String[] args) {
-    SpringApplication.run(HousingPlatformApplication.class, args);
-  }
+    public static void main(String[] args) {
+        SpringApplication.run(HousingPlatformApplication.class, args);
+    }
 }

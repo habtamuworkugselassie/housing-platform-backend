@@ -11,9 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public abstract class BaseIntegrationTest {
 
-  @DynamicPropertySource
-  static void configureProperties(DynamicPropertyRegistry registry) {
-    // H2 configuration is handled by application-test-h2.yml
-    // This method is kept for any future dynamic properties needed
-  }
+    @DynamicPropertySource
+    static void configureProperties(DynamicPropertyRegistry registry) {
+        // H2 configuration is handled by application-test-h2.yml
+        // This method is kept for any future dynamic properties needed
+    }
 }

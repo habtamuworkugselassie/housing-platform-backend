@@ -7,12 +7,12 @@ import org.mapstruct.Mapping;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(
-    componentModel = "spring",
-    nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+        componentModel = "spring",
+        nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 public interface RealEstateAgentMapper {
-  @Mapping(source = "user.id", target = "userId")
-  @Mapping(source = "organization.id", target = "organizationId")
-  @Mapping(target = "user", ignore = true)
-  @Mapping(target = "organization", ignore = true)
-  AgentResponse toResponse(RealEstateAgent agent);
+    @Mapping(source = "user.id", target = "userId")
+    @Mapping(source = "organization.id", target = "organizationId")
+    @Mapping(target = "user", ignore = true)
+    @Mapping(target = "organization", ignore = true)
+    AgentResponse toResponse(RealEstateAgent agent);
 }

@@ -6,14 +6,14 @@ package com.housingplatform.shared.security;
  */
 public class PortalScope {
 
-  public static final String BUYER = "buyer";
-  public static final String BANKER = "banker";
-  public static final String REALTOR = "realtor";
-  public static final String SUPPLIER = "supplier";
-  public static final String ADMIN = "admin";
-  public static final String SUPER_ADMIN = "super_admin";
+    public static final String BUYER = "buyer";
+    public static final String BANKER = "banker";
+    public static final String REALTOR = "realtor";
+    public static final String SUPPLIER = "supplier";
+    public static final String ADMIN = "admin";
+    public static final String SUPER_ADMIN = "super_admin";
 
-  private PortalScope() {
-    // Utility class
-  }
+    private PortalScope() {
+        // Utility class
+    }
 }

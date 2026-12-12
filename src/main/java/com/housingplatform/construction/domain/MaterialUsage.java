@@ -16,51 +16,51 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class MaterialUsage extends BaseAuditEntity {
 
-  @Column(name = "project_id", nullable = false)
-  private UUID projectId;
+    @Column(name = "project_id", nullable = false)
+    private UUID projectId;
 
-  @Column(name = "phase_id")
-  private UUID phaseId; // Optional: specific phase
+    @Column(name = "phase_id")
+    private UUID phaseId; // Optional: specific phase
 
-  @Column(name = "material_id", nullable = false)
-  private UUID materialId;
+    @Column(name = "material_id", nullable = false)
+    private UUID materialId;
 
-  @Column(name = "inventory_id")
-  private UUID inventoryId; // Reference to inventory entry
+    @Column(name = "inventory_id")
+    private UUID inventoryId; // Reference to inventory entry
 
-  @Column(name = "order_id")
-  private UUID orderId; // Reference to order if applicable
+    @Column(name = "order_id")
+    private UUID orderId; // Reference to order if applicable
 
-  @Column(nullable = false, precision = 10, scale = 2)
-  private BigDecimal quantity;
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal quantity;
 
-  @Column(nullable = false)
-  private String unit;
+    @Column(nullable = false)
+    private String unit;
 
-  @Column(name = "unit_cost", precision = 19, scale = 2)
-  private BigDecimal unitCost;
+    @Column(name = "unit_cost", precision = 19, scale = 2)
+    private BigDecimal unitCost;
 
-  @Column(name = "total_cost", precision = 19, scale = 2)
-  private BigDecimal totalCost;
+    @Column(name = "total_cost", precision = 19, scale = 2)
+    private BigDecimal totalCost;
 
-  @Column(name = "usage_date", nullable = false)
-  private LocalDate usageDate;
+    @Column(name = "usage_date", nullable = false)
+    private LocalDate usageDate;
 
-  @Column(name = "used_by")
-  private UUID usedBy; // User ID who recorded the usage
+    @Column(name = "used_by")
+    private UUID usedBy; // User ID who recorded the usage
 
-  @Column(columnDefinition = "TEXT")
-  private String notes;
+    @Column(columnDefinition = "TEXT")
+    private String notes;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
-  private UsageType type;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private UsageType type;
 
-  public enum UsageType {
-    CONSTRUCTION,
-    REPAIR,
-    MAINTENANCE,
-    WASTE,
-    RETURNED
-  }
+    public enum UsageType {
+        CONSTRUCTION,
+        REPAIR,
+        MAINTENANCE,
+        WASTE,
+        RETURNED
+    }
 }

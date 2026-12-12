@@ -11,24 +11,27 @@ import java.util.UUID;
 
 /** Fixtures shared by the marketplace integration tests. */
 final class MarketTestSupport {
-  private MarketTestSupport() {}
+    private MarketTestSupport() {}
 
-  /** Gives the organization a sponsorship running today, which lets it publish without review. */
-  static void sponsor(SponsorshipRepository sponsorships, SponsorshipApplicationRepository applications, Organization org) {
-    Sponsorship s =
-        sponsorships.save(
-            Sponsorship.builder()
-                .name("Gold " + UUID.randomUUID())
-                .type(Sponsorship.SponsorshipType.GOLD)
-                .basePrice(new BigDecimal("100000"))
-                .build());
-    applications.save(
-        SponsorshipApplication.builder()
-            .sponsorship(s)
-            .organization(org)
-            .status(SponsorshipApplication.ApplicationStatus.APPROVED)
-            .startDate(LocalDateTime.now().minusDays(1))
-            .endDate(LocalDateTime.now().plusDays(30))
-            .build());
-  }
+    /** Gives the organization a sponsorship running today, which lets it publish without review. */
+    static void sponsor(
+            SponsorshipRepository sponsorships,
+            SponsorshipApplicationRepository applications,
+            Organization org) {
+        Sponsorship s =
+                sponsorships.save(
+                        Sponsorship.builder()
+                                .name("Gold " + UUID.randomUUID())
+                                .type(Sponsorship.SponsorshipType.GOLD)
+                                .basePrice(new BigDecimal("100000"))
+                                .build());
+        applications.save(
+                SponsorshipApplication.builder()
+                        .sponsorship(s)
+                        .organization(org)
+                        .status(SponsorshipApplication.ApplicationStatus.APPROVED)
+                        .startDate(LocalDateTime.now().minusDays(1))
+                        .endDate(LocalDateTime.now().plusDays(30))
+                        .build());
+    }
 }

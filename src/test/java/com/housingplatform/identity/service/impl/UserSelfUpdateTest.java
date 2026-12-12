@@ -36,64 +36,65 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 @ExtendWith(MockitoExtension.class)
 class UserSelfUpdateTest {
 
-  @Mock private UserRepository userRepository;
-  @Mock private OrganizationRepository organizationRepository;
-  @Mock private RealEstateAgentRepository realEstateAgentRepository;
-  @Mock private MediaAttachmentRepository mediaAttachmentRepository;
-  @Mock private MediaStorageService mediaStorageService;
-  @Mock private PasswordEncoder passwordEncoder;
-  @Spy private UserMapper userMapper = Mappers.getMapper(UserMapper.class);
+    @Mock private UserRepository userRepository;
+    @Mock private OrganizationRepository organizationRepository;
+    @Mock private RealEstateAgentRepository realEstateAgentRepository;
+    @Mock private MediaAttachmentRepository mediaAttachmentRepository;
+    @Mock private MediaStorageService mediaStorageService;
+    @Mock private PasswordEncoder passwordEncoder;
+    @Spy private UserMapper userMapper = Mappers.getMapper(UserMapper.class);
 
-  @InjectMocks private UserServiceImpl service;
+    @InjectMocks private UserServiceImpl service;
 
-  @AfterEach
-  void clear() {
-    SecurityContextHolder.clearContext();
-  }
+    @AfterEach
+    void clear() {
+        SecurityContextHolder.clearContext();
+    }
 
-  @Test
-  void aBuyerCanChangeTheirNameButNotTheirRolesStatusOrEmail() {
-    UUID id = UUID.randomUUID();
-    User buyer =
-        User.builder()
-            .id(id)
-            .email("buyer@example.com")
-            .passwordHash("x")
-            .firstName("Old")
-            .lastName("Name")
-            .status(User.UserStatus.SUSPENDED)
-            .roles(new HashSet<>(Set.of(User.UserRole.BUYER)))
-            .build();
-    signInAs(id, "buyer");
-    when(userRepository.findById(id)).thenReturn(Optional.of(buyer));
-    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-    when(mediaAttachmentRepository.findByUserIdOrderByDisplayOrderAsc(id)).thenReturn(List.of());
+    @Test
+    void aBuyerCanChangeTheirNameButNotTheirRolesStatusOrEmail() {
+        UUID id = UUID.randomUUID();
+        User buyer =
+                User.builder()
+                        .id(id)
+                        .email("buyer@example.com")
+                        .passwordHash("x")
+                        .firstName("Old")
+                        .lastName("Name")
+                        .status(User.UserStatus.SUSPENDED)
+                        .roles(new HashSet<>(Set.of(User.UserRole.BUYER)))
+                        .build();
+        signInAs(id, "buyer");
+        when(userRepository.findById(id)).thenReturn(Optional.of(buyer));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(mediaAttachmentRepository.findByUserIdOrderByDisplayOrderAsc(id))
+                .thenReturn(List.of());
 
-    UserUpdateRequest request = new UserUpdateRequest();
-    request.setFirstName("New");
-    request.setRoles(Set.of(User.UserRole.SUPER_ADMIN));
-    request.setStatus(User.UserStatus.ACTIVE);
-    request.setEnabled(true);
-    request.setEmail("someone-else@example.com");
+        UserUpdateRequest request = new UserUpdateRequest();
+        request.setFirstName("New");
+        request.setRoles(Set.of(User.UserRole.SUPER_ADMIN));
+        request.setStatus(User.UserStatus.ACTIVE);
+        request.setEnabled(true);
+        request.setEmail("someone-else@example.com");
 
-    UserResponse response = service.updateUser(id, request);
+        UserResponse response = service.updateUser(id, request);
 
-    assertThat(buyer.getFirstName()).isEqualTo("New");
-    assertThat(buyer.getRoles()).containsExactly(User.UserRole.BUYER);
-    assertThat(buyer.getStatus()).isEqualTo(User.UserStatus.SUSPENDED);
-    assertThat(buyer.getEmail()).isEqualTo("buyer@example.com");
-    assertThat(response.getRoles()).containsExactly(User.UserRole.BUYER);
-  }
+        assertThat(buyer.getFirstName()).isEqualTo("New");
+        assertThat(buyer.getRoles()).containsExactly(User.UserRole.BUYER);
+        assertThat(buyer.getStatus()).isEqualTo(User.UserStatus.SUSPENDED);
+        assertThat(buyer.getEmail()).isEqualTo("buyer@example.com");
+        assertThat(response.getRoles()).containsExactly(User.UserRole.BUYER);
+    }
 
-  private static void signInAs(UUID id, String scope) {
-    Jwt jwt =
-        Jwt.withTokenValue("t")
-            .header("alg", "none")
-            .subject(id.toString())
-            .claim("scope", scope)
-            .issuedAt(Instant.now())
-            .expiresAt(Instant.now().plusSeconds(60))
-            .build();
-    SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
-  }
+    private static void signInAs(UUID id, String scope) {
+        Jwt jwt =
+                Jwt.withTokenValue("t")
+                        .header("alg", "none")
+                        .subject(id.toString())
+                        .claim("scope", scope)
+                        .issuedAt(Instant.now())
+                        .expiresAt(Instant.now().plusSeconds(60))
+                        .build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
+    }
 }

@@ -25,41 +25,41 @@ import org.springframework.web.multipart.MultipartFile;
 @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
 public class ExhibitionVideoFeedbackController {
 
-  private final ExhibitionVideoFeedbackService service;
+    private final ExhibitionVideoFeedbackService service;
 
-  @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-  @Operation(
-      summary = "Submit a video testimonial",
-      description =
-          "Anonymous, public. Whether the clip is published immediately or held for moderation is"
-              + " controlled by the exhibitionFeedbackAutoPublish display setting.")
-  public ResponseEntity<VideoFeedbackResponse> submit(
-      @RequestParam("name") String name,
-      @RequestParam("email") String email,
-      @RequestParam(value = "role", required = false) String role,
-      @RequestParam(value = "company", required = false) String company,
-      @RequestParam(value = "caption", required = false) String caption,
-      @RequestParam("file") MultipartFile file,
-      HttpServletRequest request) {
-    return ResponseEntity.status(HttpStatus.CREATED)
-        .body(service.submit(name, email, role, company, caption, file, clientIp(request)));
-  }
-
-  @GetMapping
-  @Operation(
-      summary = "List approved video feedback",
-      description = "Public feed of approved clips.")
-  public ResponseEntity<Page<VideoFeedbackResponse>> listApproved(
-      @PageableDefault(size = 12, sort = "createdAt", direction = Sort.Direction.DESC)
-          Pageable pageable) {
-    return ResponseEntity.ok(service.listApproved(pageable));
-  }
-
-  private static String clientIp(HttpServletRequest req) {
-    String xff = req.getHeader("X-Forwarded-For");
-    if (xff != null && !xff.isBlank()) {
-      return xff.split(",")[0].trim();
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(
+            summary = "Submit a video testimonial",
+            description =
+                    "Anonymous, public. Whether the clip is published immediately or held for moderation is"
+                            + " controlled by the exhibitionFeedbackAutoPublish display setting.")
+    public ResponseEntity<VideoFeedbackResponse> submit(
+            @RequestParam("name") String name,
+            @RequestParam("email") String email,
+            @RequestParam(value = "role", required = false) String role,
+            @RequestParam(value = "company", required = false) String company,
+            @RequestParam(value = "caption", required = false) String caption,
+            @RequestParam("file") MultipartFile file,
+            HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(service.submit(name, email, role, company, caption, file, clientIp(request)));
     }
-    return req.getRemoteAddr();
-  }
+
+    @GetMapping
+    @Operation(
+            summary = "List approved video feedback",
+            description = "Public feed of approved clips.")
+    public ResponseEntity<Page<VideoFeedbackResponse>> listApproved(
+            @PageableDefault(size = 12, sort = "createdAt", direction = Sort.Direction.DESC)
+                    Pageable pageable) {
+        return ResponseEntity.ok(service.listApproved(pageable));
+    }
+
+    private static String clientIp(HttpServletRequest req) {
+        String xff = req.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            return xff.split(",")[0].trim();
+        }
+        return req.getRemoteAddr();
+    }
 }

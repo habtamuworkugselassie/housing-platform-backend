@@ -16,23 +16,23 @@ import lombok.experimental.SuperBuilder;
 
 @Entity
 @Table(
-    name = "property_conversations",
-    uniqueConstraints = @UniqueConstraint(columnNames = {"buyer_user_id", "property_id"}))
+        name = "property_conversations",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"buyer_user_id", "property_id"}))
 @Getter
 @Setter
 @NoArgsConstructor
 @SuperBuilder
 public class PropertyConversation extends BaseAuditEntity {
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "buyer_user_id", nullable = false)
-  private User buyer;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "buyer_user_id", nullable = false)
+    private User buyer;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "agent_id", nullable = false)
-  private RealEstateAgent agent;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "agent_id", nullable = false)
+    private RealEstateAgent agent;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "property_id", nullable = false)
-  private Property property;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "property_id", nullable = false)
+    private Property property;
 }

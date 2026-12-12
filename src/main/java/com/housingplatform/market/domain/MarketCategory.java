@@ -24,70 +24,70 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class MarketCategory extends BaseAuditEntity {
 
-  public enum Kind {
-    PRODUCT,
-    SERVICE
-  }
+    public enum Kind {
+        PRODUCT,
+        SERVICE
+    }
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "parent_id")
-  private MarketCategory parent;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id")
+    private MarketCategory parent;
 
-  @Column(nullable = false, unique = true, length = 100)
-  private String slug;
+    @Column(nullable = false, unique = true, length = 100)
+    private String slug;
 
-  @Column(name = "name_en", nullable = false)
-  private String nameEn;
+    @Column(name = "name_en", nullable = false)
+    private String nameEn;
 
-  @Column(name = "name_am")
-  private String nameAm;
+    @Column(name = "name_am")
+    private String nameAm;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 20)
-  @Builder.Default
-  private Kind kind = Kind.PRODUCT;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private Kind kind = Kind.PRODUCT;
 
-  /** Comma-separated {@link Organization.OrganizationType} names. */
-  @Column(name = "allowed_org_types", nullable = false, length = 500)
-  @Builder.Default
-  private String allowedOrgTypes = "SUPPLIER";
+    /** Comma-separated {@link Organization.OrganizationType} names. */
+    @Column(name = "allowed_org_types", nullable = false, length = 500)
+    @Builder.Default
+    private String allowedOrgTypes = "SUPPLIER";
 
-  @Column(name = "base_unit", length = 40)
-  private String baseUnit;
+    @Column(name = "base_unit", length = 40)
+    private String baseUnit;
 
-  /** JSON array of attribute definitions; see {@code MarketDtos.AttributeDef}. */
-  @Column(name = "attribute_schema", columnDefinition = "TEXT")
-  private String attributeSchema;
+    /** JSON array of attribute definitions; see {@code MarketDtos.AttributeDef}. */
+    @Column(name = "attribute_schema", columnDefinition = "TEXT")
+    private String attributeSchema;
 
-  @Column(nullable = false)
-  @Builder.Default
-  private boolean tenderable = false;
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean tenderable = false;
 
-  @Column(name = "sort_order", nullable = false)
-  @Builder.Default
-  private int sortOrder = 0;
+    @Column(name = "sort_order", nullable = false)
+    @Builder.Default
+    private int sortOrder = 0;
 
-  @Column(nullable = false)
-  @Builder.Default
-  private boolean active = true;
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean active = true;
 
-  @Column(name = "legacy_subcategory_id")
-  private UUID legacySubcategoryId;
+    @Column(name = "legacy_subcategory_id")
+    private UUID legacySubcategoryId;
 
-  public Set<Organization.OrganizationType> allowedTypes() {
-    if (allowedOrgTypes == null || allowedOrgTypes.isBlank()) return Set.of();
-    return Arrays.stream(allowedOrgTypes.split(","))
-        .map(String::trim)
-        .filter(s -> !s.isEmpty())
-        .map(Organization.OrganizationType::fromValue)
-        .collect(Collectors.toCollection(LinkedHashSet::new));
-  }
+    public Set<Organization.OrganizationType> allowedTypes() {
+        if (allowedOrgTypes == null || allowedOrgTypes.isBlank()) return Set.of();
+        return Arrays.stream(allowedOrgTypes.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(Organization.OrganizationType::fromValue)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
 
-  public boolean allows(Organization.OrganizationType type) {
-    return type != null && allowedTypes().contains(type);
-  }
+    public boolean allows(Organization.OrganizationType type) {
+        return type != null && allowedTypes().contains(type);
+    }
 
-  public boolean isGroup() {
-    return parent == null;
-  }
+    public boolean isGroup() {
+        return parent == null;
+    }
 }

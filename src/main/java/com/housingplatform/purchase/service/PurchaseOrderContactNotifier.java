@@ -8,5 +8,5 @@ import com.housingplatform.purchase.domain.PropertyPurchaseOrder;
  * provider means replacing that bean, not touching the order workflow.
  */
 public interface PurchaseOrderContactNotifier {
-  void notifyBuyer(PropertyPurchaseOrder order, String subject, String message);
+    void notifyBuyer(PropertyPurchaseOrder order, String subject, String message);
 }

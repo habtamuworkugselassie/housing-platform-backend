@@ -9,10 +9,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ExhibitionVideoFeedbackRepository
-    extends JpaRepository<ExhibitionVideoFeedback, UUID> {
+        extends JpaRepository<ExhibitionVideoFeedback, UUID> {
 
-  Page<ExhibitionVideoFeedback> findByStatus(FeedbackStatus status, Pageable pageable);
+    Page<ExhibitionVideoFeedback> findByStatus(FeedbackStatus status, Pageable pageable);
 
-  /** Abuse guard: how many videos this IP submitted since the given instant. */
-  long countBySubmitterIpAndCreatedAtAfter(String submitterIp, LocalDateTime after);
+    /** Abuse guard: how many videos this IP submitted since the given instant. */
+    long countBySubmitterIpAndCreatedAtAfter(String submitterIp, LocalDateTime after);
 }

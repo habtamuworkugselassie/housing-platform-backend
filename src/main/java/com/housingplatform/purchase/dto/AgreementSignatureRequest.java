@@ -11,16 +11,17 @@ import lombok.Data;
 @Data
 public class AgreementSignatureRequest {
 
-  /**
-   * The template (id + version) the buyer read, as returned by the preview or the agreement itself.
-   */
-  @NotNull(message = "Agreement template ID is required")
-  private UUID templateId;
+    /**
+     * The template (id + version) the buyer read, as returned by the preview or the agreement
+     * itself.
+     */
+    @NotNull(message = "Agreement template ID is required")
+    private UUID templateId;
 
-  @AssertTrue(message = "The agreement must be accepted")
-  private boolean accepted;
+    @AssertTrue(message = "The agreement must be accepted")
+    private boolean accepted;
 
-  @NotBlank(message = "Signatory full name is required")
-  @Size(max = 255)
-  private String signatoryFullName;
+    @NotBlank(message = "Signatory full name is required")
+    @Size(max = 255)
+    private String signatoryFullName;
 }

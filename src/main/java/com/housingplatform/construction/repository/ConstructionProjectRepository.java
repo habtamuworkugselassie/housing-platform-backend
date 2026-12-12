@@ -13,32 +13,32 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ConstructionProjectRepository extends JpaRepository<ConstructionProject, UUID> {
 
-  Page<ConstructionProject> findByRealEstateCompanyId(UUID companyId, Pageable pageable);
+    Page<ConstructionProject> findByRealEstateCompanyId(UUID companyId, Pageable pageable);
 
-  List<ConstructionProject> findByPropertyId(UUID propertyId);
+    List<ConstructionProject> findByPropertyId(UUID propertyId);
 
-  List<ConstructionProject> findByBuildingId(UUID buildingId);
+    List<ConstructionProject> findByBuildingId(UUID buildingId);
 
-  Page<ConstructionProject> findByStatus(
-      ConstructionProject.ProjectStatus status, Pageable pageable);
+    Page<ConstructionProject> findByStatus(
+            ConstructionProject.ProjectStatus status, Pageable pageable);
 
-  @Query(
-      "SELECT p FROM ConstructionProject p WHERE p.realEstateCompanyId = :companyId AND p.status = :status")
-  Page<ConstructionProject> findByCompanyAndStatus(
-      @Param("companyId") UUID companyId,
-      @Param("status") ConstructionProject.ProjectStatus status,
-      Pageable pageable);
+    @Query(
+            "SELECT p FROM ConstructionProject p WHERE p.realEstateCompanyId = :companyId AND p.status = :status")
+    Page<ConstructionProject> findByCompanyAndStatus(
+            @Param("companyId") UUID companyId,
+            @Param("status") ConstructionProject.ProjectStatus status,
+            Pageable pageable);
 
-  @Query("SELECT p FROM ConstructionProject p WHERE p.projectManagerId = :managerId")
-  Page<ConstructionProject> findByProjectManagerId(
-      @Param("managerId") UUID managerId, Pageable pageable);
+    @Query("SELECT p FROM ConstructionProject p WHERE p.projectManagerId = :managerId")
+    Page<ConstructionProject> findByProjectManagerId(
+            @Param("managerId") UUID managerId, Pageable pageable);
 
-  Page<ConstructionProject> findByProjectManagerIdAndRealEstateCompanyId(
-      UUID managerId, UUID companyId, Pageable pageable);
+    Page<ConstructionProject> findByProjectManagerIdAndRealEstateCompanyId(
+            UUID managerId, UUID companyId, Pageable pageable);
 
-  @Query("SELECT p.id FROM ConstructionProject p WHERE p.realEstateCompanyId = :companyId")
-  List<UUID> findIdsByCompanyId(@Param("companyId") UUID companyId);
+    @Query("SELECT p.id FROM ConstructionProject p WHERE p.realEstateCompanyId = :companyId")
+    List<UUID> findIdsByCompanyId(@Param("companyId") UUID companyId);
 
-  @Query("SELECT p.id FROM ConstructionProject p WHERE p.projectManagerId = :managerId")
-  List<UUID> findIdsByProjectManagerId(@Param("managerId") UUID managerId);
+    @Query("SELECT p.id FROM ConstructionProject p WHERE p.projectManagerId = :managerId")
+    List<UUID> findIdsByProjectManagerId(@Param("managerId") UUID managerId);
 }

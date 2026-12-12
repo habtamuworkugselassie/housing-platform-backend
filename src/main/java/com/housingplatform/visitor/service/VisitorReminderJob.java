@@ -20,31 +20,31 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class VisitorReminderJob {
 
-  private final VisitorRegistrationRepository repository;
-  private final VisitorBadgeMailService mail;
+    private final VisitorRegistrationRepository repository;
+    private final VisitorBadgeMailService mail;
 
-  @Value("${app.visitor.reminder-from:2027-01-07}")
-  private String reminderFrom;
+    @Value("${app.visitor.reminder-from:2027-01-07}")
+    private String reminderFrom;
 
-  @Value("${app.visitor.reminder-until:2027-01-12}")
-  private String reminderUntil;
+    @Value("${app.visitor.reminder-until:2027-01-12}")
+    private String reminderUntil;
 
-  @Scheduled(cron = "0 15 8-18 * * *", zone = "Africa/Addis_Ababa")
-  public void run() {
-    LocalDate today = LocalDate.now(ZoneId.of("Africa/Addis_Ababa"));
-    if (today.isBefore(LocalDate.parse(reminderFrom))
-        || today.isAfter(LocalDate.parse(reminderUntil))) return;
-    List<VisitorRegistration> due =
-        repository.findTop200ByStatusAndReminderSentAtIsNullOrderByCreatedAtAsc(
-            VisitorRegistration.Status.REGISTERED);
-    int sent = 0;
-    for (VisitorRegistration v : due) {
-      try {
-        if (mail.sendReminder(v)) sent++;
-      } catch (Exception e) {
-        log.warn("Visitor reminder to {} failed: {}", v.getEmail(), e.getMessage());
-      }
+    @Scheduled(cron = "0 15 8-18 * * *", zone = "Africa/Addis_Ababa")
+    public void run() {
+        LocalDate today = LocalDate.now(ZoneId.of("Africa/Addis_Ababa"));
+        if (today.isBefore(LocalDate.parse(reminderFrom))
+                || today.isAfter(LocalDate.parse(reminderUntil))) return;
+        List<VisitorRegistration> due =
+                repository.findTop200ByStatusAndReminderSentAtIsNullOrderByCreatedAtAsc(
+                        VisitorRegistration.Status.REGISTERED);
+        int sent = 0;
+        for (VisitorRegistration v : due) {
+            try {
+                if (mail.sendReminder(v)) sent++;
+            } catch (Exception e) {
+                log.warn("Visitor reminder to {} failed: {}", v.getEmail(), e.getMessage());
+            }
+        }
+        if (sent > 0) log.info("Sent {} visitor reminder(s)", sent);
     }
-    if (sent > 0) log.info("Sent {} visitor reminder(s)", sent);
-  }
 }

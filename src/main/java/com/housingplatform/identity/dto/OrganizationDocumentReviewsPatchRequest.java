@@ -7,15 +7,15 @@ import lombok.Data;
 @Data
 public class OrganizationDocumentReviewsPatchRequest {
 
-  private OrganizationDocumentReviewStatus businessRegistrationReviewStatus;
-  private String businessRegistrationReviewComment;
+    private OrganizationDocumentReviewStatus businessRegistrationReviewStatus;
+    private String businessRegistrationReviewComment;
 
-  private OrganizationDocumentReviewStatus licenseReviewStatus;
-  private String licenseReviewComment;
+    private OrganizationDocumentReviewStatus licenseReviewStatus;
+    private String licenseReviewComment;
 
-  private OrganizationDocumentReviewStatus vatRegistrationReviewStatus;
-  private String vatRegistrationReviewComment;
+    private OrganizationDocumentReviewStatus vatRegistrationReviewStatus;
+    private String vatRegistrationReviewComment;
 
-  private OrganizationDocumentReviewStatus tinRegistrationReviewStatus;
-  private String tinRegistrationReviewComment;
+    private OrganizationDocumentReviewStatus tinRegistrationReviewStatus;
+    private String tinRegistrationReviewComment;
 }

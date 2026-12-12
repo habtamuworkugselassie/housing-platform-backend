@@ -28,102 +28,106 @@ import org.springframework.web.bind.annotation.*;
 @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
 public class MaterialOrderController {
 
-  private final MaterialOrderService orderService;
+    private final MaterialOrderService orderService;
 
-  @PostMapping
-  @AuthActionScope("construction.orders.create")
-  @Operation(summary = "Create material order", description = "Create a new material order")
-  public ResponseEntity<MaterialOrderResponse> createOrder(
-      @Valid @RequestBody MaterialOrderRequest request) {
-    UUID userId = UserContext.getCurrentUserId();
-    MaterialOrderResponse created = orderService.createOrder(userId, request);
-    return ResponseEntity.status(HttpStatus.CREATED).body(created);
-  }
-
-  @GetMapping("/{id}")
-  @Operation(summary = "Get order by ID", description = "Retrieve material order information by ID")
-  public ResponseEntity<MaterialOrderResponse> getOrderById(@PathVariable UUID id) {
-    MaterialOrderResponse order = orderService.getOrderById(id);
-    return ResponseEntity.ok(order);
-  }
-
-  @GetMapping("/order-number/{orderNumber}")
-  @Operation(
-      summary = "Get order by order number",
-      description = "Retrieve material order by order number")
-  public ResponseEntity<MaterialOrderResponse> getOrderByOrderNumber(
-      @PathVariable String orderNumber) {
-    MaterialOrderResponse order = orderService.getOrderByOrderNumber(orderNumber);
-    return ResponseEntity.ok(order);
-  }
-
-  @GetMapping
-  @Operation(
-      summary = "List orders",
-      description = "Retrieve material orders with optional filtering")
-  public ResponseEntity<Page<MaterialOrderResponse>> getOrders(
-      @RequestParam(required = false) UUID supplierId,
-      @RequestParam(required = false) UUID projectId,
-      @RequestParam(required = false) MaterialOrder.OrderStatus status,
-      @RequestParam(defaultValue = "0") Integer page,
-      @RequestParam(defaultValue = "20") Integer size) {
-    Pageable pageable = PageRequest.of(page, size);
-    Page<MaterialOrderResponse> orders;
-
-    if (supplierId != null) {
-      orders = orderService.getOrdersBySupplier(supplierId, status, pageable);
-    } else if (projectId != null) {
-      orders = orderService.getOrdersByProject(projectId, pageable);
-    } else {
-      orders = orderService.getMyOrders(status, pageable);
+    @PostMapping
+    @AuthActionScope("construction.orders.create")
+    @Operation(summary = "Create material order", description = "Create a new material order")
+    public ResponseEntity<MaterialOrderResponse> createOrder(
+            @Valid @RequestBody MaterialOrderRequest request) {
+        UUID userId = UserContext.getCurrentUserId();
+        MaterialOrderResponse created = orderService.createOrder(userId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
-    return ResponseEntity.ok(orders);
-  }
+    @GetMapping("/{id}")
+    @Operation(
+            summary = "Get order by ID",
+            description = "Retrieve material order information by ID")
+    public ResponseEntity<MaterialOrderResponse> getOrderById(@PathVariable UUID id) {
+        MaterialOrderResponse order = orderService.getOrderById(id);
+        return ResponseEntity.ok(order);
+    }
 
-  @PutMapping("/{id}/status")
-  @AuthActionScope("construction.orders.update")
-  @Operation(summary = "Update order status", description = "Update the status of a material order")
-  public ResponseEntity<MaterialOrderResponse> updateOrderStatus(
-      @PathVariable UUID id, @RequestParam MaterialOrder.OrderStatus status) {
-    MaterialOrderResponse updated = orderService.updateOrderStatus(id, status);
-    return ResponseEntity.ok(updated);
-  }
+    @GetMapping("/order-number/{orderNumber}")
+    @Operation(
+            summary = "Get order by order number",
+            description = "Retrieve material order by order number")
+    public ResponseEntity<MaterialOrderResponse> getOrderByOrderNumber(
+            @PathVariable String orderNumber) {
+        MaterialOrderResponse order = orderService.getOrderByOrderNumber(orderNumber);
+        return ResponseEntity.ok(order);
+    }
 
-  @PutMapping("/{id}/delivery")
-  @AuthActionScope("construction.orders.update")
-  @Operation(
-      summary = "Update order delivery",
-      description = "Record delivery date for a material order")
-  public ResponseEntity<MaterialOrderResponse> updateOrderDelivery(
-      @PathVariable UUID id,
-      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate deliveryDate) {
-    MaterialOrderResponse updated = orderService.updateOrderDelivery(id, deliveryDate);
-    return ResponseEntity.ok(updated);
-  }
+    @GetMapping
+    @Operation(
+            summary = "List orders",
+            description = "Retrieve material orders with optional filtering")
+    public ResponseEntity<Page<MaterialOrderResponse>> getOrders(
+            @RequestParam(required = false) UUID supplierId,
+            @RequestParam(required = false) UUID projectId,
+            @RequestParam(required = false) MaterialOrder.OrderStatus status,
+            @RequestParam(defaultValue = "0") Integer page,
+            @RequestParam(defaultValue = "20") Integer size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<MaterialOrderResponse> orders;
 
-  @PutMapping("/{orderId}/items/{itemId}/receive")
-  @AuthActionScope("construction.orders.update")
-  @Operation(
-      summary = "Receive order items",
-      description = "Record received quantity for order items")
-  public ResponseEntity<MaterialOrderResponse> receiveOrderItems(
-      @PathVariable UUID orderId,
-      @PathVariable UUID itemId,
-      @RequestParam java.math.BigDecimal receivedQuantity) {
-    MaterialOrderResponse updated =
-        orderService.receiveOrderItems(orderId, itemId, receivedQuantity);
-    return ResponseEntity.ok(updated);
-  }
+        if (supplierId != null) {
+            orders = orderService.getOrdersBySupplier(supplierId, status, pageable);
+        } else if (projectId != null) {
+            orders = orderService.getOrdersByProject(projectId, pageable);
+        } else {
+            orders = orderService.getMyOrders(status, pageable);
+        }
 
-  @DeleteMapping("/{id}")
-  @AuthActionScope("construction.orders.delete")
-  @Operation(
-      summary = "Delete order",
-      description = "Delete a material order (only draft orders can be deleted)")
-  public ResponseEntity<Void> deleteOrder(@PathVariable UUID id) {
-    UUID userId = UserContext.getCurrentUserId();
-    orderService.deleteOrder(userId, id);
-    return ResponseEntity.noContent().build();
-  }
+        return ResponseEntity.ok(orders);
+    }
+
+    @PutMapping("/{id}/status")
+    @AuthActionScope("construction.orders.update")
+    @Operation(
+            summary = "Update order status",
+            description = "Update the status of a material order")
+    public ResponseEntity<MaterialOrderResponse> updateOrderStatus(
+            @PathVariable UUID id, @RequestParam MaterialOrder.OrderStatus status) {
+        MaterialOrderResponse updated = orderService.updateOrderStatus(id, status);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PutMapping("/{id}/delivery")
+    @AuthActionScope("construction.orders.update")
+    @Operation(
+            summary = "Update order delivery",
+            description = "Record delivery date for a material order")
+    public ResponseEntity<MaterialOrderResponse> updateOrderDelivery(
+            @PathVariable UUID id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate deliveryDate) {
+        MaterialOrderResponse updated = orderService.updateOrderDelivery(id, deliveryDate);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PutMapping("/{orderId}/items/{itemId}/receive")
+    @AuthActionScope("construction.orders.update")
+    @Operation(
+            summary = "Receive order items",
+            description = "Record received quantity for order items")
+    public ResponseEntity<MaterialOrderResponse> receiveOrderItems(
+            @PathVariable UUID orderId,
+            @PathVariable UUID itemId,
+            @RequestParam java.math.BigDecimal receivedQuantity) {
+        MaterialOrderResponse updated =
+                orderService.receiveOrderItems(orderId, itemId, receivedQuantity);
+        return ResponseEntity.ok(updated);
+    }
+
+    @DeleteMapping("/{id}")
+    @AuthActionScope("construction.orders.delete")
+    @Operation(
+            summary = "Delete order",
+            description = "Delete a material order (only draft orders can be deleted)")
+    public ResponseEntity<Void> deleteOrder(@PathVariable UUID id) {
+        UUID userId = UserContext.getCurrentUserId();
+        orderService.deleteOrder(userId, id);
+        return ResponseEntity.noContent().build();
+    }
 }

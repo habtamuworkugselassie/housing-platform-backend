@@ -22,19 +22,19 @@ import lombok.Setter;
 @Builder
 public class SiteSetting {
 
-  @Id
-  @Column(name = "setting_key", length = 64, nullable = false)
-  private String settingKey;
+    @Id
+    @Column(name = "setting_key", length = 64, nullable = false)
+    private String settingKey;
 
-  @Column(name = "setting_value", nullable = false, columnDefinition = "TEXT")
-  private String settingValue;
+    @Column(name = "setting_value", nullable = false, columnDefinition = "TEXT")
+    private String settingValue;
 
-  @Column(name = "updated_at", nullable = false)
-  private LocalDateTime updatedAt;
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
 
-  @PrePersist
-  @PreUpdate
-  void touchUpdatedAt() {
-    this.updatedAt = LocalDateTime.now();
-  }
+    @PrePersist
+    @PreUpdate
+    void touchUpdatedAt() {
+        this.updatedAt = LocalDateTime.now();
+    }
 }

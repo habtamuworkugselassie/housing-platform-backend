@@ -14,17 +14,17 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class MaterialResponse {
-  private UUID id;
-  private UUID supplierId;
-  private String name;
-  private String description;
-  private String category;
-  private String unit;
-  private BigDecimal unitPrice;
-  private Integer availableQuantity;
-  private Material.MaterialStatus status;
-  private String brand;
-  private String specifications;
-  private LocalDateTime createdAt;
-  private LocalDateTime updatedAt;
+    private UUID id;
+    private UUID supplierId;
+    private String name;
+    private String description;
+    private String category;
+    private String unit;
+    private BigDecimal unitPrice;
+    private Integer availableQuantity;
+    private Material.MaterialStatus status;
+    private String brand;
+    private String specifications;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

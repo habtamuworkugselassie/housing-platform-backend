@@ -25,26 +25,26 @@ import org.springframework.web.bind.annotation.RestController;
 @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
 public class AdminController {
 
-  private final AdminService adminService;
-  private final OrganizationService organizationService;
+    private final AdminService adminService;
+    private final OrganizationService organizationService;
 
-  @GetMapping("/stats")
-  @Operation(
-      summary = "Get admin dashboard statistics",
-      description = "Retrieve statistics for the admin dashboard (admin only)")
-  public ResponseEntity<AdminStatsResponse> getStats() {
-    AdminStatsResponse stats = adminService.getStats();
-    return ResponseEntity.ok(stats);
-  }
+    @GetMapping("/stats")
+    @Operation(
+            summary = "Get admin dashboard statistics",
+            description = "Retrieve statistics for the admin dashboard (admin only)")
+    public ResponseEntity<AdminStatsResponse> getStats() {
+        AdminStatsResponse stats = adminService.getStats();
+        return ResponseEntity.ok(stats);
+    }
 
-  @PostMapping("/organizations")
-  @Operation(
-      summary = "Register organization (admin)",
-      description =
-          "Create a new organization (REAL_ESTATE_COMPANY, BANK, SUPPLIER, CONTRACTOR, DEVELOPER, INSURANCE, CONSULTANT_ARCHITECT, FINISHING_CONTRACTOR, MEDIA_COMPANY) with full details. Optionally set initial status (e.g. APPROVED).")
-  public ResponseEntity<OrganizationResponse> registerOrganization(
-      @Valid @RequestBody AdminOrganizationCreateRequest request) {
-    OrganizationResponse created = organizationService.createOrganizationAsAdmin(request);
-    return ResponseEntity.status(HttpStatus.CREATED).body(created);
-  }
+    @PostMapping("/organizations")
+    @Operation(
+            summary = "Register organization (admin)",
+            description =
+                    "Create a new organization (REAL_ESTATE_COMPANY, BANK, SUPPLIER, CONTRACTOR, DEVELOPER, INSURANCE, CONSULTANT_ARCHITECT, FINISHING_CONTRACTOR, MEDIA_COMPANY) with full details. Optionally set initial status (e.g. APPROVED).")
+    public ResponseEntity<OrganizationResponse> registerOrganization(
+            @Valid @RequestBody AdminOrganizationCreateRequest request) {
+        OrganizationResponse created = organizationService.createOrganizationAsAdmin(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
 }

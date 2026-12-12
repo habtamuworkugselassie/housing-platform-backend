@@ -20,41 +20,41 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class PurchaseAgreementController {
 
-  private final PurchaseAgreementService agreementService;
-  private final PurchaseOrderActorResolver actors;
+    private final PurchaseAgreementService agreementService;
+    private final PurchaseOrderActorResolver actors;
 
-  @GetMapping
-  @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
-  @Operation(summary = "List the agreements on a purchase order", description = "Without content")
-  public ResponseEntity<List<PurchaseAgreementResponse>> list(@PathVariable UUID orderId) {
-    return ResponseEntity.ok(agreementService.list(actors.current(), orderId));
-  }
+    @GetMapping
+    @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
+    @Operation(summary = "List the agreements on a purchase order", description = "Without content")
+    public ResponseEntity<List<PurchaseAgreementResponse>> list(@PathVariable UUID orderId) {
+        return ResponseEntity.ok(agreementService.list(actors.current(), orderId));
+    }
 
-  @GetMapping("/{agreementId}")
-  @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
-  @Operation(summary = "Get one agreement with its signed text and fingerprint")
-  public ResponseEntity<PurchaseAgreementResponse> get(
-      @PathVariable UUID orderId, @PathVariable UUID agreementId) {
-    return ResponseEntity.ok(agreementService.get(actors.current(), orderId, agreementId));
-  }
+    @GetMapping("/{agreementId}")
+    @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
+    @Operation(summary = "Get one agreement with its signed text and fingerprint")
+    public ResponseEntity<PurchaseAgreementResponse> get(
+            @PathVariable UUID orderId, @PathVariable UUID agreementId) {
+        return ResponseEntity.ok(agreementService.get(actors.current(), orderId, agreementId));
+    }
 
-  @PostMapping("/{agreementId}/sign")
-  @AuthPolicyScope(AuthPolicyScope.Policy.BUYER_SECURED)
-  @Operation(
-      summary = "Buyer signs a follow-up agreement",
-      description =
-          "The Promise to Purchase is signed inside order creation; this signs the ones issued later")
-  public ResponseEntity<PurchaseAgreementResponse> sign(
-      @PathVariable UUID orderId,
-      @PathVariable UUID agreementId,
-      @Valid @RequestBody AgreementSignatureRequest request,
-      HttpServletRequest http) {
-    return ResponseEntity.ok(
-        agreementService.sign(
-            actors.current(),
-            orderId,
-            agreementId,
-            request,
-            SignatureEvidenceExtractor.from(http)));
-  }
+    @PostMapping("/{agreementId}/sign")
+    @AuthPolicyScope(AuthPolicyScope.Policy.BUYER_SECURED)
+    @Operation(
+            summary = "Buyer signs a follow-up agreement",
+            description =
+                    "The Promise to Purchase is signed inside order creation; this signs the ones issued later")
+    public ResponseEntity<PurchaseAgreementResponse> sign(
+            @PathVariable UUID orderId,
+            @PathVariable UUID agreementId,
+            @Valid @RequestBody AgreementSignatureRequest request,
+            HttpServletRequest http) {
+        return ResponseEntity.ok(
+                agreementService.sign(
+                        actors.current(),
+                        orderId,
+                        agreementId,
+                        request,
+                        SignatureEvidenceExtractor.from(http)));
+    }
 }

@@ -9,39 +9,39 @@ import lombok.Data;
 @Data
 public class MaterialInventoryResponse {
 
-  private UUID id;
+    private UUID id;
 
-  private UUID materialId;
+    private UUID materialId;
 
-  private String materialName;
+    private String materialName;
 
-  private UUID projectId;
+    private UUID projectId;
 
-  private String projectName;
+    private String projectName;
 
-  private String warehouseLocation;
+    private String warehouseLocation;
 
-  private BigDecimal quantity;
+    private BigDecimal quantity;
 
-  private BigDecimal reservedQuantity;
+    private BigDecimal reservedQuantity;
 
-  private BigDecimal availableQuantity;
+    private BigDecimal availableQuantity;
 
-  private BigDecimal minimumStockLevel;
+    private BigDecimal minimumStockLevel;
 
-  private BigDecimal maximumStockLevel;
+    private BigDecimal maximumStockLevel;
 
-  private BigDecimal unitCost;
+    private BigDecimal unitCost;
 
-  private BigDecimal totalValue;
+    private BigDecimal totalValue;
 
-  private String unit;
+    private String unit;
 
-  private MaterialInventory.InventoryStatus status;
+    private MaterialInventory.InventoryStatus status;
 
-  private String notes;
+    private String notes;
 
-  private LocalDateTime createdAt;
+    private LocalDateTime createdAt;
 
-  private LocalDateTime updatedAt;
+    private LocalDateTime updatedAt;
 }

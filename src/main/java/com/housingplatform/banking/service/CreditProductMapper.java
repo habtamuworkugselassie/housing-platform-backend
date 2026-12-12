@@ -8,12 +8,12 @@ import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(
-    componentModel = "spring",
-    nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+        componentModel = "spring",
+        nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 public interface CreditProductMapper {
-  CreditProduct toEntity(CreditProductRequest request);
+    CreditProduct toEntity(CreditProductRequest request);
 
-  CreditProductResponse toResponse(CreditProduct product);
+    CreditProductResponse toResponse(CreditProduct product);
 
-  void updateEntity(@MappingTarget CreditProduct product, CreditProductRequest request);
+    void updateEntity(@MappingTarget CreditProduct product, CreditProductRequest request);
 }

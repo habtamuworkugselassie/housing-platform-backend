@@ -19,25 +19,25 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class OrganizationContact extends BaseEntity {
 
-  @OneToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "organization_id", nullable = false, unique = true)
-  private Organization organization;
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organization_id", nullable = false, unique = true)
+    private Organization organization;
 
-  private String email;
-  private String website;
+    private String email;
+    private String website;
 
-  private String facebookUrl;
-  private String instagramUrl;
-  private String linkedinUrl;
-  private String twitterUrl;
-  private String youtubeUrl;
+    private String facebookUrl;
+    private String instagramUrl;
+    private String linkedinUrl;
+    private String twitterUrl;
+    private String youtubeUrl;
 
-  @OneToMany(
-      mappedBy = "contact",
-      cascade = CascadeType.ALL,
-      orphanRemoval = true,
-      fetch = FetchType.LAZY)
-  @OrderBy("displayOrder ASC")
-  @Builder.Default
-  private List<OrganizationPhone> phones = new ArrayList<>();
+    @OneToMany(
+            mappedBy = "contact",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true,
+            fetch = FetchType.LAZY)
+    @OrderBy("displayOrder ASC")
+    @Builder.Default
+    private List<OrganizationPhone> phones = new ArrayList<>();
 }

@@ -9,9 +9,9 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ReservationPaymentRepository extends JpaRepository<ReservationPayment, UUID> {
-  Optional<ReservationPayment> findByTxRef(String txRef);
+    Optional<ReservationPayment> findByTxRef(String txRef);
 
-  List<ReservationPayment> findByReservationIdOrderByCreatedAtDesc(UUID reservationId);
+    List<ReservationPayment> findByReservationIdOrderByCreatedAtDesc(UUID reservationId);
 
-  List<ReservationPayment> findByStatus(ReservationPayment.Status status);
+    List<ReservationPayment> findByStatus(ReservationPayment.Status status);
 }

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PurchaseDepositRepository extends JpaRepository<PurchaseDeposit, UUID> {
-  Optional<PurchaseDeposit> findByTxRef(String txRef);
+    Optional<PurchaseDeposit> findByTxRef(String txRef);
 
-  Optional<PurchaseDeposit> findByPurchaseOrderId(UUID purchaseOrderId);
+    Optional<PurchaseDeposit> findByPurchaseOrderId(UUID purchaseOrderId);
 }

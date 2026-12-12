@@ -9,14 +9,14 @@ import lombok.Data;
 @Data
 public class BillOfQuantitiesRequest {
 
-  @NotBlank(message = "BoQ name is required")
-  private String name;
+    @NotBlank(message = "BoQ name is required")
+    private String name;
 
-  private String description;
+    private String description;
 
-  private UUID propertyId;
-  private UUID projectId;
+    private UUID propertyId;
+    private UUID projectId;
 
-  @NotNull(message = "Items are required")
-  private List<BoQItemRequest> items;
+    @NotNull(message = "Items are required")
+    private List<BoQItemRequest> items;
 }

@@ -11,21 +11,21 @@ import lombok.Data;
 @Data
 @Builder
 public class PropertyDocumentResponse {
-  private UUID id;
-  private UUID propertyId;
-  private String propertyTitle;
-  private PropertyDocument.DocumentType documentType;
-  private String documentTypeLabel;
-  private String documentNumber;
-  private String issuingAuthority;
-  private LocalDate issuedOn;
-  private String description;
-  private String fileName;
-  private String contentType;
-  private Long sizeBytes;
-  private String sha256;
-  private PropertyDocument.DocumentStatus status;
-  private String reviewNote;
-  private LocalDateTime reviewedAt;
-  private LocalDateTime createdAt;
+    private UUID id;
+    private UUID propertyId;
+    private String propertyTitle;
+    private PropertyDocument.DocumentType documentType;
+    private String documentTypeLabel;
+    private String documentNumber;
+    private String issuingAuthority;
+    private LocalDate issuedOn;
+    private String description;
+    private String fileName;
+    private String contentType;
+    private Long sizeBytes;
+    private String sha256;
+    private PropertyDocument.DocumentStatus status;
+    private String reviewNote;
+    private LocalDateTime reviewedAt;
+    private LocalDateTime createdAt;
 }

@@ -19,16 +19,16 @@ import org.springframework.web.bind.annotation.*;
 @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
 public class ExhibitionInterestController {
 
-  private final ExhibitionInterestService service;
+    private final ExhibitionInterestService service;
 
-  @PostMapping
-  @Operation(
-      summary = "Register exhibition interest",
-      description =
-          "Capture interest for the exhibition (exhibitor or visitor). Public endpoint - no authentication required.")
-  public ResponseEntity<ExhibitionInterestResponse> register(
-      @Valid @RequestBody ExhibitionInterestRequest request) {
-    ExhibitionInterestResponse response = service.register(request);
-    return ResponseEntity.status(HttpStatus.CREATED).body(response);
-  }
+    @PostMapping
+    @Operation(
+            summary = "Register exhibition interest",
+            description =
+                    "Capture interest for the exhibition (exhibitor or visitor). Public endpoint - no authentication required.")
+    public ResponseEntity<ExhibitionInterestResponse> register(
+            @Valid @RequestBody ExhibitionInterestRequest request) {
+        ExhibitionInterestResponse response = service.register(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
 }

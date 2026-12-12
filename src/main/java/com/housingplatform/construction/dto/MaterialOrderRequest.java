@@ -13,33 +13,33 @@ import lombok.Data;
 @Data
 public class MaterialOrderRequest {
 
-  private UUID projectId;
+    private UUID projectId;
 
-  @NotNull(message = "Supplier ID is required")
-  private UUID supplierId;
+    @NotNull(message = "Supplier ID is required")
+    private UUID supplierId;
 
-  private LocalDate orderDate;
+    private LocalDate orderDate;
 
-  private LocalDate expectedDeliveryDate;
+    private LocalDate expectedDeliveryDate;
 
-  private BigDecimal taxAmount;
+    private BigDecimal taxAmount;
 
-  private BigDecimal shippingCost;
+    private BigDecimal shippingCost;
 
-  @NotNull(message = "Currency is required")
-  private Currency currency;
+    @NotNull(message = "Currency is required")
+    private Currency currency;
 
-  private String notes;
+    private String notes;
 
-  private String deliveryAddress;
+    private String deliveryAddress;
 
-  private String deliveryCity;
+    private String deliveryCity;
 
-  private String deliveryState;
+    private String deliveryState;
 
-  private String deliveryCountry;
+    private String deliveryCountry;
 
-  @NotEmpty(message = "At least one order item is required")
-  @Valid
-  private List<MaterialOrderItemRequest> items;
+    @NotEmpty(message = "At least one order item is required")
+    @Valid
+    private List<MaterialOrderItemRequest> items;
 }

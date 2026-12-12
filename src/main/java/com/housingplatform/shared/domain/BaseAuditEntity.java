@@ -14,9 +14,9 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public abstract class BaseAuditEntity extends BaseEntity {
 
-  @Column(name = "created_by")
-  private String createdBy;
+    @Column(name = "created_by")
+    private String createdBy;
 
-  @Column(name = "updated_by")
-  private String updatedBy;
+    @Column(name = "updated_by")
+    private String updatedBy;
 }

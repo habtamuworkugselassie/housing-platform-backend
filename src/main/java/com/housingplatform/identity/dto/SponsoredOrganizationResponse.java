@@ -16,27 +16,27 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SponsoredOrganizationResponse {
-  private UUID id;
-  private String name;
-  private boolean sample;
-  private String logoUrl;
-  private String videoUrl;
+    private UUID id;
+    private String name;
+    private boolean sample;
+    private String logoUrl;
+    private String videoUrl;
 
-  /** First image URL from organization media (for splash/hero when no video). */
-  private String splashImageUrl;
+    /** First image URL from organization media (for splash/hero when no video). */
+    private String splashImageUrl;
 
-  private String address;
-  private String city;
-  private String country;
-  private String sponsorshipType;
-  private BigDecimal basePrice;
-  private String partnerRole;
-  private String visibilityScope;
-  private String contributionMode;
+    private String address;
+    private String city;
+    private String country;
+    private String sponsorshipType;
+    private BigDecimal basePrice;
+    private String partnerRole;
+    private String visibilityScope;
+    private String contributionMode;
 
-  /**
-   * {@link com.housingplatform.identity.domain.Organization.OrganizationType} name, e.g.
-   * REAL_ESTATE_COMPANY.
-   */
-  private String organizationType;
+    /**
+     * {@link com.housingplatform.identity.domain.Organization.OrganizationType} name, e.g.
+     * REAL_ESTATE_COMPANY.
+     */
+    private String organizationType;
 }
