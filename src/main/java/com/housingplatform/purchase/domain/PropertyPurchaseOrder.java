@@ -107,6 +107,63 @@ public class PropertyPurchaseOrder extends BaseAuditEntity {
     @Column(name = "fee_vat_amount", precision = 19, scale = 2)
     private BigDecimal feeVatAmount;
 
+    /** Who closed a cancelled order; decides what is refunded. Null for orders still open. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancelled_by", length = 16)
+    private Party cancelledBy;
+
+    /** When the seller accepted; the cooling-off period runs from here. */
+    @Column(name = "accepted_at")
+    private LocalDateTime acceptedAt;
+
+    /**
+     * The cancellation terms in force when the order was placed (and stated in the deposit terms
+     * the buyer signed). Null on orders from before the terms were recorded.
+     */
+    @Column(name = "cancel_refund_percent", precision = 5, scale = 2)
+    private BigDecimal cancelRefundPercent;
+
+    @Column(name = "cooling_off_days")
+    private Integer coolingOffDays;
+
+    /** Where the buyer wants a refund sent (bank and account, or a wallet number). */
+    @Column(name = "refund_account", length = 500)
+    private String refundAccount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "dispute_status", length = 16)
+    private DisputeStatus disputeStatus;
+
+    @Column(name = "dispute_reason", columnDefinition = "TEXT")
+    private String disputeReason;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "dispute_opened_by", length = 16)
+    private Party disputeOpenedBy;
+
+    @Column(name = "dispute_opened_at")
+    private LocalDateTime disputeOpenedAt;
+
+    @Column(name = "dispute_resolution", columnDefinition = "TEXT")
+    private String disputeResolution;
+
+    @Column(name = "dispute_resolved_at")
+    private LocalDateTime disputeResolvedAt;
+
+    /** A side of the sale, or the platform acting on it. */
+    public enum Party {
+        BUYER,
+        SELLER,
+        ADMIN,
+        SYSTEM
+    }
+
+    /** A complaint about a completed sale, decided by an admin. */
+    public enum DisputeStatus {
+        OPEN,
+        RESOLVED
+    }
+
     /** Service fee owed (markup + VAT), zero when none. */
     public BigDecimal feesDue() {
         BigDecimal m = feeMarkupAmount != null ? feeMarkupAmount : BigDecimal.ZERO;

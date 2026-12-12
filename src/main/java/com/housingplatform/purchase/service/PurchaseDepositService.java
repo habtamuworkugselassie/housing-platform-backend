@@ -1,9 +1,12 @@
 package com.housingplatform.purchase.service;
 
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
+import com.housingplatform.payment.domain.PaymentChannel;
+import com.housingplatform.payment.service.PaymentReferenceOwner;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder;
+import com.housingplatform.purchase.dto.CancellationOutcome;
 import com.housingplatform.purchase.dto.DepositCheckoutResponse;
 import com.housingplatform.purchase.dto.PurchaseDepositResponse;
+import com.housingplatform.purchase.dto.PurchaseOrderActor;
 import com.housingplatform.purchase.dto.PurchasePreviewResponse;
 import com.housingplatform.shared.domain.Currency;
 import java.math.BigDecimal;
@@ -17,7 +20,7 @@ import java.util.UUID;
  * return confirms it (PAID / FAILED). Closing the order cancels an unpaid deposit and flags a paid
  * one for refund.
  */
-public interface PurchaseDepositService {
+public interface PurchaseDepositService extends PaymentReferenceOwner {
 
     // ---- order workflow hooks (same transaction as the order)
 
@@ -31,7 +34,7 @@ public interface PurchaseDepositService {
      * order converts the deposit at the configured rate (card only).
      */
     void issueForOrder(
-            PropertyPurchaseOrder order, ChapaPaymentMethod preferredMethod, Currency payCurrency);
+            PropertyPurchaseOrder order, PaymentChannel preferredMethod, Currency payCurrency);
 
     /** What a deposit on this price would be, for the order preview; null when disabled. */
     default PurchasePreviewResponse.DepositQuote quote(BigDecimal price, Currency currency) {
@@ -44,6 +47,15 @@ public interface PurchaseDepositService {
 
     /** Cancels an unpaid deposit or flags a paid one for refund when the order closes. */
     void onOrderClosed(PropertyPurchaseOrder order, String reason);
+
+    /**
+     * As above for an order the buyer cancelled: a paid deposit goes back only as far as the
+     * cancellation terms allow. A null {@code outcome} refunds in full.
+     */
+    default void onOrderClosed(
+            PropertyPurchaseOrder order, String reason, CancellationOutcome outcome) {
+        onOrderClosed(order, reason);
+    }
 
     /** True when the order requires a deposit that is neither paid nor waived. */
     boolean blocksCompletion(PropertyPurchaseOrder order);
@@ -61,7 +73,7 @@ public interface PurchaseDepositService {
 
     /** As above; a non-null {@code method} replaces the one picked when the order was placed. */
     DepositCheckoutResponse startCheckout(
-            PurchaseOrderActor buyer, UUID orderId, ChapaPaymentMethod method);
+            PurchaseOrderActor buyer, UUID orderId, PaymentChannel method);
 
     /**
      * Called when the buyer returns from the provider: confirms the result through the verify API.
@@ -69,9 +81,6 @@ public interface PurchaseDepositService {
     PurchaseDepositResponse confirm(PurchaseOrderActor buyer, UUID orderId);
 
     // ---- provider
-
-    /** Webhook entry point: verifies the referenced transaction and records the outcome. */
-    void handleProviderNotification(String txRef);
 
     // ---- admin
 

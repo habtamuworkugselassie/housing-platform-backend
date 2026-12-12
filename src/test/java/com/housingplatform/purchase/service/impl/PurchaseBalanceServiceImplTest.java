@@ -10,12 +10,12 @@ import static org.mockito.Mockito.when;
 
 import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.media.service.MediaStorageService;
+import com.housingplatform.payment.PaymentGatewayFixture;
 import com.housingplatform.payment.chapa.ChapaClient;
-import com.housingplatform.payment.chapa.ChapaClient.InitializeRequest;
-import com.housingplatform.payment.chapa.ChapaClient.InitializeResult;
-import com.housingplatform.payment.chapa.ChapaClient.VerifyResult;
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
-import com.housingplatform.payment.chapa.ChapaProperties;
+import com.housingplatform.payment.domain.PaymentChannel;
+import com.housingplatform.payment.dto.ChapaInitializeRequest;
+import com.housingplatform.payment.dto.ChapaInitializeResult;
+import com.housingplatform.payment.dto.ChapaVerifyResult;
 import com.housingplatform.purchase.config.PurchaseProviderProperties;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder.PurchaseOrderStatus;
@@ -25,12 +25,14 @@ import com.housingplatform.purchase.domain.PurchaseBalancePayment;
 import com.housingplatform.purchase.domain.PurchaseBalancePayment.Status;
 import com.housingplatform.purchase.domain.PurchaseDeposit;
 import com.housingplatform.purchase.domain.PurchaseDeposit.DepositStatus;
+import com.housingplatform.purchase.domain.PurchaseOrderFinancing;
+import com.housingplatform.purchase.dto.InstalmentLine;
+import com.housingplatform.purchase.dto.PurchaseOrderActor;
 import com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository;
 import com.housingplatform.purchase.repository.PurchaseBalanceInstalmentRepository;
 import com.housingplatform.purchase.repository.PurchaseBalancePaymentRepository;
+import com.housingplatform.purchase.service.OnlinePaymentLimits;
 import com.housingplatform.purchase.service.ProviderBankAccountSettings;
-import com.housingplatform.purchase.service.PurchaseBalanceService.InstalmentLine;
-import com.housingplatform.purchase.service.PurchaseOrderActor;
 import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
@@ -56,8 +58,7 @@ class PurchaseBalanceServiceImplTest {
     private final ChapaClient chapa = mock(ChapaClient.class);
     private final MediaStorageService storage = mock(MediaStorageService.class);
     private final ProviderBankAccountSettings bank = mock(ProviderBankAccountSettings.class);
-    private final com.housingplatform.purchase.service.OnlinePaymentLimits onlineLimits =
-            mock(com.housingplatform.purchase.service.OnlinePaymentLimits.class);
+    private final OnlinePaymentLimits onlineLimits = mock(OnlinePaymentLimits.class);
 
     private final List<PurchaseBalancePayment> payments = new ArrayList<>();
     private final List<PurchaseBalanceInstalment> instalments = new ArrayList<>();
@@ -79,8 +80,7 @@ class PurchaseBalanceServiceImplTest {
                         instalmentRepository,
                         paymentRepository,
                         mock(UserRepository.class),
-                        chapa,
-                        new ChapaProperties(),
+                        PaymentGatewayFixture.over(chapa),
                         new PurchaseProviderProperties(),
                         bank,
                         storage,
@@ -146,13 +146,13 @@ class PurchaseBalanceServiceImplTest {
                         })
                 .when(instalmentRepository)
                 .deleteByPurchaseOrderId(any());
-        when(chapa.initialize(any())).thenReturn(new InitializeResult("https://checkout/x"));
+        when(chapa.initialize(any())).thenReturn(new ChapaInitializeResult("https://checkout/x"));
         when(storage.save(any(), anyString()))
                 .thenReturn("/api/v1/uploads/private/balance-slips/x.pdf");
     }
 
-    private static VerifyResult success(String amount) {
-        return new VerifyResult(
+    private static ChapaVerifyResult success(String amount) {
+        return new ChapaVerifyResult(
                 "success", new BigDecimal(amount), "ETB", "CH1", null, "telebirr", null, null);
     }
 
@@ -170,7 +170,7 @@ class PurchaseBalanceServiceImplTest {
 
         order.setPurchaseType(PurchaseType.BANK_FINANCED);
         order.setFinancing(
-                com.housingplatform.purchase.domain.PurchaseOrderFinancing.builder()
+                PurchaseOrderFinancing.builder()
                         .financedAmount(new BigDecimal("2000000.00"))
                         .approvedAmount(new BigDecimal("1800000.00"))
                         .build());
@@ -196,11 +196,9 @@ class PurchaseBalanceServiceImplTest {
     void theBuyerPaysOnlineInPartsWithinTheRemainingBalance() {
         var checkout =
                 service.startOnline(
-                        buyer,
-                        order.getId(),
-                        new BigDecimal("150000"),
-                        ChapaPaymentMethod.TELEBIRR);
-        ArgumentCaptor<InitializeRequest> req = ArgumentCaptor.forClass(InitializeRequest.class);
+                        buyer, order.getId(), new BigDecimal("150000"), PaymentChannel.TELEBIRR);
+        ArgumentCaptor<ChapaInitializeRequest> req =
+                ArgumentCaptor.forClass(ChapaInitializeRequest.class);
         verify(chapa).initialize(req.capture());
         assertThat(req.getValue().amount()).isEqualByComparingTo("150000.00");
         assertThat(req.getValue().preferredPaymentMethods()).containsExactly("telebirr");
@@ -330,9 +328,8 @@ class PurchaseBalanceServiceImplTest {
         order.setListedPrice(new BigDecimal("50000.00"));
         order.getDeposit().setAmount(new BigDecimal("500.00"));
         order.getDeposit().setCurrency(Currency.USD);
-        service.startOnline(
-                buyer, order.getId(), new BigDecimal("1000"), ChapaPaymentMethod.TELEBIRR);
-        assertThat(payments.get(0).getPreferredMethod()).isEqualTo(ChapaPaymentMethod.CARD);
+        service.startOnline(buyer, order.getId(), new BigDecimal("1000"), PaymentChannel.TELEBIRR);
+        assertThat(payments.get(0).getPreferredMethod()).isEqualTo(PaymentChannel.CARD);
     }
 
     @Test
@@ -353,7 +350,7 @@ class PurchaseBalanceServiceImplTest {
                         buyer,
                         order.getId(),
                         new BigDecimal("553600"),
-                        ChapaPaymentMethod.CBE_BIRR,
+                        PaymentChannel.CBE_BIRR,
                         PurchaseBalancePayment.Purpose.FEES);
         assertThat(checkout.getTxRef()).contains("-F1-");
         assertThatThrownBy(

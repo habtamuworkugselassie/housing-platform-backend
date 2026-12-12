@@ -8,9 +8,12 @@ import static org.mockito.Mockito.when;
 import com.housingplatform.exhibition.repository.ExhibitionInterestRepository;
 import com.housingplatform.outreach.domain.OutreachContact;
 import com.housingplatform.outreach.domain.OutreachSettings;
+import com.housingplatform.outreach.dto.MailReply;
 import com.housingplatform.outreach.repository.OutreachContactRepository;
 import com.housingplatform.outreach.repository.OutreachMessageRepository;
 import com.housingplatform.outreach.service.*;
+import com.housingplatform.outreach.service.impl.OutreachSchedulerImpl;
+import com.housingplatform.outreach.service.impl.OutreachTemplateRendererImpl;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -32,14 +35,14 @@ class OutreachSchedulerTest {
                                 .sendWindowEnd(17)
                                 .followUpAfterDays(5)
                                 .build());
-        return new OutreachScheduler(
+        return new OutreachSchedulerImpl(
                 props,
                 settings,
                 contacts,
                 mock(OutreachMessageRepository.class),
                 mock(OutreachService.class),
                 mailer,
-                new OutreachTemplateRenderer(props),
+                new OutreachTemplateRendererImpl(props),
                 mock(OutreachReplyReader.class),
                 mock(ExhibitionInterestRepository.class));
     }
@@ -74,7 +77,7 @@ class OutreachSchedulerTest {
         s.applyReplies(
                 replied,
                 List.of(
-                        new OutreachReplyReader.Reply(
+                        new MailReply(
                                 "sales@noah.et",
                                 LocalDateTime.now(),
                                 "Thanks, let us talk next week.")));
@@ -86,14 +89,12 @@ class OutreachSchedulerTest {
         s.applyReplies(
                 en,
                 List.of(
-                        new OutreachReplyReader.Reply(
+                        new MailReply(
                                 "x@noah.et", LocalDateTime.now(), "No thanks, please remove us.")));
         assertThat(en.getStatus()).isEqualTo(OutreachContact.Status.OPTED_OUT);
 
         OutreachContact am = contact();
-        s.applyReplies(
-                am,
-                List.of(new OutreachReplyReader.Reply("x@noah.et", LocalDateTime.now(), "አልፈልግም")));
+        s.applyReplies(am, List.of(new MailReply("x@noah.et", LocalDateTime.now(), "አልፈልግም")));
         assertThat(am.getStatus()).isEqualTo(OutreachContact.Status.OPTED_OUT);
 
         OutreachContact none = contact();

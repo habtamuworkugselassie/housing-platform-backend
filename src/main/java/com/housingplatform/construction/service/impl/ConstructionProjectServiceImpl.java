@@ -12,6 +12,7 @@ import com.housingplatform.construction.service.ConstructionPhaseMapper;
 import com.housingplatform.construction.service.ConstructionProjectMapper;
 import com.housingplatform.construction.service.ConstructionProjectService;
 import com.housingplatform.identity.repository.OrganizationRepository;
+import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
@@ -49,7 +50,7 @@ public class ConstructionProjectServiceImpl implements ConstructionProjectServic
         project.setStatus(ConstructionProject.ProjectStatus.PLANNING);
 
         if (request.getCurrency() == null) {
-            project.setCurrency(com.housingplatform.shared.domain.Currency.ETB);
+            project.setCurrency(Currency.ETB);
         }
 
         ConstructionProject saved = projectRepository.save(project);

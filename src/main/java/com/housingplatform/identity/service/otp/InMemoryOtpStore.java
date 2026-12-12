@@ -1,8 +1,9 @@
 package com.housingplatform.identity.service.otp;
 
+import com.housingplatform.identity.dto.Expiring;
+import com.housingplatform.identity.dto.PendingOtp;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,8 +20,6 @@ import org.springframework.stereotype.Component;
         havingValue = "false",
         matchIfMissing = true)
 public class InMemoryOtpStore implements OtpStore {
-
-    private record Expiring<T>(T value, Instant expiresAt) {}
 
     private final Map<String, Expiring<PendingOtp>> codes = new ConcurrentHashMap<>();
     private final Map<String, Expiring<Long>> counters = new ConcurrentHashMap<>();

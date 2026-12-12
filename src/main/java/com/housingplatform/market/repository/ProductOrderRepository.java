@@ -29,4 +29,10 @@ public interface ProductOrderRepository
             java.util.Collection<ProductOrder.Status> statuses);
 
     long countBySellerIdAndStatus(UUID sellerId, ProductOrder.Status status);
+
+    java.util.List<ProductOrder> findByRefundStatusOrderByUpdatedAtAsc(
+            ProductOrder.RefundStatus refundStatus);
+
+    java.util.List<ProductOrder> findByDisputeStatusOrderByDisputeOpenedAtAsc(
+            ProductOrder.DisputeStatus disputeStatus);
 }

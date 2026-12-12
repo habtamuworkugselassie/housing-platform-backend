@@ -8,12 +8,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.housingplatform.identity.repository.UserRepository;
+import com.housingplatform.payment.PaymentGatewayFixture;
 import com.housingplatform.payment.chapa.ChapaClient;
-import com.housingplatform.payment.chapa.ChapaClient.InitializeRequest;
-import com.housingplatform.payment.chapa.ChapaClient.InitializeResult;
-import com.housingplatform.payment.chapa.ChapaClient.VerifyResult;
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
-import com.housingplatform.payment.chapa.ChapaProperties;
+import com.housingplatform.payment.domain.PaymentChannel;
+import com.housingplatform.payment.dto.ChapaInitializeRequest;
+import com.housingplatform.payment.dto.ChapaInitializeResult;
+import com.housingplatform.payment.dto.ChapaVerifyResult;
 import com.housingplatform.purchase.config.PurchaseDepositProperties;
 import com.housingplatform.purchase.config.PurchaseProviderProperties;
 import com.housingplatform.purchase.domain.AgreementTemplate.AgreementType;
@@ -24,12 +24,12 @@ import com.housingplatform.purchase.domain.PurchaseAgreement;
 import com.housingplatform.purchase.domain.PurchaseAgreement.AgreementStatus;
 import com.housingplatform.purchase.domain.PurchaseDeposit;
 import com.housingplatform.purchase.domain.PurchaseDeposit.DepositStatus;
+import com.housingplatform.purchase.dto.CancellationOutcome;
 import com.housingplatform.purchase.dto.DepositCheckoutResponse;
+import com.housingplatform.purchase.dto.PurchaseOrderActor;
+import com.housingplatform.purchase.dto.PurchaseOrderEvents.PurchaseDepositPaidEvent;
 import com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository;
 import com.housingplatform.purchase.repository.PurchaseDepositRepository;
-import com.housingplatform.purchase.service.DepositPolicy;
-import com.housingplatform.purchase.service.PurchaseOrderActor;
-import com.housingplatform.purchase.service.PurchaseOrderEvents.PurchaseDepositPaidEvent;
 import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
@@ -69,9 +69,8 @@ class PurchaseDepositServiceImplTest {
                         depositRepository,
                         orderRepository,
                         userRepository,
-                        new DepositPolicy(new PurchaseDepositProperties()),
-                        chapa,
-                        new ChapaProperties(),
+                        new DepositPolicyImpl(new PurchaseDepositProperties()),
+                        PaymentGatewayFixture.over(chapa),
                         new PurchaseProviderProperties(),
                         eventPublisher);
         when(chapa.isConfigured()).thenReturn(true);
@@ -140,9 +139,8 @@ class PurchaseDepositServiceImplTest {
                         depositRepository,
                         orderRepository,
                         userRepository,
-                        new DepositPolicy(props),
-                        chapa,
-                        new ChapaProperties(),
+                        new DepositPolicyImpl(props),
+                        PaymentGatewayFixture.over(chapa),
                         new PurchaseProviderProperties(),
                         eventPublisher);
         disabled.issueForOrder(order);
@@ -172,11 +170,12 @@ class PurchaseDepositServiceImplTest {
         issued();
         addSignedTerms(AgreementStatus.FULLY_SIGNED);
         when(chapa.initialize(any()))
-                .thenReturn(new InitializeResult("https://checkout.chapa.co/x"));
+                .thenReturn(new ChapaInitializeResult("https://checkout.chapa.co/x"));
 
         DepositCheckoutResponse r = service.startCheckout(buyer, order.getId());
 
-        ArgumentCaptor<InitializeRequest> req = ArgumentCaptor.forClass(InitializeRequest.class);
+        ArgumentCaptor<ChapaInitializeRequest> req =
+                ArgumentCaptor.forClass(ChapaInitializeRequest.class);
         verify(chapa).initialize(req.capture());
         assertThat(req.getValue().amount()).isEqualByComparingTo("85000.00");
         assertThat(req.getValue().currency()).isEqualTo("ETB");
@@ -201,7 +200,7 @@ class PurchaseDepositServiceImplTest {
         d.setAttempts(1);
         when(chapa.verify(d.getTxRef()))
                 .thenReturn(
-                        new VerifyResult(
+                        new ChapaVerifyResult(
                                 "pending", null, null, null, d.getTxRef(), null, null, null));
 
         DepositCheckoutResponse r = service.startCheckout(buyer, order.getId());
@@ -218,10 +217,10 @@ class PurchaseDepositServiceImplTest {
         d.setAttempts(1);
         when(chapa.verify(d.getTxRef()))
                 .thenReturn(
-                        new VerifyResult(
+                        new ChapaVerifyResult(
                                 "failed", null, null, null, d.getTxRef(), null, null, null));
         when(chapa.initialize(any()))
-                .thenReturn(new InitializeResult("https://checkout.chapa.co/new"));
+                .thenReturn(new ChapaInitializeResult("https://checkout.chapa.co/new"));
 
         DepositCheckoutResponse r = service.startCheckout(buyer, order.getId());
         assertThat(r.getCheckoutUrl()).isEqualTo("https://checkout.chapa.co/new");
@@ -267,7 +266,7 @@ class PurchaseDepositServiceImplTest {
         PurchaseDeposit d = pending();
         when(chapa.verify(d.getTxRef()))
                 .thenReturn(
-                        new VerifyResult(
+                        new ChapaVerifyResult(
                                 "success",
                                 new BigDecimal("85000"),
                                 "ETB",
@@ -292,7 +291,7 @@ class PurchaseDepositServiceImplTest {
         PurchaseDeposit d = pending();
         when(chapa.verify(d.getTxRef()))
                 .thenReturn(
-                        new VerifyResult(
+                        new ChapaVerifyResult(
                                 "success",
                                 new BigDecimal("100"),
                                 "ETB",
@@ -312,14 +311,14 @@ class PurchaseDepositServiceImplTest {
         PurchaseDeposit d = pending();
         when(chapa.verify(d.getTxRef()))
                 .thenReturn(
-                        new VerifyResult(
+                        new ChapaVerifyResult(
                                 "pending", null, null, null, d.getTxRef(), null, null, null));
         service.confirm(buyer, order.getId());
         assertThat(d.getStatus()).isEqualTo(DepositStatus.PENDING);
 
         when(chapa.verify(d.getTxRef()))
                 .thenReturn(
-                        new VerifyResult(
+                        new ChapaVerifyResult(
                                 "failed", null, null, null, d.getTxRef(), null, null, null));
         service.confirm(buyer, order.getId());
         assertThat(d.getStatus()).isEqualTo(DepositStatus.FAILED);
@@ -330,7 +329,7 @@ class PurchaseDepositServiceImplTest {
         PurchaseDeposit d = pending();
         when(chapa.verify(d.getTxRef()))
                 .thenReturn(
-                        new VerifyResult(
+                        new ChapaVerifyResult(
                                 "success",
                                 new BigDecimal("85000"),
                                 "ETB",
@@ -360,6 +359,51 @@ class PurchaseDepositServiceImplTest {
         d.setStatus(DepositStatus.PAID);
         service.onOrderClosed(order, "Order rejected");
         assertThat(d.getStatus()).isEqualTo(DepositStatus.REFUND_PENDING);
+    }
+
+    @Test
+    void aBuyerCancellationRefundsOnlyWhatTheTermsAllowAndForfeitsWhenTheyAllowNothing() {
+        PurchaseDeposit d = issued();
+        d.setStatus(DepositStatus.PAID);
+        java.math.BigDecimal amount = d.getAmount();
+        java.math.BigDecimal refund = amount.multiply(new java.math.BigDecimal("0.70")).setScale(2);
+        service.onOrderClosed(
+                order,
+                "Order cancelled",
+                new CancellationOutcome(
+                        amount,
+                        refund,
+                        amount.subtract(refund),
+                        new java.math.BigDecimal("70"),
+                        CancellationOutcome.Basis.AFTER_COOLING_OFF,
+                        null));
+        assertThat(d.getStatus()).isEqualTo(DepositStatus.REFUND_PENDING);
+        assertThat(d.getRefundAmount()).isEqualByComparingTo(refund);
+        assertThat(d.getRetainedAmount()).isEqualByComparingTo(amount.subtract(refund));
+
+        d.setStatus(DepositStatus.PAID);
+        service.onOrderClosed(
+                order,
+                "Order cancelled",
+                new CancellationOutcome(
+                        amount,
+                        java.math.BigDecimal.ZERO,
+                        amount,
+                        java.math.BigDecimal.ZERO,
+                        CancellationOutcome.Basis.AFTER_COOLING_OFF,
+                        null));
+        assertThat(d.getStatus()).isEqualTo(DepositStatus.FORFEITED);
+        assertThat(d.getRefundAmount()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void aSellerSideCloseRefundsThePaidDepositInFull() {
+        PurchaseDeposit d = issued();
+        d.setStatus(DepositStatus.PAID);
+        service.onOrderClosed(order, "Order cancelled");
+        assertThat(d.getStatus()).isEqualTo(DepositStatus.REFUND_PENDING);
+        assertThat(d.getRefundAmount()).isEqualByComparingTo(d.getAmount());
+        assertThat(d.getRetainedAmount()).isEqualByComparingTo("0");
     }
 
     @Test
@@ -405,28 +449,29 @@ class PurchaseDepositServiceImplTest {
     @Test
     void theChosenMethodSteersChapasCheckoutAndCanBeChangedOnRetry() {
         issued();
-        order.getDeposit().setPreferredMethod(ChapaPaymentMethod.TELEBIRR);
+        order.getDeposit().setPreferredMethod(PaymentChannel.TELEBIRR);
         addSignedTerms(AgreementStatus.FULLY_SIGNED);
         when(chapa.initialize(any()))
-                .thenReturn(new InitializeResult("https://checkout.chapa.co/x"));
+                .thenReturn(new ChapaInitializeResult("https://checkout.chapa.co/x"));
 
         service.startCheckout(buyer, order.getId());
-        ArgumentCaptor<InitializeRequest> req = ArgumentCaptor.forClass(InitializeRequest.class);
+        ArgumentCaptor<ChapaInitializeRequest> req =
+                ArgumentCaptor.forClass(ChapaInitializeRequest.class);
         verify(chapa).initialize(req.capture());
         assertThat(req.getValue().preferredPaymentMethods()).containsExactly("telebirr");
 
         order.getDeposit().setStatus(DepositStatus.FAILED);
-        service.startCheckout(buyer, order.getId(), ChapaPaymentMethod.CARD);
+        service.startCheckout(buyer, order.getId(), PaymentChannel.CARD);
         verify(chapa, org.mockito.Mockito.times(2)).initialize(req.capture());
         assertThat(req.getValue().preferredPaymentMethods()).isEmpty();
-        assertThat(order.getDeposit().getPreferredMethod()).isEqualTo(ChapaPaymentMethod.CARD);
+        assertThat(order.getDeposit().getPreferredMethod()).isEqualTo(PaymentChannel.CARD);
     }
 
     @Test
     void quoteMatchesThePolicyAndListsTheMethods() {
         var q = service.quote(new BigDecimal("8500000.00"), Currency.ETB);
         assertThat(q.getAmount()).isEqualByComparingTo("85000.00");
-        assertThat(q.getPaymentMethods()).startsWith(ChapaPaymentMethod.TELEBIRR);
+        assertThat(q.getPaymentMethods()).startsWith(PaymentChannel.TELEBIRR);
     }
 
     @Test
@@ -452,9 +497,8 @@ class PurchaseDepositServiceImplTest {
                 depositRepository,
                 orderRepository,
                 userRepository,
-                new DepositPolicy(props),
-                chapa,
-                new ChapaProperties(),
+                new DepositPolicyImpl(props),
+                PaymentGatewayFixture.over(chapa),
                 new PurchaseProviderProperties(),
                 eventPublisher);
     }
@@ -462,14 +506,14 @@ class PurchaseDepositServiceImplTest {
     @Test
     void anEtbDepositCanBePaidInUsdByCardAtTheConfiguredRate() {
         PurchaseDepositServiceImpl usd = withRate("150");
-        usd.issueForOrder(order, ChapaPaymentMethod.TELEBIRR, Currency.USD);
+        usd.issueForOrder(order, PaymentChannel.TELEBIRR, Currency.USD);
         PurchaseDeposit d = order.getDeposit();
         assertThat(d.getCurrency()).isEqualTo(Currency.USD);
         assertThat(d.getAmount()).isEqualByComparingTo("566.67"); // 85,000 / 150
         assertThat(d.getBaseAmount()).isEqualByComparingTo("85000.00");
         assertThat(d.getBaseCurrency()).isEqualTo(Currency.ETB);
         assertThat(d.getExchangeRate()).isEqualByComparingTo("150");
-        assertThat(d.getPreferredMethod()).isEqualTo(ChapaPaymentMethod.CARD);
+        assertThat(d.getPreferredMethod()).isEqualTo(PaymentChannel.CARD);
     }
 
     @Test
@@ -490,7 +534,7 @@ class PurchaseDepositServiceImplTest {
         var inUsd = usd.quote(new BigDecimal("8500000.00"), Currency.ETB, Currency.USD);
         assertThat(inUsd.getCurrency()).isEqualTo(Currency.USD);
         assertThat(inUsd.getAmount()).isEqualByComparingTo("566.67");
-        assertThat(inUsd.getPaymentMethods()).containsExactly(ChapaPaymentMethod.CARD);
+        assertThat(inUsd.getPaymentMethods()).containsExactly(PaymentChannel.CARD);
         assertThat(inUsd.getBaseAmount()).isEqualByComparingTo("85000.00");
     }
 }

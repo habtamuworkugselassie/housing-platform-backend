@@ -9,8 +9,10 @@ import static org.mockito.Mockito.when;
 
 import com.housingplatform.reservation.domain.Booth;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
+import com.housingplatform.reservation.dto.ReservationDtos;
 import com.housingplatform.reservation.repository.BoothRepository;
 import com.housingplatform.reservation.service.BoothService;
+import com.housingplatform.reservation.service.impl.BoothServiceImpl;
 import com.housingplatform.shared.exception.BusinessException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -21,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class BoothServiceTest {
 
     private final BoothRepository repo = mock(BoothRepository.class);
-    private final BoothService service = new BoothService(repo);
+    private final BoothService service = new BoothServiceImpl(repo);
 
     private static Booth booth(String code, Booth.Status status) {
         Booth b =
@@ -46,7 +48,7 @@ class BoothServiceTest {
         b.setReservation(reservation("GOLD"));
         when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(a, b));
         when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
-        var u = new com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate();
+        var u = new ReservationDtos.BoothUpdate();
         u.setBoothType("premium");
         u.setStatus("blocked");
         u.setPriceEtb(new BigDecimal("450000"));

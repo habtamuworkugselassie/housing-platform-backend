@@ -17,6 +17,7 @@ import com.housingplatform.identity.service.OrganizationPrimaryUserProvisioningS
 import com.housingplatform.identity.service.SponsorshipService;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.mail.MailLocale;
+import com.housingplatform.visitor.service.VisitorService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -36,7 +37,7 @@ public class ExhibitionInterestServiceImpl implements ExhibitionInterestService 
     private final UserRepository userRepository;
     private final OrganizationPrimaryUserProvisioningService primaryUserProvisioningService;
     private final ExhibitionInterestMailService mailService;
-    private final com.housingplatform.visitor.service.VisitorService visitorService;
+    private final VisitorService visitorService;
 
     @Override
     @Transactional

@@ -1,6 +1,7 @@
 package com.housingplatform.banking.domain;
 
 import com.housingplatform.shared.domain.BaseAuditEntity;
+import com.housingplatform.shared.domain.Currency;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -49,8 +50,7 @@ public class CreditProduct extends BaseAuditEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default
-    private com.housingplatform.shared.domain.Currency currency =
-            com.housingplatform.shared.domain.Currency.ETB;
+    private Currency currency = Currency.ETB;
 
     @Column(columnDefinition = "TEXT")
     private String eligibilityCriteria; // JSON or text description

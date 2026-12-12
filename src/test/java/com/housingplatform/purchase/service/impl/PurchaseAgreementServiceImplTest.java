@@ -11,6 +11,8 @@ import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.property.domain.Property;
+import com.housingplatform.property.domain.PropertyDocument;
+import com.housingplatform.property.repository.PropertyDocumentRepository;
 import com.housingplatform.property.repository.PropertyRepository;
 import com.housingplatform.purchase.config.PurchaseProviderProperties;
 import com.housingplatform.purchase.domain.AgreementTemplate;
@@ -23,6 +25,7 @@ import com.housingplatform.purchase.domain.PropertyPurchaseOrder.PurchaseType;
 import com.housingplatform.purchase.domain.PurchaseAgreement;
 import com.housingplatform.purchase.domain.PurchaseAgreement.AgreementStatus;
 import com.housingplatform.purchase.domain.PurchaseAgreement.SignatureMethod;
+import com.housingplatform.purchase.domain.PurchaseDeposit;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing.FinancingMode;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing.FinancingStatus;
@@ -31,16 +34,18 @@ import com.housingplatform.purchase.dto.AgreementSignatureRequest;
 import com.housingplatform.purchase.dto.AgreementTemplateRequest;
 import com.housingplatform.purchase.dto.AgreementTemplateResponse;
 import com.housingplatform.purchase.dto.PurchaseAgreementResponse;
+import com.housingplatform.purchase.dto.PurchaseOrderActor;
+import com.housingplatform.purchase.dto.PurchaseOrderEvents.PurchaseAgreementIssuedEvent;
+import com.housingplatform.purchase.dto.PurchasePreviewResponse;
+import com.housingplatform.purchase.dto.SignatureEvidence;
 import com.housingplatform.purchase.repository.AgreementTemplateRepository;
 import com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository;
 import com.housingplatform.purchase.repository.PurchaseAgreementRepository;
 import com.housingplatform.purchase.service.AgreementTemplateRenderer;
-import com.housingplatform.purchase.service.PurchaseAgreementMapper;
-import com.housingplatform.purchase.service.PurchaseOrderActor;
-import com.housingplatform.purchase.service.PurchaseOrderEvents.PurchaseAgreementIssuedEvent;
-import com.housingplatform.purchase.service.SignatureEvidence;
+import com.housingplatform.purchase.service.PurchaseFeeSettings;
 import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
+import com.housingplatform.shared.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,13 +73,12 @@ class PurchaseAgreementServiceImplTest {
     @Mock private OrganizationRepository organizationRepository;
     @Mock private ApplicationEventPublisher eventPublisher;
 
-    @Mock
-    private com.housingplatform.property.repository.PropertyDocumentRepository documentRepository;
+    @Mock private PropertyDocumentRepository documentRepository;
 
-    @Mock private com.housingplatform.purchase.service.PurchaseFeeSettings feeSettings;
+    @Mock private PurchaseFeeSettings feeSettings;
 
     @Spy private PurchaseProviderProperties provider = new PurchaseProviderProperties();
-    @Spy private PurchaseAgreementMapper mapper = new PurchaseAgreementMapper();
+    @Spy private PurchaseAgreementMapperImpl mapper = new PurchaseAgreementMapperImpl();
 
     private PurchaseAgreementServiceImpl service;
 
@@ -422,7 +426,7 @@ class PurchaseAgreementServiceImplTest {
                                         a.getId(),
                                         signature(a.getTemplateId()),
                                         SignatureEvidence.none()))
-                .isInstanceOf(com.housingplatform.shared.exception.ResourceNotFoundException.class);
+                .isInstanceOf(ResourceNotFoundException.class);
 
         PurchaseOrderActor buyer = PurchaseOrderActor.buyer(buyerId);
         AgreementSignatureRequest wrongTemplate = signature(UUID.randomUUID());
@@ -550,7 +554,7 @@ class PurchaseAgreementServiceImplTest {
 
     @Test
     void previewRendersWithoutAnOrderNumber() {
-        List<com.housingplatform.purchase.dto.PurchasePreviewResponse.AgreementPreview> previews =
+        List<PurchasePreviewResponse.AgreementPreview> previews =
                 service.previewOrderCreationAgreements(
                         property, buyerId, Currency.ETB, new BigDecimal("8500000.00"), null);
         assertThat(previews).hasSize(1);
@@ -574,13 +578,11 @@ class PurchaseAgreementServiceImplTest {
 
     private static void withDeposit(PropertyPurchaseOrder order) {
         order.setDeposit(
-                com.housingplatform.purchase.domain.PurchaseDeposit.builder()
+                PurchaseDeposit.builder()
                         .purchaseOrder(order)
                         .amount(new BigDecimal("85000.00"))
-                        .currency(com.housingplatform.shared.domain.Currency.ETB)
-                        .status(
-                                com.housingplatform.purchase.domain.PurchaseDeposit.DepositStatus
-                                        .DUE)
+                        .currency(Currency.ETB)
+                        .status(PurchaseDeposit.DepositStatus.DUE)
                         .build());
     }
 
@@ -649,15 +651,15 @@ class PurchaseAgreementServiceImplTest {
     void previewIncludesDepositTermsOnlyWithAQuote() {
         depositTermsAtCreation();
         var quote =
-                com.housingplatform.purchase.dto.PurchasePreviewResponse.DepositQuote.builder()
+                PurchasePreviewResponse.DepositQuote.builder()
                         .amount(new BigDecimal("85000.00"))
-                        .currency(com.housingplatform.shared.domain.Currency.ETB)
+                        .currency(Currency.ETB)
                         .build();
         assertThat(
                         service.previewOrderCreationAgreements(
                                 property,
                                 buyerId,
-                                com.housingplatform.shared.domain.Currency.ETB,
+                                Currency.ETB,
                                 new BigDecimal("8500000.00"),
                                 null,
                                 quote))
@@ -668,7 +670,7 @@ class PurchaseAgreementServiceImplTest {
                         service.previewOrderCreationAgreements(
                                 property,
                                 buyerId,
-                                com.housingplatform.shared.domain.Currency.ETB,
+                                Currency.ETB,
                                 new BigDecimal("8500000.00"),
                                 null))
                 .extracting(a -> a.getType())
@@ -689,9 +691,9 @@ class PurchaseAgreementServiceImplTest {
         PropertyPurchaseOrder usd = order(false);
         withDeposit(usd);
         usd.getDeposit().setAmount(new BigDecimal("566.67"));
-        usd.getDeposit().setCurrency(com.housingplatform.shared.domain.Currency.USD);
+        usd.getDeposit().setCurrency(Currency.USD);
         usd.getDeposit().setBaseAmount(new BigDecimal("85000.00"));
-        usd.getDeposit().setBaseCurrency(com.housingplatform.shared.domain.Currency.ETB);
+        usd.getDeposit().setBaseCurrency(Currency.ETB);
         usd.getDeposit().setExchangeRate(new BigDecimal("150.000000"));
         service.signPromiseToPurchaseAtCreation(
                 usd,
@@ -733,7 +735,7 @@ class PurchaseAgreementServiceImplTest {
                         "BODY{{#documents}}\n{{documents.annex}}{{/documents}}{{^documents}}\nNONE{{/documents}}");
         promise.setActive(false);
         var deed =
-                com.housingplatform.property.domain.PropertyDocument.builder()
+                PropertyDocument.builder()
                         .documentType("TITLE_DEED")
                         .documentNumber("AA/1234*\n5")
                         .issuingAuthority("Addis Ababa Land Administration")
@@ -742,9 +744,7 @@ class PurchaseAgreementServiceImplTest {
                         .sha256("ab".repeat(32))
                         .build();
         when(documentRepository.findByPropertyIdAndStatusOrderByCreatedAtAsc(
-                        property.getId(),
-                        com.housingplatform.property.domain.PropertyDocument.DocumentStatus
-                                .VERIFIED))
+                        property.getId(), PropertyDocument.DocumentStatus.VERIFIED))
                 .thenReturn(List.of(deed));
 
         PropertyPurchaseOrder order = order(false);

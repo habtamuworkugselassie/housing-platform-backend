@@ -11,8 +11,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.housingplatform.identity.domain.User;
+import com.housingplatform.identity.dto.OtpVerification;
 import com.housingplatform.identity.repository.UserRepository;
-import com.housingplatform.identity.service.VerificationService.OtpVerification;
 import com.housingplatform.identity.service.otp.InMemoryOtpStore;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.mail.BrandedMail;

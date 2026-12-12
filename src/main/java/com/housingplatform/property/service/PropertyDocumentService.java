@@ -1,10 +1,10 @@
 package com.housingplatform.property.service;
 
 import com.housingplatform.property.domain.PropertyDocument;
+import com.housingplatform.property.dto.DocumentFile;
+import com.housingplatform.property.dto.DocumentUpload;
 import com.housingplatform.property.dto.PropertyDocumentResponse;
 import java.io.IOException;
-import java.nio.file.Path;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -17,21 +17,11 @@ import org.springframework.web.multipart.MultipartFile;
  */
 public interface PropertyDocumentService {
 
-    record Upload(
-            PropertyDocument.DocumentType type,
-            String documentNumber,
-            String issuingAuthority,
-            LocalDate issuedOn,
-            String description) {}
-
-    /** A file ready to stream. */
-    record DocumentFile(Path path, String fileName, String contentType, long size) {}
-
     // ---- seller (or admin)
 
     List<PropertyDocumentResponse> listForManager(UUID propertyId);
 
-    PropertyDocumentResponse upload(UUID propertyId, MultipartFile file, Upload details);
+    PropertyDocumentResponse upload(UUID propertyId, MultipartFile file, DocumentUpload details);
 
     void delete(UUID propertyId, UUID documentId);
 

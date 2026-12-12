@@ -7,6 +7,7 @@ import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.Sponsorship;
 import com.housingplatform.identity.domain.SponsorshipApplication;
 import com.housingplatform.identity.dto.AdminAssignSponsorshipRequest;
+import com.housingplatform.identity.dto.SponsorshipApplicationEvents;
 import com.housingplatform.identity.dto.SponsorshipApplicationResponse;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.SponsorshipApplicationRepository;
@@ -106,8 +107,7 @@ class AdminGrantReservationIT extends BaseIntegrationTest {
         application.setStatus(SponsorshipApplication.ApplicationStatus.CANCELLED);
         applications.saveAndFlush(application);
         applicationReservations.onWithdrawn(
-                new com.housingplatform.identity.service.SponsorshipApplicationEvents.Withdrawn(
-                        first.getId()));
+                new SponsorshipApplicationEvents.Withdrawn(first.getId()));
         assertThat(reservationRepo.findById(first.getReservationId()).orElseThrow().getStatus())
                 .isEqualTo(SponsorshipReservation.Status.CANCELLED);
 

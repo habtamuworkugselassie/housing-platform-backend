@@ -1,5 +1,8 @@
 package com.housingplatform.payment.chapa;
 
+import com.housingplatform.payment.dto.ChapaInitializeRequest;
+import com.housingplatform.payment.dto.ChapaInitializeResult;
+import com.housingplatform.payment.dto.ChapaVerifyResult;
 import com.housingplatform.shared.exception.BusinessException;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
@@ -35,7 +38,7 @@ public class ChapaRestClient implements ChapaClient {
 
     @Override
     @SuppressWarnings("unchecked")
-    public InitializeResult initialize(InitializeRequest request) {
+    public ChapaInitializeResult initialize(ChapaInitializeRequest request) {
         requireConfigured();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("amount", request.amount().toPlainString());
@@ -100,12 +103,12 @@ public class ChapaRestClient implements ChapaClient {
             log.error("Chapa initialize returned {}", response);
             throw new BusinessException("The payment provider rejected the checkout request.");
         }
-        return new InitializeResult(url.toString());
+        return new ChapaInitializeResult(url.toString());
     }
 
     @Override
     @SuppressWarnings("unchecked")
-    public VerifyResult verify(String txRef) {
+    public ChapaVerifyResult verify(String txRef) {
         requireConfigured();
         Map<String, Object> response;
         try {
@@ -125,9 +128,9 @@ public class ChapaRestClient implements ChapaClient {
         }
         Object data = response != null ? response.get("data") : null;
         if (!(data instanceof Map<?, ?> d)) {
-            return new VerifyResult("pending", null, null, null, txRef, null, null, null);
+            return new ChapaVerifyResult("pending", null, null, null, txRef, null, null, null);
         }
-        return new VerifyResult(
+        return new ChapaVerifyResult(
                 str(d.get("status")),
                 decimal(d.get("amount")),
                 str(d.get("currency")),

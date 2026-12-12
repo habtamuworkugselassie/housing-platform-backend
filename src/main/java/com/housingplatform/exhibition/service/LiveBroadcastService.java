@@ -1,6 +1,8 @@
 package com.housingplatform.exhibition.service;
 
 import com.housingplatform.exhibition.dto.AdminLiveBroadcastResponse;
+import com.housingplatform.exhibition.dto.CohostRequestResponse;
+import com.housingplatform.exhibition.dto.IngressResponse;
 import com.housingplatform.exhibition.dto.LiveBroadcastResponse;
 import com.housingplatform.exhibition.dto.LiveGoLiveRequest;
 import com.housingplatform.exhibition.dto.LiveTokenResponse;
@@ -35,7 +37,7 @@ public interface LiveBroadcastService {
      * Provision an RTMP/WHIP ingress for a broadcast so an external encoder (pro camera) can feed
      * it.
      */
-    com.housingplatform.exhibition.dto.IngressResponse createIngress(UUID id, String type);
+    IngressResponse createIngress(UUID id, String type);
 
     /**
      * Start a real-time RTMP simulcast of a LIVE broadcast to the given targets (or all enabled).
@@ -61,15 +63,13 @@ public interface LiveBroadcastService {
     // --- Co-hosting: approved viewers publish into the same live room -----------
 
     /** A viewer asks to co-host a LIVE broadcast; held PENDING until the broadcaster approves. */
-    com.housingplatform.exhibition.dto.CohostRequestResponse requestCohost(
-            UUID broadcastId, String name);
+    CohostRequestResponse requestCohost(UUID broadcastId, String name);
 
     /** Pending co-host requests for a broadcast (the broadcaster's moderation queue). */
-    List<com.housingplatform.exhibition.dto.CohostRequestResponse> listPendingCohosts(
-            UUID broadcastId, String manageKey);
+    List<CohostRequestResponse> listPendingCohosts(UUID broadcastId, String manageKey);
 
     /** Broadcaster approves/denies a co-host request. */
-    com.housingplatform.exhibition.dto.CohostRequestResponse decideCohost(
+    CohostRequestResponse decideCohost(
             UUID broadcastId, UUID requestId, boolean approve, String manageKey);
 
     /** Co-host publish token — issued only once the request is APPROVED (viewer polls for it). */

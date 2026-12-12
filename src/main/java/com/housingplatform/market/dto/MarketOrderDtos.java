@@ -4,7 +4,7 @@ import com.housingplatform.market.domain.ProductOrder;
 import com.housingplatform.market.domain.Quote;
 import com.housingplatform.market.domain.QuoteRequest;
 import com.housingplatform.market.dto.MarketDtos.SellerSummary;
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
+import com.housingplatform.payment.domain.PaymentChannel;
 import com.housingplatform.purchase.dto.PurchaseBalanceResponse.BankAccount;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -132,7 +132,7 @@ public final class MarketOrderDtos {
         private BigDecimal quantity;
 
         @NotNull private ProductOrder.PaymentMethod paymentMethod;
-        private ChapaPaymentMethod preferredMethod;
+        private PaymentChannel preferredMethod;
         private String deliveryAddress;
         private String deliveryRegion;
         private String contactPhone;
@@ -259,7 +259,7 @@ public final class MarketOrderDtos {
         private String checkoutUrl;
         private boolean checkoutAvailable;
         private BigDecimal onlineMaxPerPayment;
-        private List<ChapaPaymentMethod> onlineMethods;
+        private List<PaymentChannel> onlineMethods;
         private BankAccount bankAccount;
         private String transferReference;
         private String paymentReference;
@@ -270,6 +270,38 @@ public final class MarketOrderDtos {
         private LocalDateTime dispatchedAt;
         private LocalDateTime deliveredAt;
         private LocalDateTime completedAt;
+
+        /** Who cancelled the order: BUYER, SELLER or ADMIN. */
+        private ProductOrder.Party cancelledBy;
+
+        /** The cancellation terms the order was placed under. */
+        private BigDecimal cancelRefundPercent;
+
+        private Integer coolingOffDays;
+        private ProductOrder.RefundStatus refundStatus;
+        private BigDecimal refundAmount;
+        private BigDecimal retainedAmount;
+        private String refundReference;
+        private LocalDateTime refundedAt;
+        private String refundAccount;
+
+        /** The seller's return policy as it applies to this order. */
+        private boolean returnPermitted;
+
+        private Integer returnWindowDays;
+        private LocalDateTime returnWindowEndsAt;
+        private ProductOrder.ReturnStatus returnStatus;
+        private String returnReason;
+        private LocalDateTime returnRequestedAt;
+        private String returnDecisionNote;
+        private LocalDateTime returnDecidedAt;
+        private LocalDateTime returnReceivedAt;
+        private ProductOrder.DisputeStatus disputeStatus;
+        private String disputeReason;
+        private ProductOrder.Party disputeOpenedBy;
+        private LocalDateTime disputeOpenedAt;
+        private String disputeResolution;
+        private LocalDateTime disputeResolvedAt;
         private List<OrderItemResponse> items;
         private List<OrderHistoryResponse> history;
 

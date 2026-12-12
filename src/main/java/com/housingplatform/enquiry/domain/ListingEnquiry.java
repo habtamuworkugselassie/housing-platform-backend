@@ -1,6 +1,7 @@
 package com.housingplatform.enquiry.domain;
 
 import com.housingplatform.identity.domain.Organization;
+import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.shared.domain.BaseEntity;
 import jakarta.persistence.*;
@@ -45,7 +46,7 @@ public class ListingEnquiry extends BaseEntity {
     /** Snapshot of what was asked about, kept even if the listing is later deleted. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "listing_id")
-    private com.housingplatform.market.domain.MarketListing listing;
+    private MarketListing listing;
 
     @Column(name = "subject_title", length = 500)
     private String subjectTitle;

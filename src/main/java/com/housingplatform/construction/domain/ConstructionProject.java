@@ -1,6 +1,7 @@
 package com.housingplatform.construction.domain;
 
 import com.housingplatform.shared.domain.BaseAuditEntity;
+import com.housingplatform.shared.domain.Currency;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -61,7 +62,7 @@ public class ConstructionProject extends BaseAuditEntity {
 
     @Column(name = "currency", nullable = false)
     @Enumerated(EnumType.STRING)
-    private com.housingplatform.shared.domain.Currency currency;
+    private Currency currency;
 
     @Column(name = "location_address")
     private String locationAddress;

@@ -1,7 +1,16 @@
 package com.housingplatform.reservation.api;
 
+import com.housingplatform.identity.service.OrganizationService;
+import com.housingplatform.payment.domain.PaymentChannel;
+import com.housingplatform.reservation.domain.ReservationPayment;
+import com.housingplatform.reservation.domain.SponsorshipReservation;
+import com.housingplatform.reservation.dto.ReservationDtos;
 import com.housingplatform.reservation.dto.ReservationDtos.Confirmation;
 import com.housingplatform.reservation.dto.ReservationDtos.ReserveRequest;
+import com.housingplatform.reservation.service.AgreementPdfService;
+import com.housingplatform.reservation.service.BoothService;
+import com.housingplatform.reservation.service.ExhibitorDirectoryService;
+import com.housingplatform.reservation.service.ReservationPaymentService;
 import com.housingplatform.reservation.service.ReservationService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,28 +32,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReservationController {
 
     private final ReservationService service;
-    private final com.housingplatform.reservation.service.ReservationPaymentService payments;
-    private final com.housingplatform.identity.service.OrganizationService organizations;
-    private final com.housingplatform.reservation.service.AgreementPdfService agreementPdf;
-    private final com.housingplatform.reservation.service.ExhibitorDirectoryService directory;
+    private final ReservationPaymentService payments;
+    private final OrganizationService organizations;
+    private final AgreementPdfService agreementPdf;
+    private final ExhibitorDirectoryService directory;
 
     @org.springframework.web.bind.annotation.GetMapping("/exhibitors")
     @Operation(
             summary = "Public exhibitor directory: confirmed exhibitors and sponsors with booths")
-    public ResponseEntity<
-                    java.util.List<
-                            com.housingplatform.reservation.dto.ReservationDtos.ExhibitorCard>>
-            exhibitors() {
+    public ResponseEntity<java.util.List<ReservationDtos.ExhibitorCard>> exhibitors() {
         return ResponseEntity.ok(directory.list());
     }
 
     @org.springframework.web.bind.annotation.GetMapping("/mine")
     @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
     @Operation(summary = "Reservations of the signed-in exhibitor's organization")
-    public ResponseEntity<
-                    java.util.List<
-                            com.housingplatform.reservation.dto.ReservationDtos.ExhibitorRow>>
-            mine() {
+    public ResponseEntity<java.util.List<ReservationDtos.ExhibitorRow>> mine() {
         return ResponseEntity.ok(
                 organizations
                         .getCurrentUserOrganization()
@@ -57,7 +60,7 @@ public class ReservationController {
             summary = "The open reservation behind a contact email (204 when there is none)",
             description =
                     "The public form loads it so the organization updates it instead of adding a second.")
-    public ResponseEntity<com.housingplatform.reservation.dto.ReservationDtos.OpenReservation> open(
+    public ResponseEntity<ReservationDtos.OpenReservation> open(
             @org.springframework.web.bind.annotation.RequestParam String email) {
         return service.openFor(email)
                 .map(ResponseEntity::ok)
@@ -87,8 +90,7 @@ public class ReservationController {
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "en")
                     String lang) {
         boolean am = "am".equalsIgnoreCase(lang);
-        com.housingplatform.reservation.domain.SponsorshipReservation r =
-                payments.loadOwn(reference, email);
+        SponsorshipReservation r = payments.loadOwn(reference, email);
         String name =
                 (am ? "exhibitor-agreement-am-" : "exhibitor-agreement-en-")
                         + r.getReference()
@@ -100,7 +102,7 @@ public class ReservationController {
 
     @org.springframework.web.bind.annotation.GetMapping("/{reference}")
     @Operation(summary = "A reservation's status and payments (reference + the sponsor's email)")
-    public ResponseEntity<com.housingplatform.reservation.dto.ReservationDtos.StatusView> status(
+    public ResponseEntity<ReservationDtos.StatusView> status(
             @org.springframework.web.bind.annotation.PathVariable String reference,
             @org.springframework.web.bind.annotation.RequestParam String email,
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false")
@@ -110,38 +112,32 @@ public class ReservationController {
 
     @PostMapping("/{reference}/checkout")
     @Operation(summary = "Start a Chapa checkout for the deposit or the balance")
-    public ResponseEntity<com.housingplatform.reservation.dto.ReservationDtos.CheckoutResponse>
-            checkout(
-                    @org.springframework.web.bind.annotation.PathVariable String reference,
-                    @Valid @RequestBody
-                            com.housingplatform.reservation.dto.ReservationDtos.CheckoutRequest
-                                    body) {
-        com.housingplatform.reservation.domain.ReservationPayment.Purpose purpose =
+    public ResponseEntity<ReservationDtos.CheckoutResponse> checkout(
+            @org.springframework.web.bind.annotation.PathVariable String reference,
+            @Valid @RequestBody ReservationDtos.CheckoutRequest body) {
+        ReservationPayment.Purpose purpose =
                 body.getPurpose() == null || body.getPurpose().isBlank()
-                        ? com.housingplatform.reservation.domain.ReservationPayment.Purpose.DEPOSIT
-                        : com.housingplatform.reservation.domain.ReservationPayment.Purpose.valueOf(
+                        ? ReservationPayment.Purpose.DEPOSIT
+                        : ReservationPayment.Purpose.valueOf(
                                 body.getPurpose().trim().toUpperCase());
-        com.housingplatform.payment.chapa.ChapaPaymentMethod method = null;
+        PaymentChannel method = null;
         if (body.getMethod() != null && !body.getMethod().isBlank()) {
-            method =
-                    com.housingplatform.payment.chapa.ChapaPaymentMethod.valueOf(
-                            body.getMethod().trim().toUpperCase());
+            method = PaymentChannel.valueOf(body.getMethod().trim().toUpperCase());
         }
         return ResponseEntity.ok(
                 payments.startCheckout(reference, body.getEmail(), purpose, method));
     }
 
-    private final com.housingplatform.reservation.service.BoothService boothService;
+    private final BoothService boothService;
 
     @org.springframework.web.bind.annotation.GetMapping("/booths")
     @Operation(summary = "The hall plan: every booth with its status (no sponsor details)")
-    public ResponseEntity<com.housingplatform.reservation.dto.ReservationDtos.BoothMap> booths() {
+    public ResponseEntity<ReservationDtos.BoothMap> booths() {
         var views =
                 boothService.list().stream()
                         .map(
                                 v ->
-                                        com.housingplatform.reservation.dto.ReservationDtos
-                                                .BoothView.builder()
+                                        ReservationDtos.BoothView.builder()
                                                 .code(v.getCode())
                                                 .block(v.getBlock())
                                                 .col(v.getCol())
@@ -153,12 +149,10 @@ public class ReservationController {
                                                 .build())
                         .toList();
         return ResponseEntity.ok(
-                com.housingplatform.reservation.dto.ReservationDtos.BoothMap.builder()
+                ReservationDtos.BoothMap.builder()
                         .booths(views)
                         .counts(boothService.counts())
-                        .holdBusinessDays(
-                                com.housingplatform.reservation.service.BoothService
-                                        .HOLD_BUSINESS_DAYS)
+                        .holdBusinessDays(BoothService.HOLD_BUSINESS_DAYS)
                         .build());
     }
 

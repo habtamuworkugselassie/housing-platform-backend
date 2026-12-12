@@ -5,8 +5,9 @@ import com.housingplatform.market.dto.MarketOrderDtos.*;
 import com.housingplatform.market.service.BoqOrderService;
 import com.housingplatform.market.service.MarketQuoteService;
 import com.housingplatform.market.service.ProductOrderService;
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
+import com.housingplatform.payment.domain.PaymentChannel;
 import com.housingplatform.property.api.DocumentFileResponses;
+import com.housingplatform.purchase.dto.CancellationOutcome;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -115,10 +116,38 @@ public class MarketOrderController {
         return ResponseEntity.ok(orders.cancel(id, body == null ? null : body.getReason()));
     }
 
+    @GetMapping("/orders/{id}/cancellation-preview")
+    @Operation(summary = "What the buyer gets back by cancelling now; nothing is changed")
+    public ResponseEntity<CancellationOutcome> cancellationPreview(@PathVariable UUID id) {
+        return ResponseEntity.ok(orders.cancellationPreview(id));
+    }
+
+    @PostMapping("/orders/{id}/return")
+    @Operation(summary = "Buyer asks to return delivered goods, within the seller's return window")
+    public ResponseEntity<ProductOrderResponse> requestReturn(
+            @PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
+        return ResponseEntity.ok(orders.requestReturn(id, body == null ? null : body.getReason()));
+    }
+
+    @PostMapping("/orders/{id}/dispute")
+    @Operation(summary = "Buyer or seller opens a dispute on a delivered order")
+    public ResponseEntity<ProductOrderResponse> dispute(
+            @PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
+        return ResponseEntity.ok(orders.openDispute(id, body == null ? null : body.getReason()));
+    }
+
+    @PostMapping("/orders/{id}/refund-account")
+    @Operation(summary = "Buyer says where a refund should be sent")
+    public ResponseEntity<ProductOrderResponse> refundAccount(
+            @PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
+        return ResponseEntity.ok(
+                orders.setRefundAccount(id, body == null ? null : body.getReason()));
+    }
+
     @PostMapping("/orders/{id}/checkout")
     @Operation(summary = "Start (or resume) the online payment; returns the provider checkout URL")
     public ResponseEntity<CheckoutResponse> checkout(
-            @PathVariable UUID id, @RequestParam(required = false) ChapaPaymentMethod method) {
+            @PathVariable UUID id, @RequestParam(required = false) PaymentChannel method) {
         return ResponseEntity.ok(orders.checkout(id, method));
     }
 

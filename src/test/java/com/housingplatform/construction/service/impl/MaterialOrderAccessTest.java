@@ -56,7 +56,7 @@ class MaterialOrderAccessTest {
     @BeforeEach
     void setUp() {
         ConstructionAccessGuard guard =
-                new ConstructionAccessGuard(
+                new ConstructionAccessGuardImpl(
                         projectRepository, teamMemberRepository, propertyRepository);
         service =
                 new MaterialOrderServiceImpl(

@@ -1,6 +1,7 @@
 package com.housingplatform.market.api;
 
 import com.housingplatform.market.domain.ProductOrder;
+import com.housingplatform.market.domain.QuoteRequest;
 import com.housingplatform.market.dto.MarketOrderDtos.*;
 import com.housingplatform.market.service.MarketQuoteService;
 import com.housingplatform.market.service.ProductOrderService;
@@ -60,11 +61,7 @@ public class SellerOrderController {
     public ResponseEntity<SellerOrderStats> stats() {
         long open =
                 quotes.inbox().stream()
-                        .filter(
-                                q ->
-                                        q.getStatus()
-                                                == com.housingplatform.market.domain.QuoteRequest
-                                                        .Status.OPEN)
+                        .filter(q -> q.getStatus() == QuoteRequest.Status.OPEN)
                         .count();
         return ResponseEntity.ok(orders.sellerStats(open));
     }
@@ -84,6 +81,28 @@ public class SellerOrderController {
     public ResponseEntity<ProductOrderResponse> reject(
             @PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
         return ResponseEntity.ok(orders.reject(id, body == null ? null : body.getReason()));
+    }
+
+    @PostMapping("/orders/{id}/return/approve")
+    @Operation(summary = "Seller approves a return request")
+    public ResponseEntity<ProductOrderResponse> approveReturn(
+            @PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
+        return ResponseEntity.ok(
+                orders.decideReturn(id, true, body == null ? null : body.getReason()));
+    }
+
+    @PostMapping("/orders/{id}/return/decline")
+    @Operation(summary = "Seller declines a return request; a reason is required")
+    public ResponseEntity<ProductOrderResponse> declineReturn(
+            @PathVariable UUID id, @RequestBody(required = false) ReasonRequest body) {
+        return ResponseEntity.ok(
+                orders.decideReturn(id, false, body == null ? null : body.getReason()));
+    }
+
+    @PostMapping("/orders/{id}/return/received")
+    @Operation(summary = "Seller confirms the returned goods are back; the buyer's refund is owed")
+    public ResponseEntity<ProductOrderResponse> returnReceived(@PathVariable UUID id) {
+        return ResponseEntity.ok(orders.confirmReturnReceived(id));
     }
 
     @PostMapping("/orders/{id}/confirm-payment")

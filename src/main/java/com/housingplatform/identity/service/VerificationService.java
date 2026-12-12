@@ -1,14 +1,8 @@
 package com.housingplatform.identity.service;
 
-public interface VerificationService {
+import com.housingplatform.identity.dto.OtpVerification;
 
-    /**
-     * What a correct code proves. A code that reached the phone (SMS / WhatsApp) proves the phone
-     * number; one that only reached the inbox proves the email address and nothing about the phone.
-     */
-    record OtpVerification(boolean valid, boolean phoneProven, boolean emailProven) {
-        public static final OtpVerification INVALID = new OtpVerification(false, false, false);
-    }
+public interface VerificationService {
 
     /**
      * Generates a secure 6-digit OTP for the phone number and delivers it over every configured

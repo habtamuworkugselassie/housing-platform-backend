@@ -32,6 +32,26 @@ public class PurchaseOrderResponse {
     private LocalDateTime expiresAt;
     private String cancellationReason;
     private String rejectionReason;
+
+    /** Who closed a cancelled order: BUYER, SELLER, ADMIN or SYSTEM. */
+    private PropertyPurchaseOrder.Party cancelledBy;
+
+    private LocalDateTime acceptedAt;
+
+    /** The cancellation terms this order was placed under. */
+    private java.math.BigDecimal cancelRefundPercent;
+
+    private Integer coolingOffDays;
+
+    /** Where the buyer asked a refund to be sent. Shown to the buyer and to admins. */
+    private String refundAccount;
+
+    private PropertyPurchaseOrder.DisputeStatus disputeStatus;
+    private String disputeReason;
+    private PropertyPurchaseOrder.Party disputeOpenedBy;
+    private LocalDateTime disputeOpenedAt;
+    private String disputeResolution;
+    private LocalDateTime disputeResolvedAt;
     private String paymentReference;
     private List<String> warnings;
 

@@ -1,5 +1,7 @@
 package com.housingplatform.purchase.api;
 
+import com.housingplatform.property.api.DocumentFileResponses;
+import com.housingplatform.property.service.PropertyDocumentService;
 import com.housingplatform.purchase.dto.PurchasePreviewResponse;
 import com.housingplatform.purchase.service.PurchaseOrderService;
 import com.housingplatform.shared.domain.Currency;
@@ -23,7 +25,7 @@ public class PropertyPurchasePreviewController {
 
     private final PurchaseOrderService purchaseOrderService;
     private final PurchaseOrderActorResolver actors;
-    private final com.housingplatform.property.service.PropertyDocumentService documentService;
+    private final PropertyDocumentService documentService;
 
     @GetMapping
     @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
@@ -52,7 +54,6 @@ public class PropertyPurchasePreviewController {
     public ResponseEntity<org.springframework.core.io.Resource> documentFile(
             @PathVariable UUID propertyId, @PathVariable UUID documentId)
             throws java.io.IOException {
-        return com.housingplatform.property.api.DocumentFileResponses.inline(
-                documentService.verifiedFile(propertyId, documentId));
+        return DocumentFileResponses.inline(documentService.verifiedFile(propertyId, documentId));
     }
 }

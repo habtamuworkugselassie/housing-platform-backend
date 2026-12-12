@@ -13,12 +13,15 @@ import static org.mockito.Mockito.when;
 
 import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.dto.AuthResponse;
+import com.housingplatform.identity.dto.GoogleIdentity;
 import com.housingplatform.identity.dto.GoogleLoginRequest;
 import com.housingplatform.identity.dto.LoginRequest;
+import com.housingplatform.identity.dto.OtpVerification;
 import com.housingplatform.identity.dto.QuickRegistrationRequest;
 import com.housingplatform.identity.dto.RegistrationRequest;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.PasswordResetTokenRepository;
+import com.housingplatform.identity.repository.RealEstateAgentRepository;
 import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.identity.service.impl.AuthenticationServiceImpl;
 import com.housingplatform.shared.exception.BusinessException;
@@ -47,9 +50,7 @@ class AuthenticationServiceTest {
 
     @Mock private JwtTokenProvider jwtTokenProvider;
 
-    @Mock
-    private com.housingplatform.identity.repository.RealEstateAgentRepository
-            realEstateAgentRepository;
+    @Mock private RealEstateAgentRepository realEstateAgentRepository;
 
     @Mock private OrganizationRepository organizationRepository;
 
@@ -494,7 +495,7 @@ class AuthenticationServiceTest {
     void loginWithGoogle_opensAnActiveBuyerAccountForANewVerifiedEmail() {
         when(googleIdTokenVerifier.verify("id-token"))
                 .thenReturn(
-                        new GoogleIdTokenVerifier.GoogleIdentity(
+                        new GoogleIdentity(
                                 "sub",
                                 "New.Buyer@Gmail.com",
                                 true,
@@ -527,7 +528,7 @@ class AuthenticationServiceTest {
         testUser.setEmailVerified(false);
         when(googleIdTokenVerifier.verify("id-token"))
                 .thenReturn(
-                        new GoogleIdTokenVerifier.GoogleIdentity(
+                        new GoogleIdentity(
                                 "sub",
                                 "test@example.com",
                                 true,
@@ -548,9 +549,7 @@ class AuthenticationServiceTest {
     @Test
     void loginWithGoogle_refusesUnverifiedEmailsAndDisabledAccounts() {
         when(googleIdTokenVerifier.verify("id-token"))
-                .thenReturn(
-                        new GoogleIdTokenVerifier.GoogleIdentity(
-                                "sub", "x@y.com", false, null, null, null, null));
+                .thenReturn(new GoogleIdentity("sub", "x@y.com", false, null, null, null, null));
         assertThatThrownBy(() -> authenticationService.loginWithGoogle(googleRequest()))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("verified email");
@@ -558,7 +557,7 @@ class AuthenticationServiceTest {
         testUser.setStatus(User.UserStatus.SUSPENDED);
         when(googleIdTokenVerifier.verify("id-token"))
                 .thenReturn(
-                        new GoogleIdTokenVerifier.GoogleIdentity(
+                        new GoogleIdentity(
                                 "sub", "test@example.com", true, null, null, null, null));
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         assertThatThrownBy(() -> authenticationService.loginWithGoogle(googleRequest()))
@@ -572,7 +571,7 @@ class AuthenticationServiceTest {
         testUser.setEmailVerified(false);
         testUser.setStatus(User.UserStatus.PENDING_VERIFICATION);
         when(verificationService.verify("+251911111111", "123456"))
-                .thenReturn(new VerificationService.OtpVerification(true, false, true));
+                .thenReturn(new OtpVerification(true, false, true));
         when(userRepository.findByPhoneNumber("+251911111111")).thenReturn(Optional.of(testUser));
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
         when(jwtTokenProvider.generateToken(any(UUID.class), anyString(), any(), any(), any()))
@@ -589,7 +588,7 @@ class AuthenticationServiceTest {
     @Test
     void confirmOtpLogin_textedCodeVerifiesThePhone() {
         when(verificationService.verify("+251911111111", "123456"))
-                .thenReturn(new VerificationService.OtpVerification(true, true, false));
+                .thenReturn(new OtpVerification(true, true, false));
         when(userRepository.findByPhoneNumber("+251911111111")).thenReturn(Optional.of(testUser));
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
         when(jwtTokenProvider.generateToken(any(UUID.class), anyString(), any(), any(), any()))
@@ -603,7 +602,7 @@ class AuthenticationServiceTest {
     @Test
     void confirmOtpLogin_rejectsAWrongCode() {
         when(verificationService.verify("+251911111111", "000000"))
-                .thenReturn(VerificationService.OtpVerification.INVALID);
+                .thenReturn(OtpVerification.INVALID);
         assertThatThrownBy(() -> authenticationService.confirmOtpLogin("+251911111111", "000000"))
                 .isInstanceOf(BusinessException.class);
         verify(userRepository, never()).save(any());

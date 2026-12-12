@@ -34,6 +34,8 @@ import com.housingplatform.construction.service.ConstructionAccessGuard;
 import com.housingplatform.construction.service.MaterialInventoryMapper;
 import com.housingplatform.construction.service.MaterialMapper;
 import com.housingplatform.construction.service.MaterialUsageMapper;
+import com.housingplatform.market.repository.MarketListingRepository;
+import com.housingplatform.market.repository.ProductOrderItemRepository;
 import com.housingplatform.property.repository.PropertyRepository;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
@@ -62,7 +64,7 @@ class InventoryUsageBoQMaterialAccessTest {
     @Mock private MaterialUsageRepository usageRepository;
     @Mock private MaterialOrderRepository orderRepository;
     @Mock private BillOfQuantitiesRepository boqRepository;
-    @Mock private com.housingplatform.market.repository.MarketListingRepository listingRepository;
+    @Mock private MarketListingRepository listingRepository;
     @Mock private MaterialInventoryMapper inventoryMapper;
     @Mock private MaterialUsageMapper usageMapper;
     @Mock private BillOfQuantitiesMapper boqMapper;
@@ -81,7 +83,7 @@ class InventoryUsageBoQMaterialAccessTest {
     @BeforeEach
     void setUp() {
         ConstructionAccessGuard guard =
-                new ConstructionAccessGuard(
+                new ConstructionAccessGuardImpl(
                         projectRepository, teamMemberRepository, propertyRepository);
         inventoryService =
                 new MaterialInventoryServiceImpl(
@@ -102,9 +104,7 @@ class InventoryUsageBoQMaterialAccessTest {
                         boqMapper,
                         guard,
                         listingRepository,
-                        org.mockito.Mockito.mock(
-                                com.housingplatform.market.repository.ProductOrderItemRepository
-                                        .class));
+                        org.mockito.Mockito.mock(ProductOrderItemRepository.class));
         materialService = new MaterialServiceImpl(materialRepository, materialMapper, guard);
 
         project =

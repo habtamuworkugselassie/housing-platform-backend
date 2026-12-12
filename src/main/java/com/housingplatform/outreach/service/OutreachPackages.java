@@ -1,5 +1,6 @@
 package com.housingplatform.outreach.service;
 
+import com.housingplatform.outreach.dto.PackageTier;
 import com.housingplatform.shared.mail.MailLocale;
 import java.util.List;
 
@@ -7,59 +8,57 @@ import java.util.List;
 public final class OutreachPackages {
     private OutreachPackages() {}
 
-    public record Tier(String name, String price, String booth, String highlight) {}
-
-    public static List<Tier> tiers(String locale) {
+    public static List<PackageTier> tiers(String locale) {
         if (MailLocale.isAmharic(locale)) {
             return List.of(
-                    new Tier(
+                    new PackageTier(
                             "ልዩ ደረጃ ስፖንሰር (Exclusive)",
                             "5,000,000 ብር",
                             "54 ካሬ ሜትር",
                             "ተባባሪ አዘጋጅ፣ የመክፈቻ ንግግር፣ ከሚኒስትሩ የተፈረመ የዕውቅና ሰርተፍኬት"),
-                    new Tier(
+                    new PackageTier(
                             "1ኛ ደረጃ · ፕላቲነም",
                             "1,700,000 ብር",
                             "27 ካሬ ሜትር",
                             "ከሚኒስትሩ የተፈረመ ሰርተፍኬት፣ የፊት ገጽ ማስታወቂያ፣ 2,500 ብሮሸሮች"),
-                    new Tier(
+                    new PackageTier(
                             "2ኛ ደረጃ · ወርቅ",
                             "900,000 ብር",
                             "18 ካሬ ሜትር",
                             "የውስጥ ገጽ ማስታወቂያ፣ 1,500 ብሮሸሮች፣ VIP ቦታ"),
-                    new Tier(
+                    new PackageTier(
                             "3ኛ ደረጃ · ብር",
                             "250,000 ብር",
                             "9 ካሬ ሜትር",
                             "ፕሪሚየም ቦታ፣ VIP ቦታ፣ የ1 ዓመት ዲጂታል መለጠፍ"),
-                    new Tier(
+                    new PackageTier(
                             "የልዩ ተሳታፊ ፓኬጅ",
                             "100,000 ብር",
                             "ዲጂታል ብቻ",
                             "በድረ-ገጹ እና በመተግበሪያው ሙሉ መገለጫ፣ የራስዎ መግቢያ"));
         }
         return List.of(
-                new Tier(
+                new PackageTier(
                         "Exclusive sponsor",
                         "ETB 5,000,000",
                         "54 m² booth",
                         "Co-organizer, opening speech, certificate signed by the Minister"),
-                new Tier(
+                new PackageTier(
                         "Tier 1 · Platinum",
                         "ETB 1,700,000",
                         "27 m² booth",
                         "Certificate signed by the Minister, front-page advertising, 2,500 brochures"),
-                new Tier(
+                new PackageTier(
                         "Tier 2 · Gold",
                         "ETB 900,000",
                         "18 m² booth",
                         "Inside-page advertising, 1,500 brochures, VIP seating"),
-                new Tier(
+                new PackageTier(
                         "Tier 3 · Silver",
                         "ETB 250,000",
                         "9 m² booth",
                         "Prime location, VIP seating, one year of digital posting"),
-                new Tier(
+                new PackageTier(
                         "Special Participant Package",
                         "ETB 100,000",
                         "Digital only",
@@ -79,7 +78,7 @@ public final class OutreachPackages {
     /** Plain-text rendering for the text part. */
     public static String plainText(String locale) {
         StringBuilder sb = new StringBuilder(heading(locale)).append('\n');
-        for (Tier t : tiers(locale)) {
+        for (PackageTier t : tiers(locale)) {
             sb.append("- ")
                     .append(t.name())
                     .append(": ")

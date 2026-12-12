@@ -7,6 +7,7 @@ import com.housingplatform.identity.dto.UserResponse;
 import com.housingplatform.identity.dto.UserUpdateRequest;
 import com.housingplatform.identity.service.AccountSettingsService;
 import com.housingplatform.identity.service.UserService;
+import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.security.UserContext;
 import com.housingplatform.shared.security.annotation.AuthActionScope;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
@@ -86,7 +87,7 @@ public class UserController {
         if (!id.equals(UserContext.getCurrentUserIdOrNull())
                 && !UserContext.isAdmin()
                 && !UserContext.isSuperAdmin()) {
-            throw new com.housingplatform.shared.exception.ResourceNotFoundException("User", id);
+            throw new ResourceNotFoundException("User", id);
         }
         UserResponse user = userService.getUserById(id);
         return ResponseEntity.ok(user);

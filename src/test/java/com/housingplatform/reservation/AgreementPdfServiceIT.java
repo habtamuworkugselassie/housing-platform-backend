@@ -3,10 +3,14 @@ package com.housingplatform.reservation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.housingplatform.BaseIntegrationTest;
+import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.Sponsorship;
+import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.SponsorshipRepository;
+import com.housingplatform.reservation.domain.Booth;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.dto.ReservationDtos.ReserveRequest;
+import com.housingplatform.reservation.repository.BoothRepository;
 import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
 import com.housingplatform.reservation.service.AgreementPdfService;
 import com.housingplatform.reservation.service.BoothService;
@@ -25,9 +29,9 @@ class AgreementPdfServiceIT extends BaseIntegrationTest {
     @Autowired ReservationService reservations;
     @Autowired SponsorshipReservationRepository reservationRepo;
     @Autowired BoothService booths;
-    @Autowired com.housingplatform.reservation.repository.BoothRepository boothRepo;
+    @Autowired BoothRepository boothRepo;
     @Autowired AgreementPdfService agreements;
-    @Autowired com.housingplatform.identity.repository.OrganizationRepository organizations;
+    @Autowired OrganizationRepository organizations;
 
     @Test
     void fillsBothEditionsWithTheReservation() throws Exception {
@@ -53,17 +57,14 @@ class AgreementPdfServiceIT extends BaseIntegrationTest {
         for (String code : List.of("B104", "B105")) {
             if (boothRepo.findByCodeInIgnoreCase(List.of(code)).isEmpty())
                 boothRepo.save(
-                        com.housingplatform.reservation.domain.Booth.builder()
+                        Booth.builder()
                                 .code(code)
                                 .block("B")
                                 .mapCol(code.equals("B104") ? 1 : 2)
                                 .mapRow(2)
-                                .boothType(
-                                        com.housingplatform.reservation.domain.Booth.Type.STANDARD)
+                                .boothType(Booth.Type.STANDARD)
                                 .sizeSqm(9)
-                                .status(
-                                        com.housingplatform.reservation.domain.Booth.Status
-                                                .AVAILABLE)
+                                .status(Booth.Status.AVAILABLE)
                                 .build());
         }
         booths.hold(r, List.of("B104", "B105"));
@@ -73,8 +74,8 @@ class AgreementPdfServiceIT extends BaseIntegrationTest {
                 "Prime booth of 18 m²; 1,500 free brochures; VIP seating at panel discussions");
         pkg.setFeaturesAm("ፕሪሚየም ቡዝ 18 ካሬ ሜትር; 1,500 ብሮሸሮች; የቪአይፒ ቦታ");
         packages.save(pkg);
-        com.housingplatform.identity.domain.Organization org = r.getOrganization();
-        org.setType(com.housingplatform.identity.domain.Organization.OrganizationType.BANK);
+        Organization org = r.getOrganization();
+        org.setType(Organization.OrganizationType.BANK);
         organizations.save(org);
         r = reservationRepo.findByReferenceIgnoreCase(reference).orElseThrow();
 

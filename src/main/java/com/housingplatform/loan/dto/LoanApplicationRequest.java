@@ -1,5 +1,6 @@
 package com.housingplatform.loan.dto;
 
+import com.housingplatform.shared.domain.Currency;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -25,7 +26,7 @@ public class LoanApplicationRequest {
     private BigDecimal requestedAmount;
 
     @NotNull(message = "Currency is required")
-    private com.housingplatform.shared.domain.Currency currency;
+    private Currency currency;
 
     @NotNull(message = "Requested tenure is required")
     @Min(value = 1, message = "Requested tenure must be at least 1 month")

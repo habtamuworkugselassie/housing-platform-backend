@@ -3,13 +3,16 @@ package com.housingplatform.purchase.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.housingplatform.purchase.config.PurchaseDepositProperties;
+import com.housingplatform.purchase.service.impl.DepositPolicyImpl;
 import com.housingplatform.shared.domain.Currency;
+import com.housingplatform.shared.domain.SiteSetting;
+import com.housingplatform.shared.repository.SiteSettingRepository;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 
 class DepositPolicyTest {
 
-    private final DepositPolicy policy = new DepositPolicy(new PurchaseDepositProperties());
+    private final DepositPolicyImpl policy = new DepositPolicyImpl(new PurchaseDepositProperties());
 
     @Test
     void onePercentOfThePriceWithinTheEtbBand() {
@@ -29,7 +32,7 @@ class DepositPolicyTest {
     void aConfiguredMinimumStillApplies() {
         PurchaseDepositProperties props = new PurchaseDepositProperties();
         props.setMinEtb(new BigDecimal("5000"));
-        assertThat(new DepositPolicy(props).amountFor(new BigDecimal("100000"), Currency.ETB))
+        assertThat(new DepositPolicyImpl(props).amountFor(new BigDecimal("100000"), Currency.ETB))
                 .isEqualByComparingTo("5000.00");
     }
 
@@ -48,7 +51,7 @@ class DepositPolicyTest {
         // Only a configured minimum can push the deposit above a tiny price.
         PurchaseDepositProperties props = new PurchaseDepositProperties();
         props.setMinEtb(new BigDecimal("5000"));
-        assertThat(new DepositPolicy(props).amountFor(new BigDecimal("3000"), Currency.ETB))
+        assertThat(new DepositPolicyImpl(props).amountFor(new BigDecimal("3000"), Currency.ETB))
                 .isEqualByComparingTo("3000.00");
         assertThat(policy.amountFor(new BigDecimal("3000"), Currency.ETB))
                 .isEqualByComparingTo("30.00");
@@ -61,7 +64,7 @@ class DepositPolicyTest {
         props.setMaxEtb(new BigDecimal("1000000"));
         props.setDueDays(7);
         props.setEnabled(false);
-        DepositPolicy custom = new DepositPolicy(props);
+        DepositPolicyImpl custom = new DepositPolicyImpl(props);
         assertThat(custom.amountFor(new BigDecimal("8500000"), Currency.ETB))
                 .isEqualByComparingTo("212500.00");
         assertThat(custom.dueDays()).isEqualTo(7);
@@ -71,29 +74,23 @@ class DepositPolicyTest {
     /** What an admin sets in the console wins over the configured minimum, in both directions. */
     @Test
     void anAdminSetMinimumAppliesAndZeroLeavesOnlyThePercentage() {
-        java.util.Map<String, com.housingplatform.shared.domain.SiteSetting> store =
-                new java.util.HashMap<>();
-        com.housingplatform.shared.repository.SiteSettingRepository settings =
-                org.mockito.Mockito.mock(
-                        com.housingplatform.shared.repository.SiteSettingRepository.class);
+        java.util.Map<String, SiteSetting> store = new java.util.HashMap<>();
+        SiteSettingRepository settings = org.mockito.Mockito.mock(SiteSettingRepository.class);
         org.mockito.Mockito.when(settings.findById(org.mockito.ArgumentMatchers.anyString()))
                 .thenAnswer(
                         inv ->
                                 java.util.Optional.ofNullable(
                                         store.get(inv.<String>getArgument(0))));
-        org.mockito.Mockito.when(
-                        settings.save(
-                                org.mockito.ArgumentMatchers.any(
-                                        com.housingplatform.shared.domain.SiteSetting.class)))
+        org.mockito.Mockito.when(settings.save(org.mockito.ArgumentMatchers.any(SiteSetting.class)))
                 .thenAnswer(
                         inv -> {
-                            com.housingplatform.shared.domain.SiteSetting s = inv.getArgument(0);
+                            SiteSetting s = inv.getArgument(0);
                             store.put(s.getSettingKey(), s);
                             return s;
                         });
         PurchaseDepositProperties props = new PurchaseDepositProperties();
         props.setMinEtb(new BigDecimal("5000"));
-        DepositPolicy admin = new DepositPolicy(props);
+        DepositPolicyImpl admin = new DepositPolicyImpl(props);
         admin.setSiteSettings(settings);
 
         // Nothing set in the console yet: the configured minimum applies.

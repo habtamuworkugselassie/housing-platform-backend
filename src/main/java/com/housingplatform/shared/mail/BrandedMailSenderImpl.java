@@ -1,5 +1,6 @@
 package com.housingplatform.shared.mail;
 
+import com.housingplatform.shared.dto.MailAttachment;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import java.nio.charset.StandardCharsets;
@@ -71,7 +72,7 @@ public class BrandedMailSenderImpl implements BrandedMailSender {
                         new org.springframework.core.io.ByteArrayResource(mail.getInlineImagePng()),
                         "image/png");
             }
-            for (BrandedMail.Attachment a : mail.getAttachments()) {
+            for (MailAttachment a : mail.getAttachments()) {
                 helper.addAttachment(
                         a.filename(),
                         new org.springframework.core.io.ByteArrayResource(a.content()),

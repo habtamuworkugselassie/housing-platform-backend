@@ -1,6 +1,7 @@
 package com.housingplatform.market.domain;
 
 import com.housingplatform.identity.domain.Organization;
+import com.housingplatform.payment.domain.PaymentProvider;
 import com.housingplatform.shared.domain.BaseAuditEntity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
@@ -167,6 +168,12 @@ public class ProductOrder extends BaseAuditEntity {
     @Column(name = "tx_ref", length = 40)
     private String txRef;
 
+    /** The provider that carries this payment; it is verified with the same one. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_provider", nullable = false, length = 30)
+    @Builder.Default
+    private PaymentProvider paymentProvider = PaymentProvider.CHAPA;
+
     @Column(name = "checkout_url", length = 1000)
     private String checkoutUrl;
 
@@ -200,6 +207,109 @@ public class ProductOrder extends BaseAuditEntity {
 
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
+
+    // ------------------------------------------------------------ cancellation, return, refund
+
+    /** Who cancelled; decides what is refunded. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancelled_by", length = 16)
+    private Party cancelledBy;
+
+    /** The cancellation terms in force when the order was placed. */
+    @Column(name = "cancel_refund_percent", precision = 5, scale = 2)
+    private BigDecimal cancelRefundPercent;
+
+    @Column(name = "cooling_off_days")
+    private Integer coolingOffDays;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "refund_status", nullable = false, length = 16)
+    @Builder.Default
+    private RefundStatus refundStatus = RefundStatus.NONE;
+
+    /** What is owed back to the buyer after a cancellation, a return or a dispute. */
+    @Column(name = "refund_amount", precision = 19, scale = 2)
+    private BigDecimal refundAmount;
+
+    /** What is kept when the buyer cancels under terms that do not refund everything. */
+    @Column(name = "retained_amount", precision = 19, scale = 2)
+    private BigDecimal retainedAmount;
+
+    @Column(name = "refund_reference")
+    private String refundReference;
+
+    @Column(name = "refunded_at")
+    private LocalDateTime refundedAt;
+
+    /** Where the buyer wants the refund sent. */
+    @Column(name = "refund_account", length = 500)
+    private String refundAccount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "return_status", length = 16)
+    private ReturnStatus returnStatus;
+
+    @Column(name = "return_reason", columnDefinition = "TEXT")
+    private String returnReason;
+
+    @Column(name = "return_requested_at")
+    private LocalDateTime returnRequestedAt;
+
+    @Column(name = "return_decision_note", columnDefinition = "TEXT")
+    private String returnDecisionNote;
+
+    @Column(name = "return_decided_at")
+    private LocalDateTime returnDecidedAt;
+
+    @Column(name = "return_received_at")
+    private LocalDateTime returnReceivedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "dispute_status", length = 16)
+    private DisputeStatus disputeStatus;
+
+    @Column(name = "dispute_reason", columnDefinition = "TEXT")
+    private String disputeReason;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "dispute_opened_by", length = 16)
+    private Party disputeOpenedBy;
+
+    @Column(name = "dispute_opened_at")
+    private LocalDateTime disputeOpenedAt;
+
+    @Column(name = "dispute_resolution", columnDefinition = "TEXT")
+    private String disputeResolution;
+
+    @Column(name = "dispute_resolved_at")
+    private LocalDateTime disputeResolvedAt;
+
+    public enum Party {
+        BUYER,
+        SELLER,
+        ADMIN
+    }
+
+    public enum RefundStatus {
+        NONE,
+        /** Money is owed back to the buyer. */
+        PENDING,
+        REFUNDED
+    }
+
+    /** A buyer sending delivered goods back under the seller's return policy. */
+    public enum ReturnStatus {
+        REQUESTED,
+        APPROVED,
+        DECLINED,
+        /** The seller has the goods back; the refund is owed. */
+        RECEIVED
+    }
+
+    public enum DisputeStatus {
+        OPEN,
+        RESOLVED
+    }
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")

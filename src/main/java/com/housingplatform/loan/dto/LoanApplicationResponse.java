@@ -1,6 +1,7 @@
 package com.housingplatform.loan.dto;
 
 import com.housingplatform.loan.domain.LoanApplication;
+import com.housingplatform.shared.domain.Currency;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -21,12 +22,12 @@ public class LoanApplicationResponse {
     private UUID financingOfferId;
     private UUID propertyId;
     private BigDecimal requestedAmount;
-    private com.housingplatform.shared.domain.Currency currency;
+    private Currency currency;
     private Integer requestedTenureMonths;
     private LoanApplication.LoanApplicationStatus status;
     private String purpose;
     private BigDecimal approvedAmount;
-    private com.housingplatform.shared.domain.Currency approvedCurrency;
+    private Currency approvedCurrency;
     private BigDecimal approvedInterestRate;
     private Integer approvedTenureMonths;
     private String rejectionReason;

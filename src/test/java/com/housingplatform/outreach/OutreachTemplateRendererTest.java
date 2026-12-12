@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.housingplatform.outreach.domain.OutreachContact;
 import com.housingplatform.outreach.domain.OutreachTemplate;
 import com.housingplatform.outreach.domain.TemplateKey;
+import com.housingplatform.outreach.dto.RenderedTemplate;
 import com.housingplatform.outreach.service.OutreachProperties;
 import com.housingplatform.outreach.service.OutreachTemplateRenderer;
+import com.housingplatform.outreach.service.impl.OutreachTemplateRendererImpl;
 import org.junit.jupiter.api.Test;
 
 class OutreachTemplateRendererTest {
@@ -41,8 +43,7 @@ class OutreachTemplateRendererTest {
                         .hook("I saw your Bole Atlas launch last week.")
                         .locale("en")
                         .build();
-        OutreachTemplateRenderer.Rendered r =
-                new OutreachTemplateRenderer(props()).render(template(), c, null);
+        RenderedTemplate r = new OutreachTemplateRendererImpl(props()).render(template(), c, null);
         assertThat(r.subject()).isEqualTo("Noah Real Estate at the expo");
         assertThat(r.body())
                 .contains("Dear Noah Real Estate team,")
@@ -66,8 +67,7 @@ class OutreachTemplateRendererTest {
                         .build();
         OutreachTemplate t = template();
         t.setBody("ውድ {{contact_name}}፣\n{{hook}}\n{{register_url}}");
-        OutreachTemplateRenderer.Rendered r =
-                new OutreachTemplateRenderer(props()).render(t, c, null);
+        RenderedTemplate r = new OutreachTemplateRendererImpl(props()).render(t, c, null);
         assertThat(r.body())
                 .contains("ውድ አቶ ተስፋዬ፣")
                 .contains("https://ethiobuildconnect.et/am/?interest=partner")
@@ -100,7 +100,7 @@ class OutreachTemplateRendererTest {
     void signatureNamesTheBrandOnceWhenTheSenderIsTheBrand() {
         OutreachProperties props = new OutreachProperties();
         props.setSenderName("Ethio Build Connect");
-        OutreachTemplateRenderer r = new OutreachTemplateRenderer(props);
+        OutreachTemplateRenderer r = new OutreachTemplateRendererImpl(props);
         OutreachTemplate t = new OutreachTemplate();
         t.setSubject("Hi");
         t.setBody("Hello {{name}}");

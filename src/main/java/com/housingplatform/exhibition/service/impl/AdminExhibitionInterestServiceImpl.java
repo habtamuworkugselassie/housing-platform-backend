@@ -10,6 +10,9 @@ import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.dto.ProvisionOrganizationPrimaryUserRequest;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.service.OrganizationPrimaryUserProvisioningService;
+import com.housingplatform.reservation.domain.SponsorshipReservation;
+import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
+import com.housingplatform.reservation.service.ReservationMailService;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import java.time.LocalDateTime;
@@ -27,9 +30,8 @@ public class AdminExhibitionInterestServiceImpl implements AdminExhibitionIntere
     private final ExhibitionInterestRepository repository;
     private final OrganizationRepository organizationRepository;
     private final OrganizationPrimaryUserProvisioningService primaryUserProvisioningService;
-    private final com.housingplatform.reservation.repository.SponsorshipReservationRepository
-            reservations;
-    private final com.housingplatform.reservation.service.ReservationMailService reservationMail;
+    private final SponsorshipReservationRepository reservations;
+    private final ReservationMailService reservationMail;
 
     @Override
     @Transactional(readOnly = true)
@@ -106,7 +108,7 @@ public class AdminExhibitionInterestServiceImpl implements AdminExhibitionIntere
 
     private java.util.List<AdminExhibitionInterestResponse.LeadReservation> reservationsFor(
             ExhibitionInterest e) {
-        java.util.List<com.housingplatform.reservation.domain.SponsorshipReservation> list =
+        java.util.List<SponsorshipReservation> list =
                 e.getOrganization() != null
                         ? reservations.findByOrganizationIdOrderByCreatedAtDesc(
                                 e.getOrganization().getId())

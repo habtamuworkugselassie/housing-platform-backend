@@ -57,7 +57,7 @@ class ConstructionProjectAndPhaseAccessTest {
     @BeforeEach
     void setUp() {
         ConstructionAccessGuard guard =
-                new ConstructionAccessGuard(
+                new ConstructionAccessGuardImpl(
                         projectRepository, teamMemberRepository, propertyRepository);
         projectService =
                 new ConstructionProjectServiceImpl(

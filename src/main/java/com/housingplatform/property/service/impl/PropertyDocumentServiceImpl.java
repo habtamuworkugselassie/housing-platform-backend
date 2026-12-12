@@ -6,6 +6,8 @@ import com.housingplatform.media.service.MediaStorageService;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.property.domain.PropertyDocument;
 import com.housingplatform.property.domain.PropertyDocument.DocumentStatus;
+import com.housingplatform.property.dto.DocumentFile;
+import com.housingplatform.property.dto.DocumentUpload;
 import com.housingplatform.property.dto.PropertyDocumentResponse;
 import com.housingplatform.property.repository.PropertyDocumentRepository;
 import com.housingplatform.property.repository.PropertyRepository;
@@ -66,7 +68,8 @@ public class PropertyDocumentServiceImpl implements PropertyDocumentService {
     }
 
     @Override
-    public PropertyDocumentResponse upload(UUID propertyId, MultipartFile file, Upload details) {
+    public PropertyDocumentResponse upload(
+            UUID propertyId, MultipartFile file, DocumentUpload details) {
         Property property = requireManaged(propertyId);
         if (file == null || file.isEmpty()) {
             throw new BusinessException("Choose a file to upload");

@@ -11,6 +11,7 @@ import com.housingplatform.outreach.dto.OutreachDtos.SettingsRequest;
 import com.housingplatform.outreach.repository.OutreachSettingsRepository;
 import com.housingplatform.outreach.service.OutreachProperties;
 import com.housingplatform.outreach.service.OutreachSettingsService;
+import com.housingplatform.outreach.service.impl.OutreachSettingsServiceImpl;
 import com.housingplatform.shared.exception.BusinessException;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,7 @@ class OutreachSettingsServiceTest {
         OutreachProperties props = new OutreachProperties();
         props.setEnabled(false);
         props.setDailyCap(30);
-        return new OutreachSettingsService(repo, props);
+        return new OutreachSettingsServiceImpl(repo, props);
     }
 
     @Test

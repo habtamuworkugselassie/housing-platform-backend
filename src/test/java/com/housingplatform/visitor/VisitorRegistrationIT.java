@@ -91,14 +91,10 @@ class VisitorRegistrationIT extends BaseIntegrationTest {
                                                         + "\"company\":\"Nik Trading plc\",\"phoneNumber\":\"+251911000111\",\"locale\":\"en\"}"))
                         .andReturn();
         assertThat(res.getResponse().getStatus()).isIn(200, 201);
-        com.housingplatform.visitor.domain.VisitorRegistration badge =
-                repo.findByEmailIgnoreCase(email).orElseThrow();
+        VisitorRegistration badge = repo.findByEmailIgnoreCase(email).orElseThrow();
         assertThat(badge.getCode()).startsWith("EBC-");
         assertThat(badge.getFullName()).isEqualTo("Nik Trading plc");
-        assertThat(badge.getVisitorType())
-                .isEqualTo(
-                        com.housingplatform.visitor.domain.VisitorRegistration.VisitorType
-                                .CONTRACTOR);
+        assertThat(badge.getVisitorType()).isEqualTo(VisitorRegistration.VisitorType.CONTRACTOR);
         assertThat(badge.getSource()).isEqualTo("interest-form");
     }
 }

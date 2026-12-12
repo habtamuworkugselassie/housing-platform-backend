@@ -1,5 +1,6 @@
 package com.housingplatform.admin.api;
 
+import com.housingplatform.admin.dto.ConfirmedSponsorSeedDtos;
 import com.housingplatform.admin.service.ConfirmedSponsorSeedService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,7 +25,7 @@ public class AdminSeedController {
             summary = "Load the confirmed sponsors: companies, their offers, reservations, booths",
             description =
                     "Safe to repeat: what is already loaded is left as it is. Sends no email.")
-    public ResponseEntity<ConfirmedSponsorSeedService.Report> confirmedSponsors() {
+    public ResponseEntity<ConfirmedSponsorSeedDtos.Report> confirmedSponsors() {
         return ResponseEntity.ok(confirmedSponsors.apply());
     }
 }

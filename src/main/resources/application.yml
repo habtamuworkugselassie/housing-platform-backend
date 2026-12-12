@@ -327,6 +327,14 @@ chapa:
   # Public URL of this API so Chapa can call /api/v1/payments/chapa/webhook (else configure it in the dashboard).
   public-api-base-url: ${PUBLIC_API_BASE_URL:https://ethiobuildconnect.et}
 
+# Online payments, whichever provider carries them. Each provider posts its notifications to
+# {public-api-base-url}/api/v1/payments/{provider}/webhook.
+payments:
+  public-api-base-url: ${PUBLIC_API_BASE_URL:https://ethiobuildconnect.et}
+  # Which provider carries each channel, e.g. TELEBIRR: CHAPA. A channel left out goes to the first
+  # configured provider that offers it.
+  routing: {}
+
 purchase:
   deposit:
     enabled: ${PURCHASE_DEPOSIT_ENABLED:true}

@@ -1,6 +1,8 @@
 package com.housingplatform.property.service.impl;
 
 import com.housingplatform.identity.domain.Organization;
+import com.housingplatform.identity.domain.OrganizationContact;
+import com.housingplatform.identity.domain.OrganizationPhone;
 import com.housingplatform.identity.domain.SponsorshipApplication;
 import com.housingplatform.identity.dto.AgentResponse;
 import com.housingplatform.identity.repository.OrganizationRepository;
@@ -12,13 +14,14 @@ import com.housingplatform.media.repository.MediaAttachmentRepository;
 import com.housingplatform.media.service.MediaStorageService;
 import com.housingplatform.property.domain.Building;
 import com.housingplatform.property.domain.Property;
+import com.housingplatform.property.dto.FirstPropertyMediaResponse;
 import com.housingplatform.property.dto.PropertyRequest;
 import com.housingplatform.property.dto.PropertyResponse;
 import com.housingplatform.property.repository.BuildingRepository;
 import com.housingplatform.property.repository.PropertyRepository;
 import com.housingplatform.property.service.PropertyMapper;
 import com.housingplatform.property.service.PropertyService;
-import com.housingplatform.publicsupport.rag.SupportRagIndexEvents;
+import com.housingplatform.publicsupport.dto.SupportRagIndexEvents;
 import com.housingplatform.publicsupport.rag.SupportRagSourceType;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
@@ -304,15 +307,12 @@ public class PropertyServiceImpl implements PropertyService {
                 Organization.VerificationLevel level = org.getVerificationLevel();
                 response.setRealEstateCompanyVerified(level == Organization.VerificationLevel.FULL);
                 response.setRealEstateCompanyVerificationLevel(level != null ? level.name() : null);
-                com.housingplatform.identity.domain.OrganizationContact contact = org.getContact();
+                OrganizationContact contact = org.getContact();
                 if (contact != null
                         && contact.getPhones() != null
                         && !contact.getPhones().isEmpty()) {
                     contact.getPhones().stream()
-                            .min(
-                                    Comparator.comparing(
-                                            com.housingplatform.identity.domain.OrganizationPhone
-                                                    ::getDisplayOrder))
+                            .min(Comparator.comparing(OrganizationPhone::getDisplayOrder))
                             .ifPresent(
                                     p ->
                                             response.setRealEstateCompanyPhone(
@@ -385,8 +385,7 @@ public class PropertyServiceImpl implements PropertyService {
 
         // Validate agent can manage this property (skip if admin)
         if (agentId != null && !UserContext.isAdmin()) {
-            com.housingplatform.identity.dto.AgentResponse agent =
-                    agentService.getAgentById(agentId);
+            AgentResponse agent = agentService.getAgentById(agentId);
 
             // Check if agent is super agent of the organization that owns the property
             boolean isSuperAgent =
@@ -438,8 +437,7 @@ public class PropertyServiceImpl implements PropertyService {
 
         // Validate agent can manage this property (skip if admin)
         if (agentId != null && !UserContext.isAdmin()) {
-            com.housingplatform.identity.dto.AgentResponse agent =
-                    agentService.getAgentById(agentId);
+            AgentResponse agent = agentService.getAgentById(agentId);
 
             // Check if agent is super agent of the organization that owns the property
             boolean isSuperAgent =
@@ -771,8 +769,7 @@ public class PropertyServiceImpl implements PropertyService {
 
         // Validate agent can manage this property (skip if admin)
         if (agentId != null && !UserContext.isAdmin()) {
-            com.housingplatform.identity.dto.AgentResponse agent =
-                    agentService.getAgentById(agentId);
+            AgentResponse agent = agentService.getAgentById(agentId);
             boolean isSuperAgent =
                     Boolean.TRUE.equals(agent.getIsSuperAgent())
                             && agent.getOrganizationId().equals(property.getRealEstateCompanyId());
@@ -882,8 +879,7 @@ public class PropertyServiceImpl implements PropertyService {
 
         // Validate agent can manage this property (skip if admin)
         if (agentId != null && !UserContext.isAdmin()) {
-            com.housingplatform.identity.dto.AgentResponse agent =
-                    agentService.getAgentById(agentId);
+            AgentResponse agent = agentService.getAgentById(agentId);
             boolean isSuperAgent =
                     Boolean.TRUE.equals(agent.getIsSuperAgent())
                             && agent.getOrganizationId().equals(property.getRealEstateCompanyId());
@@ -970,8 +966,7 @@ public class PropertyServiceImpl implements PropertyService {
 
     @Override
     @Transactional(readOnly = true)
-    public com.housingplatform.property.dto.FirstPropertyMediaResponse
-            getFirstPropertyMediaForOrganization(UUID organizationId) {
+    public FirstPropertyMediaResponse getFirstPropertyMediaForOrganization(UUID organizationId) {
         String imageUrl = null;
         String videoUrl = null;
         List<Property> properties = propertyRepository.findByRealEstateCompanyId(organizationId);
@@ -1007,10 +1002,7 @@ public class PropertyServiceImpl implements PropertyService {
                 }
             }
         }
-        return com.housingplatform.property.dto.FirstPropertyMediaResponse.builder()
-                .imageUrl(imageUrl)
-                .videoUrl(videoUrl)
-                .build();
+        return FirstPropertyMediaResponse.builder().imageUrl(imageUrl).videoUrl(videoUrl).build();
     }
 
     private static SponsorshipApplication pickHigherSponsorshipTier(

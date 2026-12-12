@@ -12,6 +12,7 @@ import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.domain.Tender;
 import com.housingplatform.market.domain.TenderBid;
 import com.housingplatform.market.dto.MarketDtos.ListingRequest;
+import com.housingplatform.market.dto.TenderBoardFilters;
 import com.housingplatform.market.dto.TenderDtos.*;
 import com.housingplatform.market.service.MarketCategoryService;
 import com.housingplatform.market.service.MarketListingService;
@@ -191,7 +192,7 @@ class TenderIT extends BaseIntegrationTest {
         assertThat(pub.getEligibility().isCanBid()).isFalse();
         assertThat(
                         tenders.board(
-                                        new TenderService.BoardFilters(
+                                        new TenderBoardFilters(
                                                 "construction-services", null, null, null),
                                         0,
                                         10)

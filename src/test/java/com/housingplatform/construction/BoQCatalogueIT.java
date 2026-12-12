@@ -17,6 +17,7 @@ import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.repository.MarketListingRepository;
 import com.housingplatform.market.service.MarketCategoryService;
+import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
 import java.math.BigDecimal;
 import java.util.List;
@@ -79,7 +80,7 @@ class BoQCatalogueIT extends BaseIntegrationTest {
                                 .realEstateCompanyId(developer.getId())
                                 .status(ConstructionProject.ProjectStatus.PLANNING)
                                 .type(ConstructionProject.ProjectType.NEW_CONSTRUCTION)
-                                .currency(com.housingplatform.shared.domain.Currency.ETB)
+                                .currency(Currency.ETB)
                                 .build());
         ConstructionTestAuth.signIn(UUID.randomUUID(), developer.getId(), "realtor");
     }

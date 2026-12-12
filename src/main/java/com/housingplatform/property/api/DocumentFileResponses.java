@@ -1,6 +1,6 @@
 package com.housingplatform.property.api;
 
-import com.housingplatform.property.service.PropertyDocumentService.DocumentFile;
+import com.housingplatform.property.dto.DocumentFile;
 import org.springframework.core.io.PathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;

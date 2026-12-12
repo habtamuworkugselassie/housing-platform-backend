@@ -12,33 +12,40 @@ import com.housingplatform.purchase.domain.AgreementTemplate.IssueTrigger;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder.PurchaseOrderStatus;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder.PurchaseType;
+import com.housingplatform.purchase.domain.PurchaseDeposit;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing.FinancingMode;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing.FinancingStatus;
 import com.housingplatform.purchase.domain.PurchaseOrderStatusHistory;
 import com.housingplatform.purchase.dto.AdminPurchaseOrderFilter;
+import com.housingplatform.purchase.dto.CancellationOutcome;
+import com.housingplatform.purchase.dto.CancellationTerms;
 import com.housingplatform.purchase.dto.CreatePurchaseOrderRequest;
+import com.housingplatform.purchase.dto.FeeQuote;
+import com.housingplatform.purchase.dto.FinancingChoice;
+import com.housingplatform.purchase.dto.FinancingResolution;
+import com.housingplatform.purchase.dto.FinancingTerms;
+import com.housingplatform.purchase.dto.PurchaseOrderActor;
+import com.housingplatform.purchase.dto.PurchaseOrderEvents.PurchaseOrderCreatedEvent;
+import com.housingplatform.purchase.dto.PurchaseOrderEvents.PurchaseOrderStatusChangedEvent;
 import com.housingplatform.purchase.dto.PurchaseOrderResponse;
 import com.housingplatform.purchase.dto.PurchaseOrderStatsResponse;
 import com.housingplatform.purchase.dto.PurchasePreviewResponse;
+import com.housingplatform.purchase.dto.SignatureEvidence;
 import com.housingplatform.purchase.dto.UpdatePurchaseFinancingRequest;
 import com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository;
 import com.housingplatform.purchase.service.PropertyFinancingResolver;
-import com.housingplatform.purchase.service.PropertyFinancingResolver.FinancingChoice;
-import com.housingplatform.purchase.service.PropertyFinancingResolver.FinancingResolution;
-import com.housingplatform.purchase.service.PropertyFinancingResolver.FinancingTerms;
 import com.housingplatform.purchase.service.PurchaseAgreementService;
 import com.housingplatform.purchase.service.PurchaseBalanceService;
 import com.housingplatform.purchase.service.PurchaseDepositService;
 import com.housingplatform.purchase.service.PurchaseFeeSettings;
 import com.housingplatform.purchase.service.PurchaseOrderAccess;
-import com.housingplatform.purchase.service.PurchaseOrderActor;
-import com.housingplatform.purchase.service.PurchaseOrderEvents.PurchaseOrderCreatedEvent;
-import com.housingplatform.purchase.service.PurchaseOrderEvents.PurchaseOrderStatusChangedEvent;
 import com.housingplatform.purchase.service.PurchaseOrderMapper;
 import com.housingplatform.purchase.service.PurchaseOrderService;
 import com.housingplatform.purchase.service.PurchaseOrderSpecifications;
-import com.housingplatform.purchase.service.SignatureEvidence;
+import com.housingplatform.purchase.service.PurchaseOrderTerms;
+import com.housingplatform.purchase.service.SaleCancellationPolicy;
+import com.housingplatform.purchase.service.SaleCancellationSettings;
 import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.DuplicateResourceException;
@@ -131,6 +138,14 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     private final ApplicationEventPublisher eventPublisher;
     private final CacheManager cacheManager;
 
+    /** Optional so the service still builds in unit tests that do not exercise cancellation. */
+    private SaleCancellationSettings cancellationSettings;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCancellationSettings(SaleCancellationSettings cancellationSettings) {
+        this.cancellationSettings = cancellationSettings;
+    }
+
     // ------------------------------------------------------------------ preview / create
 
     @Override
@@ -172,7 +187,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                                                     .build()));
         }
         preview.setDeposit(deposit);
-        PurchaseFeeSettings.Quote fees = feeSettings.quote(price);
+        FeeQuote fees = feeSettings.quote(price);
         if (fees != null && !fees.isEmpty()) {
             preview.setFees(
                     PurchasePreviewResponse.FeeQuote.builder()
@@ -251,6 +266,9 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                         .currency(currency)
                         .buyerMessage(blankToNull(request.getBuyerMessage()))
                         .expiresAt(now.plus(SELLER_REVIEW_WINDOW))
+                        // The cancellation terms of today travel with the order.
+                        .cancelRefundPercent(currentTerms().buyerRefundPercent())
+                        .coolingOffDays(currentTerms().coolingOffDays())
                         .build();
 
         if (resolution.applied()) {
@@ -261,7 +279,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
         // The service fee (markup + VAT) is fixed now so the Promise to Purchase quotes what is
         // owed.
-        PurchaseFeeSettings.Quote fees = feeSettings.quote(price);
+        FeeQuote fees = feeSettings.quote(price);
         if (fees != null && !fees.isEmpty()) {
             order.setFeeMarkupPercent(fees.markupPercent());
             order.setFeeMarkupAmount(fees.markupAmount());
@@ -469,7 +487,133 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             throw new BusinessException("Order " + order.getOrderNumber() + " is already closed");
         }
         order.setCancellationReason(blankToNull(reason));
-        closeOrder(order, PurchaseOrderStatus.CANCELLED, buyer.userId().toString(), reason);
+        order.setCancelledBy(PropertyPurchaseOrder.Party.BUYER);
+        closeOrder(
+                order,
+                PurchaseOrderStatus.CANCELLED,
+                buyer.userId().toString(),
+                reason,
+                buyerCancellation(order));
+        return mapper.toResponse(orderRepository.save(order));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CancellationOutcome cancellationPreview(PurchaseOrderActor buyer, UUID orderId) {
+        PropertyPurchaseOrder order = loadOwnOrder(buyer, orderId);
+        if (order.getStatus().isTerminal()) {
+            throw new BusinessException("Order " + order.getOrderNumber() + " is already closed");
+        }
+        return buyerCancellation(order);
+    }
+
+    /** What the buyer's deposit sends back if the buyer cancels this order now. */
+    private CancellationOutcome buyerCancellation(PropertyPurchaseOrder order) {
+        PurchaseDeposit d = order.getDeposit();
+        BigDecimal paid =
+                d != null && d.getStatus() == PurchaseDeposit.DepositStatus.PAID
+                        ? d.getAmount()
+                        : BigDecimal.ZERO;
+        return SaleCancellationPolicy.buyerCancels(
+                paid, order.getAcceptedAt(), LocalDateTime.now(), PurchaseOrderTerms.of(order));
+    }
+
+    private CancellationTerms currentTerms() {
+        return cancellationSettings != null
+                ? cancellationSettings.get()
+                : new CancellationTerms(
+                        SaleCancellationSettings.DEFAULT_REFUND_PERCENT,
+                        SaleCancellationSettings.DEFAULT_COOLING_OFF_DAYS);
+    }
+
+    /**
+     * The seller pulls out of a sale it had accepted. Unlike declining a new order this breaks a
+     * commitment, so a reason is required and everything the buyer paid goes back.
+     */
+    @Override
+    public PurchaseOrderResponse withdraw(PurchaseOrderActor seller, UUID orderId, String reason) {
+        PropertyPurchaseOrder order = loadManagedOrder(seller, orderId);
+        if (order.getStatus().isTerminal()) {
+            throw new BusinessException("Order " + order.getOrderNumber() + " is already closed");
+        }
+        if (order.getStatus() == PurchaseOrderStatus.PENDING_SELLER_REVIEW) {
+            throw new BusinessException("This order is not accepted yet; decline it instead");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new BusinessException("Give the buyer a reason for withdrawing from the sale");
+        }
+        order.setCancellationReason(reason.trim());
+        order.setCancelledBy(
+                seller.admin()
+                        ? PropertyPurchaseOrder.Party.ADMIN
+                        : PropertyPurchaseOrder.Party.SELLER);
+        closeOrder(order, PurchaseOrderStatus.CANCELLED, seller.userId().toString(), reason);
+        return mapper.toResponse(orderRepository.save(order));
+    }
+
+    @Override
+    public PurchaseOrderResponse setRefundAccount(
+            PurchaseOrderActor buyer, UUID orderId, String account) {
+        PropertyPurchaseOrder order = loadOwnOrder(buyer, orderId);
+        String value = blankToNull(account);
+        if (value != null && value.length() > 500) {
+            throw new BusinessException("The refund account is too long");
+        }
+        order.setRefundAccount(value);
+        return mapper.toResponse(orderRepository.save(order));
+    }
+
+    /** A completed sale cannot be cancelled; either side may ask an admin to look at it. */
+    @Override
+    public PurchaseOrderResponse openDispute(
+            PurchaseOrderActor actor, UUID orderId, String reason) {
+        PropertyPurchaseOrder order =
+                orderRepository
+                        .findById(orderId)
+                        .orElseThrow(() -> new ResourceNotFoundException("PurchaseOrder", orderId));
+        boolean buyer = order.getBuyerId().equals(actor.userId());
+        if (!buyer) {
+            order = loadManagedOrder(actor, orderId);
+        }
+        if (order.getStatus() != PurchaseOrderStatus.COMPLETED) {
+            throw new BusinessException(
+                    "A dispute can be opened on a completed sale; an open order can be cancelled");
+        }
+        if (order.getDisputeStatus() == PropertyPurchaseOrder.DisputeStatus.OPEN) {
+            throw new BusinessException("A dispute is already open on this order");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new BusinessException("Describe the problem so it can be reviewed");
+        }
+        order.setDisputeStatus(PropertyPurchaseOrder.DisputeStatus.OPEN);
+        order.setDisputeReason(reason.trim());
+        order.setDisputeOpenedBy(
+                buyer
+                        ? PropertyPurchaseOrder.Party.BUYER
+                        : actor.admin()
+                                ? PropertyPurchaseOrder.Party.ADMIN
+                                : PropertyPurchaseOrder.Party.SELLER);
+        order.setDisputeOpenedAt(LocalDateTime.now());
+        order.setDisputeResolution(null);
+        order.setDisputeResolvedAt(null);
+        return mapper.toResponse(orderRepository.save(order));
+    }
+
+    @Override
+    public PurchaseOrderResponse resolveDispute(UUID orderId, String resolution) {
+        PropertyPurchaseOrder order =
+                orderRepository
+                        .findById(orderId)
+                        .orElseThrow(() -> new ResourceNotFoundException("PurchaseOrder", orderId));
+        if (order.getDisputeStatus() != PropertyPurchaseOrder.DisputeStatus.OPEN) {
+            throw new BusinessException("There is no open dispute on this order");
+        }
+        if (resolution == null || resolution.isBlank()) {
+            throw new BusinessException("Record what was decided");
+        }
+        order.setDisputeStatus(PropertyPurchaseOrder.DisputeStatus.RESOLVED);
+        order.setDisputeResolution(resolution.trim());
+        order.setDisputeResolvedAt(LocalDateTime.now());
         return mapper.toResponse(orderRepository.save(order));
     }
 
@@ -544,6 +688,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                         ? PurchaseOrderStatus.AWAITING_FINANCING
                         : PurchaseOrderStatus.AWAITING_PAYMENT;
         order.setExpiresAt(null);
+        order.setAcceptedAt(LocalDateTime.now());
         transition(order, next, seller.userId().toString(), blankToNull(notes));
         // Orders placed before deposits moved to order creation get theirs now; the deposit is
         // issued
@@ -703,6 +848,19 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
     private void closeOrder(
             PropertyPurchaseOrder order, PurchaseOrderStatus terminal, String actor, String notes) {
+        closeOrder(order, terminal, actor, notes, null);
+    }
+
+    /**
+     * @param depositOutcome what a paid deposit sends back when the buyer is the one cancelling;
+     *     null refunds it in full (the seller cancelled, declined or never answered)
+     */
+    private void closeOrder(
+            PropertyPurchaseOrder order,
+            PurchaseOrderStatus terminal,
+            String actor,
+            String notes,
+            CancellationOutcome depositOutcome) {
         boolean hadReservation = order.getStatus() != PurchaseOrderStatus.PENDING_SELLER_REVIEW;
         if (order.getFinancing() != null) {
             withdrawLoanQuietly(order.getFinancing(), notes != null ? notes : terminal.name());
@@ -714,7 +872,12 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         transition(order, terminal, actor, blankToNull(notes));
         agreementService.voidOpenAgreements(
                 order, "Order " + terminal.name().toLowerCase(Locale.ROOT));
-        depositService.onOrderClosed(order, "Order " + terminal.name().toLowerCase(Locale.ROOT));
+        String closing = "Order " + terminal.name().toLowerCase(Locale.ROOT);
+        if (depositOutcome == null) {
+            depositService.onOrderClosed(order, closing);
+        } else {
+            depositService.onOrderClosed(order, closing, depositOutcome);
+        }
         balanceService.onOrderClosed(order);
         if (hadReservation) {
             releaseReservationIfUnused(order.getPropertyId(), order.getId());

@@ -20,20 +20,24 @@ import com.housingplatform.purchase.domain.PurchaseOrderFinancing;
 import com.housingplatform.purchase.dto.AgreementSignatureRequest;
 import com.housingplatform.purchase.dto.AgreementTemplateRequest;
 import com.housingplatform.purchase.dto.AgreementTemplateResponse;
+import com.housingplatform.purchase.dto.CancellationTerms;
+import com.housingplatform.purchase.dto.FeeQuote;
+import com.housingplatform.purchase.dto.FinancingTerms;
 import com.housingplatform.purchase.dto.PurchaseAgreementResponse;
+import com.housingplatform.purchase.dto.PurchaseOrderActor;
+import com.housingplatform.purchase.dto.PurchaseOrderEvents.PurchaseAgreementIssuedEvent;
 import com.housingplatform.purchase.dto.PurchasePreviewResponse;
+import com.housingplatform.purchase.dto.SignatureEvidence;
 import com.housingplatform.purchase.repository.AgreementTemplateRepository;
 import com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository;
 import com.housingplatform.purchase.repository.PurchaseAgreementRepository;
 import com.housingplatform.purchase.service.AgreementTemplateRenderer;
-import com.housingplatform.purchase.service.PropertyFinancingResolver.FinancingTerms;
 import com.housingplatform.purchase.service.PurchaseAgreementMapper;
 import com.housingplatform.purchase.service.PurchaseAgreementService;
 import com.housingplatform.purchase.service.PurchaseFeeSettings;
 import com.housingplatform.purchase.service.PurchaseOrderAccess;
-import com.housingplatform.purchase.service.PurchaseOrderActor;
-import com.housingplatform.purchase.service.PurchaseOrderEvents.PurchaseAgreementIssuedEvent;
-import com.housingplatform.purchase.service.SignatureEvidence;
+import com.housingplatform.purchase.service.PurchaseOrderTerms;
+import com.housingplatform.purchase.service.SaleCancellationSettings;
 import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
@@ -86,10 +90,12 @@ public class PurchaseAgreementServiceImpl implements PurchaseAgreementService {
         putProvider(values);
         values.put("order.number", ORDER_NUMBER_PENDING);
         values.put("date.today", LocalDate.now().toString());
+        // The order about to be placed is created under today's cancellation terms.
+        putCancellation(values, currentCancellationTerms());
         putBuyer(values, buyerId, null, null);
         putProperty(values, property);
         putDocuments(values, property.getId());
-        PurchaseFeeSettings.Quote fees = feeSettings.quote(price);
+        FeeQuote fees = feeSettings.quote(price);
         if (fees != null && !fees.isEmpty()) {
             putFees(
                     values,
@@ -499,11 +505,41 @@ public class PurchaseAgreementServiceImpl implements PurchaseAgreementService {
         a.setVoidReason(reason);
     }
 
+    private SaleCancellationSettings cancellationSettings;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCancellationSettings(SaleCancellationSettings cancellationSettings) {
+        this.cancellationSettings = cancellationSettings;
+    }
+
+    private CancellationTerms currentCancellationTerms() {
+        return cancellationSettings != null
+                ? cancellationSettings.get()
+                : new CancellationTerms(
+                        SaleCancellationSettings.DEFAULT_REFUND_PERCENT,
+                        SaleCancellationSettings.DEFAULT_COOLING_OFF_DAYS);
+    }
+
+    /** What the deposit terms say the buyer gets back on withdrawing: cancel.* placeholders. */
+    private static void putCancellation(Map<String, String> values, CancellationTerms terms) {
+        java.math.BigDecimal refund = terms.buyerRefundPercent();
+        values.put("cancel.refundPercent", refund.stripTrailingZeros().toPlainString());
+        values.put(
+                "cancel.retainedPercent",
+                java.math.BigDecimal.valueOf(100)
+                        .subtract(refund)
+                        .max(java.math.BigDecimal.ZERO)
+                        .stripTrailingZeros()
+                        .toPlainString());
+        values.put("cancel.coolingOffDays", String.valueOf(terms.coolingOffDays()));
+    }
+
     private Map<String, String> contextFor(PropertyPurchaseOrder order) {
         Map<String, String> values = new HashMap<>();
         putProvider(values);
         values.put("order.number", order.getOrderNumber());
         values.put("date.today", LocalDate.now().toString());
+        putCancellation(values, PurchaseOrderTerms.of(order));
         putBuyer(values, order.getBuyerId(), order.getContactPhone(), order.getContactEmail());
         propertyRepository.findById(order.getPropertyId()).ifPresent(p -> putProperty(values, p));
         putDocuments(values, order.getPropertyId());

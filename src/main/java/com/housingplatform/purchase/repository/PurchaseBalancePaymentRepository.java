@@ -13,5 +13,8 @@ public interface PurchaseBalancePaymentRepository
 
     Optional<PurchaseBalancePayment> findByTxRef(String txRef);
 
+    List<PurchaseBalancePayment> findByStatusOrderByUpdatedAtAsc(
+            PurchaseBalancePayment.Status status);
+
     Optional<PurchaseBalancePayment> findByIdAndPurchaseOrderId(UUID id, UUID orderId);
 }

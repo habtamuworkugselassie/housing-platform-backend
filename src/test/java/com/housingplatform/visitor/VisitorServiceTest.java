@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.housingplatform.exhibition.repository.ExhibitionInterestRepository;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.visitor.domain.VisitorRegistration;
 import com.housingplatform.visitor.dto.VisitorDtos.Badge;
@@ -16,6 +17,7 @@ import com.housingplatform.visitor.dto.VisitorDtos.RegisterRequest;
 import com.housingplatform.visitor.repository.VisitorRegistrationRepository;
 import com.housingplatform.visitor.service.VisitorBadgeMailService;
 import com.housingplatform.visitor.service.VisitorService;
+import com.housingplatform.visitor.service.impl.VisitorServiceImpl;
 import com.housingplatform.visitor.util.QrCodes;
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -28,12 +30,7 @@ class VisitorServiceTest {
     private final VisitorRegistrationRepository repo = mock(VisitorRegistrationRepository.class);
     private final VisitorBadgeMailService mail = mock(VisitorBadgeMailService.class);
     private final VisitorService service =
-            new VisitorService(
-                    repo,
-                    mail,
-                    mock(
-                            com.housingplatform.exhibition.repository.ExhibitionInterestRepository
-                                    .class));
+            new VisitorServiceImpl(repo, mail, mock(ExhibitionInterestRepository.class));
 
     private RegisterRequest request() {
         RegisterRequest r = new RegisterRequest();

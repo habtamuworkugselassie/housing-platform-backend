@@ -1,6 +1,7 @@
 package com.housingplatform.purchase.service;
 
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder;
+import com.housingplatform.purchase.dto.PurchaseOrderActor;
 import java.util.UUID;
 
 /** Ownership rules shared by the order and agreement services. */

@@ -3,6 +3,7 @@ package com.housingplatform.property.api;
 import com.housingplatform.banking.dto.FinancingOfferResponse;
 import com.housingplatform.banking.service.FinancingOfferService;
 import com.housingplatform.identity.service.RealEstateAgentService;
+import com.housingplatform.property.dto.FirstPropertyMediaResponse;
 import com.housingplatform.property.dto.PropertyCreditCoverageRequest;
 import com.housingplatform.property.dto.PropertyRequest;
 import com.housingplatform.property.dto.PropertyResponse;
@@ -165,9 +166,9 @@ public class PropertyController {
             description =
                     "First image and video from any of the organization's properties. Public, for sponsor"
                             + " carousel fallback when the organization has no logo/video.")
-    public ResponseEntity<com.housingplatform.property.dto.FirstPropertyMediaResponse>
-            getFirstPropertyMediaForOrganization(@PathVariable UUID organizationId) {
-        com.housingplatform.property.dto.FirstPropertyMediaResponse response =
+    public ResponseEntity<FirstPropertyMediaResponse> getFirstPropertyMediaForOrganization(
+            @PathVariable UUID organizationId) {
+        FirstPropertyMediaResponse response =
                 propertyService.getFirstPropertyMediaForOrganization(organizationId);
         return ResponseEntity.ok(response);
     }

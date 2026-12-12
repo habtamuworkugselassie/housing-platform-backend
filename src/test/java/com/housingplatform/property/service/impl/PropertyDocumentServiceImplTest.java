@@ -17,9 +17,9 @@ import com.housingplatform.property.domain.Property;
 import com.housingplatform.property.domain.PropertyDocument;
 import com.housingplatform.property.domain.PropertyDocument.DocumentStatus;
 import com.housingplatform.property.domain.PropertyDocument.DocumentType;
+import com.housingplatform.property.dto.DocumentUpload;
 import com.housingplatform.property.repository.PropertyDocumentRepository;
 import com.housingplatform.property.repository.PropertyRepository;
-import com.housingplatform.property.service.PropertyDocumentService.Upload;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.security.UserContext;
@@ -85,8 +85,9 @@ class PropertyDocumentServiceImplTest {
                 "file", "deed.pdf", "application/pdf", "%PDF-1.4 deed".getBytes());
     }
 
-    private static Upload deed() {
-        return new Upload(DocumentType.TITLE_DEED, "AA/1234", "Addis Ababa Land Admin", null, null);
+    private static DocumentUpload deed() {
+        return new DocumentUpload(
+                DocumentType.TITLE_DEED, "AA/1234", "Addis Ababa Land Admin", null, null);
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.housingplatform.identity.service;
 
 import com.housingplatform.identity.dto.*;
+import com.housingplatform.identity.dto.AdminAssignSponsorshipRequest;
 import jakarta.annotation.Nullable;
 import java.util.List;
 import java.util.UUID;
@@ -74,7 +75,7 @@ public interface SponsorshipService {
      * Admin: assign an organization to a sponsorship (create application, optionally auto-approve).
      */
     SponsorshipApplicationResponse assignOrganizationToSponsorship(
-            com.housingplatform.identity.dto.AdminAssignSponsorshipRequest request);
+            AdminAssignSponsorshipRequest request);
 
     /**
      * Get organizations with currently active (approved, within date range) sponsorship. Public,

@@ -1,6 +1,6 @@
 package com.housingplatform.purchase.dto;
 
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
+import com.housingplatform.payment.domain.PaymentChannel;
 import com.housingplatform.shared.domain.Currency;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -58,7 +58,7 @@ public class CreatePurchaseOrderRequest {
     @Valid private AgreementSignatureRequest depositTerms;
 
     /** Optional: how the buyer wants to pay the reservation deposit. */
-    private ChapaPaymentMethod depositPaymentMethod;
+    private PaymentChannel depositPaymentMethod;
 
     /**
      * Optional: USD pays an ETB deposit by international card at the platform's rate. Null or the

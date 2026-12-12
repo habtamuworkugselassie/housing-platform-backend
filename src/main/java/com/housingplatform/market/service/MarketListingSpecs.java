@@ -15,26 +15,26 @@ import java.util.UUID;
 import org.springframework.data.jpa.domain.Specification;
 
 /** JPA criteria for the public listing search; portable between Postgres and the H2 test db. */
-final class MarketListingSpecs {
+public final class MarketListingSpecs {
     private MarketListingSpecs() {}
 
-    static Specification<MarketListing> published() {
+    public static Specification<MarketListing> published() {
         return (root, q, cb) -> cb.equal(root.get("status"), MarketListing.Status.PUBLISHED);
     }
 
-    static Specification<MarketListing> kind(MarketCategory.Kind kind) {
+    public static Specification<MarketListing> kind(MarketCategory.Kind kind) {
         return (root, q, cb) -> cb.equal(root.get("kind"), kind);
     }
 
-    static Specification<MarketListing> categoryIn(Collection<UUID> ids) {
+    public static Specification<MarketListing> categoryIn(Collection<UUID> ids) {
         return (root, q, cb) -> root.get("category").get("id").in(ids);
     }
 
-    static Specification<MarketListing> organization(UUID organizationId) {
+    public static Specification<MarketListing> organization(UUID organizationId) {
         return (root, q, cb) -> cb.equal(root.get("organization").get("id"), organizationId);
     }
 
-    static Specification<MarketListing> text(String text) {
+    public static Specification<MarketListing> text(String text) {
         String like = "%" + text.toLowerCase() + "%";
         return (root, q, cb) -> {
             Join<MarketListing, Organization> org = root.join("organization");
@@ -46,7 +46,7 @@ final class MarketListingSpecs {
         };
     }
 
-    static Specification<MarketListing> priceBetween(BigDecimal min, BigDecimal max) {
+    public static Specification<MarketListing> priceBetween(BigDecimal min, BigDecimal max) {
         return (root, q, cb) -> {
             List<Predicate> ps = new ArrayList<>();
             // unitPrice for fixed/per-unit, priceFrom for ranges
@@ -59,7 +59,7 @@ final class MarketListingSpecs {
         };
     }
 
-    static Specification<MarketListing> verifiedSeller() {
+    public static Specification<MarketListing> verifiedSeller() {
         return (root, q, cb) -> {
             Join<MarketListing, Organization> org = root.join("organization");
             return cb.and(
@@ -76,14 +76,14 @@ final class MarketListingSpecs {
         };
     }
 
-    static Specification<MarketListing> inStock() {
+    public static Specification<MarketListing> inStock() {
         return (root, q, cb) ->
                 cb.or(
                         cb.isNull(root.get("stockQty")),
                         cb.greaterThan(root.get("stockQty"), BigDecimal.ZERO));
     }
 
-    static Specification<MarketListing> deliversTo(String region) {
+    public static Specification<MarketListing> deliversTo(String region) {
         String like = "%" + region.toLowerCase() + "%";
         return (root, q, cb) ->
                 cb.or(
@@ -93,7 +93,7 @@ final class MarketListingSpecs {
     }
 
     /** Matches {@code key=value}; numeric ranges are written {@code min..max}. */
-    static Specification<MarketListing> attribute(String key, String value) {
+    public static Specification<MarketListing> attribute(String key, String value) {
         return (root, q, cb) -> {
             Subquery<UUID> sq = q.subquery(UUID.class);
             var a = sq.from(MarketListingAttribute.class);

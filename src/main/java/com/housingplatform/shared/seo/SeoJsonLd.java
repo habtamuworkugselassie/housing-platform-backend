@@ -2,9 +2,12 @@ package com.housingplatform.shared.seo;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.dto.OrganizationResponse;
 import com.housingplatform.market.dto.MarketDtos.ListingResponse;
 import com.housingplatform.property.dto.PropertyResponse;
+import com.housingplatform.shared.dto.Breadcrumb;
+import com.housingplatform.shared.dto.IndexItem;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -12,12 +15,10 @@ import java.util.List;
 import java.util.Map;
 
 /** schema.org markup for crawler pages. Only facts we hold are emitted; nothing is invented. */
-final class SeoJsonLd {
+public final class SeoJsonLd {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private SeoJsonLd() {}
-
-    record Crumb(String name, String url) {}
 
     static String write(Map<String, Object> node) {
         try {
@@ -43,7 +44,7 @@ final class SeoJsonLd {
     }
 
     /** The last crumb is the page itself and carries no URL, as Google expects. */
-    static String breadcrumbs(List<Crumb> trail) {
+    public static String breadcrumbs(List<Breadcrumb> trail) {
         Map<String, Object> m = node("BreadcrumbList");
         List<Object> items = new ArrayList<>();
         for (int i = 0; i < trail.size(); i++) {
@@ -58,8 +59,8 @@ final class SeoJsonLd {
         return write(m);
     }
 
-    static String collection(
-            String name, String url, String description, List<PublicIndex.Item> items) {
+    public static String collection(
+            String name, String url, String description, List<IndexItem> items) {
         Map<String, Object> m = node("CollectionPage");
         m.put("name", name);
         m.put("url", url);
@@ -69,7 +70,7 @@ final class SeoJsonLd {
             list.put("@type", "ItemList");
             List<Object> els = new ArrayList<>();
             int i = 1;
-            for (PublicIndex.Item it : items) {
+            for (IndexItem it : items) {
                 Map<String, Object> li = new LinkedHashMap<>();
                 li.put("@type", "ListItem");
                 li.put("position", i++);
@@ -83,7 +84,8 @@ final class SeoJsonLd {
         return write(m);
     }
 
-    static String listing(ListingResponse l, String url, String description, List<String> images) {
+    public static String listing(
+            ListingResponse l, String url, String description, List<String> images) {
         boolean service = l.getKind() != null && l.getKind().name().equals("SERVICE");
         Map<String, Object> m = node(service ? "Service" : "Product");
         m.put("name", l.getTitle());
@@ -139,15 +141,13 @@ final class SeoJsonLd {
         m.put("@type", "MerchantReturnPolicy");
         m.put("applicableCountry", "ET");
         if (rp != null
-                && rp.getType()
-                        == com.housingplatform.identity.domain.Organization.ReturnPolicy
-                                .FINITE_WINDOW
+                && rp.getType() == Organization.ReturnPolicy.FINITE_WINDOW
                 && rp.getWindowDays() != null) {
             m.put("returnPolicyCategory", "https://schema.org/MerchantReturnFiniteReturnWindow");
             m.put("merchantReturnDays", rp.getWindowDays());
             m.put(
                     "returnFees",
-                    rp.getFees() == com.housingplatform.identity.domain.Organization.ReturnFees.FREE
+                    rp.getFees() == Organization.ReturnFees.FREE
                             ? "https://schema.org/FreeReturn"
                             : "https://schema.org/ReturnShippingFees");
         } else {
@@ -200,7 +200,7 @@ final class SeoJsonLd {
         return q;
     }
 
-    static String organization(OrganizationResponse o, String url, String logo) {
+    public static String organization(OrganizationResponse o, String url, String logo) {
         Map<String, Object> m = node("Organization");
         m.put("name", o.getName());
         m.put("url", url);
@@ -228,7 +228,8 @@ final class SeoJsonLd {
         return write(m);
     }
 
-    static String property(PropertyResponse p, String url, String description, String image) {
+    public static String property(
+            PropertyResponse p, String url, String description, String image) {
         Map<String, Object> m = node("RealEstateListing");
         m.put("name", p.getTitle());
         m.put("url", url);

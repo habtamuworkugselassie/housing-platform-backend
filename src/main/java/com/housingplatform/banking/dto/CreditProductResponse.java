@@ -1,6 +1,7 @@
 package com.housingplatform.banking.dto;
 
 import com.housingplatform.banking.domain.CreditProduct;
+import com.housingplatform.shared.domain.Currency;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -25,7 +26,7 @@ public class CreditProductResponse {
     private BigDecimal maxLoanToValueRatio;
     private BigDecimal minLoanAmount;
     private BigDecimal maxLoanAmount;
-    private com.housingplatform.shared.domain.Currency currency;
+    private Currency currency;
     private String eligibilityCriteria;
     private CreditProduct.CreditProductStatus status;
     private BigDecimal processingFee;

@@ -1,6 +1,7 @@
 package com.housingplatform.identity.api;
 
 import com.housingplatform.identity.dto.*;
+import com.housingplatform.identity.dto.AdminAssignSponsorshipRequest;
 import com.housingplatform.identity.service.OrganizationService;
 import com.housingplatform.identity.service.SponsorshipService;
 import com.housingplatform.shared.security.annotation.AuthActionScope;
@@ -167,8 +168,7 @@ public class SponsorshipController {
             description =
                     "Create a sponsorship application for an organization; optionally auto-approve.")
     public ResponseEntity<SponsorshipApplicationResponse> assignOrganizationToSponsorship(
-            @Valid @RequestBody
-                    com.housingplatform.identity.dto.AdminAssignSponsorshipRequest request) {
+            @Valid @RequestBody AdminAssignSponsorshipRequest request) {
         SponsorshipApplicationResponse application =
                 sponsorshipService.assignOrganizationToSponsorship(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(application);

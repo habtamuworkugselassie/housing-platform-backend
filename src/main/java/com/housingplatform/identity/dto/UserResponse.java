@@ -1,7 +1,7 @@
 package com.housingplatform.identity.dto;
 
 import com.housingplatform.identity.domain.User;
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
+import com.housingplatform.payment.domain.PaymentChannel;
 import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
@@ -32,7 +32,7 @@ public class UserResponse {
     /** False when the account has no password yet; null when unknown (older accounts). */
     private Boolean passwordSet;
 
-    private ChapaPaymentMethod preferredPaymentMethod;
+    private PaymentChannel preferredPaymentMethod;
     private String paymentPhone;
 
     // Computed property for backward compatibility with frontend

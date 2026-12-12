@@ -17,35 +17,42 @@ import com.housingplatform.loan.domain.LoanApplication;
 import com.housingplatform.loan.dto.LoanApplicationRequest;
 import com.housingplatform.loan.dto.LoanApplicationResponse;
 import com.housingplatform.loan.service.LoanApplicationService;
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
+import com.housingplatform.payment.domain.PaymentChannel;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.property.repository.PropertyRepository;
+import com.housingplatform.property.service.PropertyDocumentService;
 import com.housingplatform.purchase.domain.AgreementTemplate.IssueTrigger;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder.PurchaseOrderStatus;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder.PurchaseType;
+import com.housingplatform.purchase.domain.PurchaseDeposit;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing.FinancingMode;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing.FinancingStatus;
 import com.housingplatform.purchase.domain.PurchaseOrderFinancing.OfferLevel;
 import com.housingplatform.purchase.dto.AdminPurchaseOrderFilter;
 import com.housingplatform.purchase.dto.AgreementSignatureRequest;
+import com.housingplatform.purchase.dto.CancellationOutcome;
 import com.housingplatform.purchase.dto.CreatePurchaseOrderRequest;
+import com.housingplatform.purchase.dto.EligibleOffer;
+import com.housingplatform.purchase.dto.FeeRates;
+import com.housingplatform.purchase.dto.FinancingResolution;
+import com.housingplatform.purchase.dto.FinancingTerms;
+import com.housingplatform.purchase.dto.PurchaseOrderActor;
+import com.housingplatform.purchase.dto.PurchaseOrderEvents.PurchaseOrderCreatedEvent;
 import com.housingplatform.purchase.dto.PurchaseOrderResponse;
 import com.housingplatform.purchase.dto.PurchaseOrderStatsResponse;
+import com.housingplatform.purchase.dto.PurchasePreviewResponse;
+import com.housingplatform.purchase.dto.SignatureEvidence;
 import com.housingplatform.purchase.dto.UpdatePurchaseFinancingRequest;
 import com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository;
 import com.housingplatform.purchase.service.PropertyFinancingResolver;
-import com.housingplatform.purchase.service.PropertyFinancingResolver.EligibleOffer;
-import com.housingplatform.purchase.service.PropertyFinancingResolver.FinancingResolution;
-import com.housingplatform.purchase.service.PropertyFinancingResolver.FinancingTerms;
 import com.housingplatform.purchase.service.PropertyFinancingResolver.NotAppliedReason;
 import com.housingplatform.purchase.service.PurchaseAgreementService;
+import com.housingplatform.purchase.service.PurchaseBalanceService;
 import com.housingplatform.purchase.service.PurchaseDepositService;
-import com.housingplatform.purchase.service.PurchaseOrderActor;
-import com.housingplatform.purchase.service.PurchaseOrderEvents.PurchaseOrderCreatedEvent;
+import com.housingplatform.purchase.service.PurchaseFeeSettings;
 import com.housingplatform.purchase.service.PurchaseOrderMapper;
-import com.housingplatform.purchase.service.SignatureEvidence;
 import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.DuplicateResourceException;
@@ -92,11 +99,11 @@ class PurchaseOrderServiceImplTest {
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private CacheManager cacheManager;
     @Mock private Cache propertyCache;
-    @Mock private com.housingplatform.property.service.PropertyDocumentService documentService;
+    @Mock private PropertyDocumentService documentService;
 
-    @Mock private com.housingplatform.purchase.service.PurchaseBalanceService balanceService;
+    @Mock private PurchaseBalanceService balanceService;
 
-    @Mock private com.housingplatform.purchase.service.PurchaseFeeSettings feeSettings;
+    @Mock private PurchaseFeeSettings feeSettings;
 
     @InjectMocks private PurchaseOrderServiceImpl service;
 
@@ -113,10 +120,8 @@ class PurchaseOrderServiceImplTest {
         org.mockito.Mockito.lenient()
                 .when(feeSettings.quote(any()))
                 .thenReturn(
-                        com.housingplatform.purchase.service.PurchaseFeeSettings.quote(
-                                BigDecimal.ONE,
-                                new com.housingplatform.purchase.service.PurchaseFeeSettings.Rates(
-                                        BigDecimal.ZERO, BigDecimal.ZERO)));
+                        PurchaseFeeSettings.quote(
+                                BigDecimal.ONE, new FeeRates(BigDecimal.ZERO, BigDecimal.ZERO)));
         property =
                 Property.builder()
                         .title("3BR Apartment, Bole")
@@ -386,7 +391,7 @@ class PurchaseOrderServiceImplTest {
     @Test
     void previewPointsTheBuyerToTheirOpenOrder() {
         when(mapper.toPreview(any(), any(), any(), any()))
-                .thenAnswer(inv -> new com.housingplatform.purchase.dto.PurchasePreviewResponse());
+                .thenAnswer(inv -> new PurchasePreviewResponse());
         PropertyPurchaseOrder open = openOrder();
         when(orderRepository.findFirstByBuyerIdAndPropertyIdAndStatusInOrderByCreatedAtDesc(
                         eq(buyerId),
@@ -862,13 +867,12 @@ class PurchaseOrderServiceImplTest {
     @Test
     void placingAnOrderIssuesTheDepositWithTheChosenMethodBeforeSigning() {
         CreatePurchaseOrderRequest r = request();
-        r.setDepositPaymentMethod(ChapaPaymentMethod.TELEBIRR);
+        r.setDepositPaymentMethod(PaymentChannel.TELEBIRR);
         AgreementSignatureRequest terms = new AgreementSignatureRequest();
         r.setDepositTerms(terms);
         service.createPurchaseOrder(buyer, r, EVIDENCE);
         org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(depositService, agreementService);
-        inOrder.verify(depositService)
-                .issueForOrder(any(), eq(ChapaPaymentMethod.TELEBIRR), eq(null));
+        inOrder.verify(depositService).issueForOrder(any(), eq(PaymentChannel.TELEBIRR), eq(null));
         inOrder.verify(agreementService)
                 .signPromiseToPurchaseAtCreation(any(), any(), eq(terms), eq(EVIDENCE));
     }
@@ -895,10 +899,9 @@ class PurchaseOrderServiceImplTest {
     void placingAnOrderFixesTheServiceFeeOnIt() {
         when(feeSettings.quote(any()))
                 .thenReturn(
-                        com.housingplatform.purchase.service.PurchaseFeeSettings.quote(
+                        PurchaseFeeSettings.quote(
                                 new BigDecimal("3200000.00"),
-                                new com.housingplatform.purchase.service.PurchaseFeeSettings.Rates(
-                                        new BigDecimal("2"), new BigDecimal("15"))));
+                                new FeeRates(new BigDecimal("2"), new BigDecimal("15"))));
         service.createPurchaseOrder(buyer, request(), EVIDENCE);
         ArgumentCaptor<PropertyPurchaseOrder> saved =
                 ArgumentCaptor.forClass(PropertyPurchaseOrder.class);
@@ -934,7 +937,158 @@ class PurchaseOrderServiceImplTest {
         PropertyPurchaseOrder order =
                 financedOrder(PurchaseOrderStatus.AWAITING_FINANCING, "6800000.00");
         service.cancel(buyer, order.getId(), "no");
+        verify(depositService)
+                .onOrderClosed(eq(order), anyString(), any(CancellationOutcome.class));
+    }
+
+    // ------------------------------------------------------------------ cancelling and disputes
+
+    private CancellationOutcome outcomeOfBuyerCancel(PropertyPurchaseOrder order) {
+        service.cancel(buyer, order.getId(), "changed my mind");
+        ArgumentCaptor<CancellationOutcome> outcome =
+                ArgumentCaptor.forClass(CancellationOutcome.class);
+        verify(depositService).onOrderClosed(eq(order), anyString(), outcome.capture());
+        return outcome.getValue();
+    }
+
+    private static PurchaseDeposit paidDeposit(PropertyPurchaseOrder order, String amount) {
+        PurchaseDeposit d =
+                PurchaseDeposit.builder()
+                        .purchaseOrder(order)
+                        .amount(new BigDecimal(amount))
+                        .currency(Currency.ETB)
+                        .status(PurchaseDeposit.DepositStatus.PAID)
+                        .build();
+        order.setDeposit(d);
+        return d;
+    }
+
+    @Test
+    void aBuyerCancellingAfterTheCoolingOffPeriodGetsThePercentageInTheOrdersTerms() {
+        PropertyPurchaseOrder order =
+                financedOrder(PurchaseOrderStatus.AWAITING_FINANCING, "6800000.00");
+        paidDeposit(order, "1200.00");
+        order.setAcceptedAt(LocalDateTime.now().minusDays(10));
+        order.setCancelRefundPercent(new BigDecimal("70"));
+        order.setCoolingOffDays(3);
+
+        var outcome = outcomeOfBuyerCancel(order);
+
+        assertThat(outcome.refundAmount()).isEqualByComparingTo("840.00");
+        assertThat(outcome.retainedAmount()).isEqualByComparingTo("360.00");
+        assertThat(order.getStatus()).isEqualTo(PurchaseOrderStatus.CANCELLED);
+        assertThat(order.getCancelledBy()).isEqualTo(PropertyPurchaseOrder.Party.BUYER);
+    }
+
+    @Test
+    void aBuyerCancellingInsideTheCoolingOffPeriodGetsEverythingBack() {
+        PropertyPurchaseOrder order =
+                financedOrder(PurchaseOrderStatus.AWAITING_FINANCING, "6800000.00");
+        paidDeposit(order, "1200.00");
+        order.setAcceptedAt(LocalDateTime.now().minusDays(1));
+        order.setCancelRefundPercent(new BigDecimal("70"));
+        order.setCoolingOffDays(3);
+
+        assertThat(outcomeOfBuyerCancel(order).full()).isTrue();
+    }
+
+    @Test
+    void aBuyerCancellingBeforeTheSellerAcceptsGetsEverythingBack() {
+        PropertyPurchaseOrder order =
+                financedOrder(PurchaseOrderStatus.PENDING_SELLER_REVIEW, "6800000.00");
+        paidDeposit(order, "1200.00");
+        order.setCancelRefundPercent(BigDecimal.ZERO);
+        order.setCoolingOffDays(0);
+
+        assertThat(outcomeOfBuyerCancel(order).refundAmount()).isEqualByComparingTo("1200.00");
+    }
+
+    @Test
+    void anOrderPlacedBeforeTheTermsWereRecordedKeepsTheSignedTenPercentRule() {
+        PropertyPurchaseOrder order =
+                financedOrder(PurchaseOrderStatus.AWAITING_FINANCING, "6800000.00");
+        paidDeposit(order, "1200.00");
+        order.setAcceptedAt(LocalDateTime.now().minusDays(10));
+
+        var outcome = outcomeOfBuyerCancel(order);
+
+        assertThat(outcome.refundAmount()).isEqualByComparingTo("1080.00");
+        assertThat(outcome.retainedAmount()).isEqualByComparingTo("120.00");
+    }
+
+    @Test
+    void thePreviewTellsTheBuyerWhatTheyWouldGetBackWithoutCancelling() {
+        PropertyPurchaseOrder order =
+                financedOrder(PurchaseOrderStatus.AWAITING_FINANCING, "6800000.00");
+        paidDeposit(order, "1000.00");
+        order.setAcceptedAt(LocalDateTime.now().minusDays(10));
+        order.setCancelRefundPercent(new BigDecimal("50"));
+        order.setCoolingOffDays(3);
+
+        var preview = service.cancellationPreview(buyer, order.getId());
+
+        assertThat(preview.refundAmount()).isEqualByComparingTo("500.00");
+        assertThat(order.getStatus()).isEqualTo(PurchaseOrderStatus.AWAITING_FINANCING);
+        verify(depositService, never()).onOrderClosed(any(), anyString());
+    }
+
+    @Test
+    void aSellerWithdrawingFromAnAcceptedSaleRefundsInFullAndMustSayWhy() {
+        PropertyPurchaseOrder order =
+                financedOrder(PurchaseOrderStatus.AWAITING_FINANCING, "6800000.00");
+        paidDeposit(order, "1200.00");
+        order.setAcceptedAt(LocalDateTime.now().minusDays(10));
+        order.setCancelRefundPercent(BigDecimal.ZERO);
+
+        assertThatThrownBy(() -> service.withdraw(seller, order.getId(), " "))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("reason");
+
+        service.withdraw(seller, order.getId(), "The unit was sold off-plan by mistake");
+
+        assertThat(order.getStatus()).isEqualTo(PurchaseOrderStatus.CANCELLED);
+        assertThat(order.getCancelledBy()).isEqualTo(PropertyPurchaseOrder.Party.SELLER);
+        assertThat(order.getCancellationReason()).contains("sold off-plan");
+        // The two-argument close is the full-refund path: no buyer terms are applied.
         verify(depositService).onOrderClosed(eq(order), anyString());
+    }
+
+    @Test
+    void aSellerDeclinesANewOrderInsteadOfWithdrawingFromIt() {
+        PropertyPurchaseOrder order =
+                financedOrder(PurchaseOrderStatus.PENDING_SELLER_REVIEW, "6800000.00");
+        assertThatThrownBy(() -> service.withdraw(seller, order.getId(), "no"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("decline");
+    }
+
+    @Test
+    void aCompletedSaleCanBeDisputedByEitherSideAndAnAdminRecordsTheOutcome() {
+        PropertyPurchaseOrder order = financedOrder(PurchaseOrderStatus.COMPLETED, "6800000.00");
+        when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
+
+        service.openDispute(buyer, order.getId(), "The unit handed over is not the one ordered");
+        assertThat(order.getDisputeStatus()).isEqualTo(PropertyPurchaseOrder.DisputeStatus.OPEN);
+        assertThat(order.getDisputeOpenedBy()).isEqualTo(PropertyPurchaseOrder.Party.BUYER);
+        assertThat(order.getStatus()).isEqualTo(PurchaseOrderStatus.COMPLETED);
+        assertThatThrownBy(() -> service.openDispute(seller, order.getId(), "again"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("already open");
+
+        service.resolveDispute(order.getId(), "Seller will hand over unit B-4 by 20 December");
+        assertThat(order.getDisputeStatus())
+                .isEqualTo(PropertyPurchaseOrder.DisputeStatus.RESOLVED);
+        assertThat(order.getDisputeResolution()).contains("unit B-4");
+    }
+
+    @Test
+    void anOpenOrderIsCancelledNotDisputed() {
+        PropertyPurchaseOrder order =
+                financedOrder(PurchaseOrderStatus.AWAITING_PAYMENT, "6800000.00");
+        when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
+        assertThatThrownBy(() -> service.openDispute(buyer, order.getId(), "problem"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("completed sale");
     }
 
     // ------------------------------------------------------------------ admin

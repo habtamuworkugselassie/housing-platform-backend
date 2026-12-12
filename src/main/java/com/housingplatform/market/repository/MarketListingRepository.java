@@ -1,5 +1,6 @@
 package com.housingplatform.market.repository;
 
+import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.domain.MarketListing;
 import java.util.List;
 import java.util.Optional;
@@ -27,9 +28,7 @@ public interface MarketListingRepository
 
     long countByCategoryId(UUID categoryId);
 
-    long countByKindAndStatus(
-            com.housingplatform.market.domain.MarketCategory.Kind kind,
-            MarketListing.Status status);
+    long countByKindAndStatus(MarketCategory.Kind kind, MarketListing.Status status);
 
     @Modifying
     @Query("update MarketListing l set l.viewCount = l.viewCount + 1 where l.id = :id")

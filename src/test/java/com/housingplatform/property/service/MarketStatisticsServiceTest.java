@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import com.housingplatform.property.dto.MarketStatisticsResponse;
 import com.housingplatform.property.dto.MarketStatisticsResponse.Breakdown;
 import com.housingplatform.property.dto.MarketStatisticsResponse.CategoryStatistics;
+import com.housingplatform.property.service.impl.MarketStatisticsServiceImpl;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -188,7 +189,7 @@ class MarketStatisticsServiceTest {
         stubTypicalDatabase();
 
         MarketStatisticsResponse response =
-                new MarketStatisticsService(jdbcTemplate).getMarketStatistics();
+                new MarketStatisticsServiceImpl(jdbcTemplate).getMarketStatistics();
 
         // Pooling these would produce a median that is arithmetically real and completely
         // meaningless.
@@ -203,7 +204,7 @@ class MarketStatisticsServiceTest {
 
         CategoryStatistics forSale =
                 category(
-                        new MarketStatisticsService(jdbcTemplate).getMarketStatistics(),
+                        new MarketStatisticsServiceImpl(jdbcTemplate).getMarketStatistics(),
                         "FOR_SALE");
 
         // Three villas and one priced house are below the floor: no price, but the listing counts
@@ -227,7 +228,7 @@ class MarketStatisticsServiceTest {
 
         CategoryStatistics forSale =
                 category(
-                        new MarketStatisticsService(jdbcTemplate).getMarketStatistics(),
+                        new MarketStatisticsServiceImpl(jdbcTemplate).getMarketStatistics(),
                         "FOR_SALE");
 
         // 12 listings carry a price but only 11 also carry a floor area. Reporting the
@@ -247,7 +248,7 @@ class MarketStatisticsServiceTest {
         stubTypicalDatabase();
 
         MarketStatisticsResponse response =
-                new MarketStatisticsService(jdbcTemplate).getMarketStatistics();
+                new MarketStatisticsServiceImpl(jdbcTemplate).getMarketStatistics();
 
         assertThat(response.inventoryMix())
                 .extracting(MarketStatisticsResponse.MixEntry::label)
@@ -263,7 +264,7 @@ class MarketStatisticsServiceTest {
                 .thenThrow(new RuntimeException("relation \"visible\" does not exist"));
 
         MarketStatisticsResponse response =
-                new MarketStatisticsService(jdbcTemplate).getMarketStatistics();
+                new MarketStatisticsServiceImpl(jdbcTemplate).getMarketStatistics();
 
         // The page renders its prose either way; a broken aggregate must not take the page down.
         assertThat(response.byCategory()).isEmpty();
@@ -299,7 +300,7 @@ class MarketStatisticsServiceTest {
                                         137500.6)));
 
         MarketStatisticsResponse response =
-                new MarketStatisticsService(jdbcTemplate).getMarketStatistics();
+                new MarketStatisticsServiceImpl(jdbcTemplate).getMarketStatistics();
         CategoryStatistics forSale = category(response, "FOR_SALE");
 
         assertThat(forSale.listingCount()).isEqualTo(9);

@@ -1,5 +1,6 @@
 package com.housingplatform.identity.service.otp;
 
+import com.housingplatform.identity.dto.PendingOtp;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;

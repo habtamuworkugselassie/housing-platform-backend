@@ -1,11 +1,14 @@
 package com.housingplatform.purchase.service;
 
-import com.housingplatform.payment.chapa.ChapaPaymentMethod;
-import com.housingplatform.property.service.PropertyDocumentService.DocumentFile;
+import com.housingplatform.payment.domain.PaymentChannel;
+import com.housingplatform.payment.service.PaymentReferenceOwner;
+import com.housingplatform.property.dto.DocumentFile;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder;
 import com.housingplatform.purchase.domain.PurchaseBalancePayment.Purpose;
 import com.housingplatform.purchase.dto.DepositCheckoutResponse;
+import com.housingplatform.purchase.dto.InstalmentLine;
 import com.housingplatform.purchase.dto.PurchaseBalanceResponse;
+import com.housingplatform.purchase.dto.PurchaseOrderActor;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -20,9 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
  * an admin confirms. The provider's service fee (markup + VAT) is paid the same way, as payments
  * with purpose FEES. The sale cannot complete until both are covered.
  */
-public interface PurchaseBalanceService {
-
-    record InstalmentLine(String label, BigDecimal amount, LocalDate dueDate) {}
+public interface PurchaseBalanceService extends PaymentReferenceOwner {
 
     PurchaseBalanceResponse get(PurchaseOrderActor actor, UUID orderId);
 
@@ -59,7 +60,7 @@ public interface PurchaseBalanceService {
     // ---- buyer
 
     default DepositCheckoutResponse startOnline(
-            PurchaseOrderActor buyer, UUID orderId, BigDecimal amount, ChapaPaymentMethod method) {
+            PurchaseOrderActor buyer, UUID orderId, BigDecimal amount, PaymentChannel method) {
         return startOnline(buyer, orderId, amount, method, Purpose.BALANCE);
     }
 
@@ -68,7 +69,7 @@ public interface PurchaseBalanceService {
             PurchaseOrderActor buyer,
             UUID orderId,
             BigDecimal amount,
-            ChapaPaymentMethod method,
+            PaymentChannel method,
             Purpose purpose);
 
     /** After returning from Chapa: settles the order's pending online payments via verify. */
@@ -96,10 +97,6 @@ public interface PurchaseBalanceService {
     DocumentFile slip(PurchaseOrderActor actor, UUID orderId, UUID paymentId) throws IOException;
 
     // ---- provider
-
-    boolean ownsTxRef(String txRef);
-
-    void handleProviderNotification(String txRef);
 
     // ---- order workflow
 

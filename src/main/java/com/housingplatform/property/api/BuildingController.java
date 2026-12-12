@@ -4,6 +4,7 @@ import com.housingplatform.banking.dto.FinancingOfferResponse;
 import com.housingplatform.banking.service.FinancingOfferService;
 import com.housingplatform.property.dto.BuildingRequest;
 import com.housingplatform.property.dto.BuildingResponse;
+import com.housingplatform.property.dto.PropertyResponse;
 import com.housingplatform.property.service.BuildingService;
 import com.housingplatform.shared.security.annotation.AuthActionScope;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
@@ -112,8 +113,7 @@ public class BuildingController {
     @Operation(
             summary = "Get building units",
             description = "Retrieve all properties/units in a building. Public access.")
-    public ResponseEntity<List<com.housingplatform.property.dto.PropertyResponse>> getBuildingUnits(
-            @PathVariable UUID id) {
+    public ResponseEntity<List<PropertyResponse>> getBuildingUnits(@PathVariable UUID id) {
         BuildingResponse building = buildingService.getBuildingById(id);
         return ResponseEntity.ok(building.getUnits() != null ? building.getUnits() : List.of());
     }

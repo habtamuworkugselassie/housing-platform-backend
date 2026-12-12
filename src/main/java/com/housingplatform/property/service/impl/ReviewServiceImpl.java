@@ -13,7 +13,7 @@ import com.housingplatform.property.dto.ReviewDto;
 import com.housingplatform.property.repository.PropertyRepository;
 import com.housingplatform.property.repository.ReviewRepository;
 import com.housingplatform.property.service.ReviewService;
-import com.housingplatform.publicsupport.rag.SupportRagIndexEvents;
+import com.housingplatform.publicsupport.dto.SupportRagIndexEvents;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;

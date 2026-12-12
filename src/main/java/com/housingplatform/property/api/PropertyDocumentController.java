@@ -1,6 +1,7 @@
 package com.housingplatform.property.api;
 
 import com.housingplatform.property.domain.PropertyDocument;
+import com.housingplatform.property.dto.DocumentUpload;
 import com.housingplatform.property.dto.PropertyDocumentResponse;
 import com.housingplatform.property.service.PropertyDocumentService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
@@ -55,7 +56,7 @@ public class PropertyDocumentController {
                         documents.upload(
                                 propertyId,
                                 file,
-                                new PropertyDocumentService.Upload(
+                                new DocumentUpload(
                                         documentType,
                                         documentNumber,
                                         issuingAuthority,

@@ -1,9 +1,16 @@
 package com.housingplatform.admin.api;
 
+import com.housingplatform.reservation.domain.Booth;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
+import com.housingplatform.reservation.dto.ReservationDtos;
 import com.housingplatform.reservation.dto.ReservationDtos.AdminRow;
 import com.housingplatform.reservation.dto.ReservationDtos.AdminUpdate;
 import com.housingplatform.reservation.dto.ReservationDtos.Pipeline;
+import com.housingplatform.reservation.service.AgreementPdfService;
+import com.housingplatform.reservation.service.ApplicationReservationService;
+import com.housingplatform.reservation.service.BoothService;
+import com.housingplatform.reservation.service.ExhibitorProvisioningService;
+import com.housingplatform.reservation.service.ReservationOrganizationLinker;
 import com.housingplatform.reservation.service.ReservationService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,18 +30,15 @@ import org.springframework.web.bind.annotation.*;
 public class AdminReservationController {
 
     private final ReservationService service;
-    private final com.housingplatform.reservation.service.BoothService boothService;
-    private final com.housingplatform.reservation.service.ExhibitorProvisioningService provisioning;
-    private final com.housingplatform.reservation.service.ReservationOrganizationLinker linker;
-    private final com.housingplatform.reservation.service.ApplicationReservationService
-            applicationReservations;
-    private final com.housingplatform.reservation.service.AgreementPdfService agreementPdf;
+    private final BoothService boothService;
+    private final ExhibitorProvisioningService provisioning;
+    private final ReservationOrganizationLinker linker;
+    private final ApplicationReservationService applicationReservations;
+    private final AgreementPdfService agreementPdf;
 
     @GetMapping("/booths")
     @Operation(summary = "Every booth with who holds it")
-    public ResponseEntity<
-                    java.util.List<com.housingplatform.reservation.dto.ReservationDtos.BoothView>>
-            booths() {
+    public ResponseEntity<java.util.List<ReservationDtos.BoothView>> booths() {
         return ResponseEntity.ok(boothService.list());
     }
 
@@ -45,15 +49,12 @@ public class AdminReservationController {
                     "Body: {\"STANDARD\": 250000, \"CORNER\": 300000, \"PREMIUM\": 450000}; omitted types keep their price. Returns booths changed per type.")
     public ResponseEntity<java.util.Map<String, Integer>> setBoothPrices(
             @RequestBody java.util.Map<String, java.math.BigDecimal> body) {
-        java.util.Map<com.housingplatform.reservation.domain.Booth.Type, java.math.BigDecimal>
-                prices =
-                        new java.util.EnumMap<>(
-                                com.housingplatform.reservation.domain.Booth.Type.class);
+        java.util.Map<Booth.Type, java.math.BigDecimal> prices =
+                new java.util.EnumMap<>(Booth.Type.class);
         for (var e : body.entrySet()) {
             if (e.getValue() == null) continue;
             prices.put(
-                    com.housingplatform.reservation.domain.Booth.Type.valueOf(
-                            e.getKey().trim().toUpperCase(java.util.Locale.ROOT)),
+                    Booth.Type.valueOf(e.getKey().trim().toUpperCase(java.util.Locale.ROOT)),
                     e.getValue());
         }
         return ResponseEntity.ok(boothService.setPricesByType(prices));
@@ -61,14 +62,9 @@ public class AdminReservationController {
 
     @PatchMapping("/booths")
     @Operation(summary = "Apply one change (status, type, price, notes) to several booths")
-    public ResponseEntity<
-                    java.util.List<com.housingplatform.reservation.dto.ReservationDtos.BoothView>>
-            updateBooths(
-                    @RequestBody
-                            com.housingplatform.reservation.dto.ReservationDtos.BoothBulkUpdate
-                                    body) {
-        com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate u =
-                new com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate();
+    public ResponseEntity<java.util.List<ReservationDtos.BoothView>> updateBooths(
+            @RequestBody ReservationDtos.BoothBulkUpdate body) {
+        ReservationDtos.BoothUpdate u = new ReservationDtos.BoothUpdate();
         u.setStatus(body.getStatus());
         u.setBoothType(body.getBoothType());
         u.setPriceEtb(body.getPriceEtb());
@@ -78,19 +74,15 @@ public class AdminReservationController {
 
     @PatchMapping("/booths/{code}")
     @Operation(summary = "Change a booth's status, type or notes")
-    public ResponseEntity<com.housingplatform.reservation.dto.ReservationDtos.BoothView>
-            updateBooth(
-                    @PathVariable String code,
-                    @RequestBody
-                            com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate body) {
+    public ResponseEntity<ReservationDtos.BoothView> updateBooth(
+            @PathVariable String code, @RequestBody ReservationDtos.BoothUpdate body) {
         return ResponseEntity.ok(boothService.update(code, body));
     }
 
     @PutMapping("/{id}/booths")
     @Operation(summary = "Assign (replace) the booths held by a reservation")
     public ResponseEntity<AdminRow> assignBooths(
-            @PathVariable UUID id,
-            @RequestBody com.housingplatform.reservation.dto.ReservationDtos.BoothAssign body) {
+            @PathVariable UUID id, @RequestBody ReservationDtos.BoothAssign body) {
         return ResponseEntity.ok(service.assignBooths(id, body.getCodes()));
     }
 
@@ -114,8 +106,7 @@ public class AdminReservationController {
     @PostMapping
     @Operation(summary = "Enter a reservation taken by phone, email or in person")
     public ResponseEntity<AdminRow> create(
-            @jakarta.validation.Valid @RequestBody
-                    com.housingplatform.reservation.dto.ReservationDtos.AdminCreate body,
+            @jakarta.validation.Valid @RequestBody ReservationDtos.AdminCreate body,
             java.security.Principal principal) {
         return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
                 .body(service.createManual(body, principal == null ? null : principal.getName()));
@@ -141,7 +132,7 @@ public class AdminReservationController {
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "en")
                     String lang) {
         boolean am = "am".equalsIgnoreCase(lang);
-        com.housingplatform.reservation.domain.SponsorshipReservation r = service.loadForAdmin(id);
+        SponsorshipReservation r = service.loadForAdmin(id);
         String name =
                 (am ? "exhibitor-agreement-am-" : "exhibitor-agreement-en-")
                         + r.getReference()
@@ -154,8 +145,8 @@ public class AdminReservationController {
     @GetMapping("/organization/{organizationId}")
     @io.swagger.v3.oas.annotations.Operation(
             summary = "Expo pipeline of one organization: its leads and reservations")
-    public ResponseEntity<com.housingplatform.reservation.dto.ReservationDtos.OrganizationExpo>
-            byOrganization(@PathVariable UUID organizationId) {
+    public ResponseEntity<ReservationDtos.OrganizationExpo> byOrganization(
+            @PathVariable UUID organizationId) {
         return ResponseEntity.ok(service.expoFor(organizationId));
     }
 

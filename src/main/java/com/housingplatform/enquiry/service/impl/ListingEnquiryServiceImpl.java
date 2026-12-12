@@ -8,6 +8,8 @@ import com.housingplatform.enquiry.service.ListingEnquiryMailService;
 import com.housingplatform.enquiry.service.ListingEnquiryService;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
+import com.housingplatform.market.domain.MarketListing;
+import com.housingplatform.market.repository.MarketListingRepository;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.property.repository.PropertyRepository;
 import com.housingplatform.shared.exception.BusinessException;
@@ -31,7 +33,7 @@ public class ListingEnquiryServiceImpl implements ListingEnquiryService {
     private final ListingEnquiryRepository repository;
     private final PropertyRepository propertyRepository;
     private final OrganizationRepository organizationRepository;
-    private final com.housingplatform.market.repository.MarketListingRepository listingRepository;
+    private final MarketListingRepository listingRepository;
     private final ListingEnquiryMailService mailService;
 
     @Override
@@ -62,7 +64,7 @@ public class ListingEnquiryServiceImpl implements ListingEnquiryService {
                         .status(ListingEnquiry.Status.NEW);
 
         if (request.getListingId() != null) {
-            com.housingplatform.market.domain.MarketListing listing =
+            MarketListing listing =
                     listingRepository
                             .findById(request.getListingId())
                             .orElseThrow(
