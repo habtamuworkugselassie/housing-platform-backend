@@ -10,6 +10,8 @@ RUN chmod +x mvnw
 RUN ./mvnw dependency:go-offline -B
 
 COPY src ./src
+# The style check runs during the build and reads its rules from here.
+COPY config ./config
 
 RUN ./mvnw clean package -DskipTests
 
