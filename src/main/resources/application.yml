@@ -331,9 +331,10 @@ purchase:
   deposit:
     enabled: ${PURCHASE_DEPOSIT_ENABLED:true}
     percent: ${PURCHASE_DEPOSIT_PERCENT:1}
-    min-etb: ${PURCHASE_DEPOSIT_MIN_ETB:5000}
+    # No minimum: the deposit is the percentage above, however low the price.
+    min-etb: ${PURCHASE_DEPOSIT_MIN_ETB:0}
     max-etb: ${PURCHASE_DEPOSIT_MAX_ETB:250000}
-    min-usd: ${PURCHASE_DEPOSIT_MIN_USD:100}
+    min-usd: ${PURCHASE_DEPOSIT_MIN_USD:0}
     max-usd: ${PURCHASE_DEPOSIT_MAX_USD:2500}
     due-days: ${PURCHASE_DEPOSIT_DUE_DAYS:3}
     # Birr per USD for paying an ETB deposit in USD by international card; empty turns USD off.

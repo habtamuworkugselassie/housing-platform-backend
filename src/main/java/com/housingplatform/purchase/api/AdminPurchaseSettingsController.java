@@ -90,6 +90,26 @@ public class AdminPurchaseSettingsController {
         return ResponseEntity.ok(feeSettings.set(request.markupPercent(), request.vatRate()));
     }
 
+    @GetMapping("/deposit-minimum")
+    @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
+    @Operation(summary = "Minimum reservation deposit per currency (0 = none, percentage only)")
+    public ResponseEntity<DepositPolicy.Minimums> getDepositMinimum() {
+        return ResponseEntity.ok(policy.minimums());
+    }
+
+    @PutMapping("/deposit-minimum")
+    @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
+    @Transactional
+    @Operation(
+            summary = "Set the minimum reservation deposit",
+            description =
+                    "0 or empty removes the minimum, so the deposit is the percentage of the"
+                            + " price alone. Applies to orders placed from now on.")
+    public ResponseEntity<DepositPolicy.Minimums> setDepositMinimum(
+            @RequestBody DepositPolicy.Minimums request) {
+        return ResponseEntity.ok(policy.setAdminMinimums(request.minEtb(), request.minUsd()));
+    }
+
     @GetMapping("/online-limits")
     @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
     @Operation(summary = "Maximum amount of one online (Chapa) payment, per currency")
