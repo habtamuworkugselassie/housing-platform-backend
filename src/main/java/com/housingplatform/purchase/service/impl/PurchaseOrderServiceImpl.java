@@ -938,6 +938,13 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         if (cache != null) {
             cache.evict(property.getId());
         }
+        // A reserved or sold property must leave (or return to) the cached lists at once.
+        for (String list : new String[] {"availablePropertiesByOrg", "propertiesSearch"}) {
+            Cache listCache = cacheManager.getCache(list);
+            if (listCache != null) {
+                listCache.clear();
+            }
+        }
     }
 
     /**
