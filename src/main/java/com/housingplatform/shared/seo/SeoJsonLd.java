@@ -137,22 +137,39 @@ final class SeoJsonLd {
     return m;
   }
 
-  /** Where and how fast the seller delivers. No price is stated: delivery is quoted per trip. */
+  /**
+   * Where, how fast and for how much the seller delivers. A rate and a transit time appear only
+   * when the seller stated them on the listing; otherwise delivery is quoted per order and the
+   * markup says nothing about it.
+   */
   private static Map<String, Object> shipping(ListingResponse l) {
     boolean hasAreas = l.getDeliveryAreas() != null && !l.getDeliveryAreas().isEmpty();
-    if (!hasAreas && l.getLeadTimeDays() == null) return null;
+    if (!hasAreas && l.getLeadTimeDays() == null && l.getDeliveryFee() == null && l.getDeliveryDays() == null) return null;
     Map<String, Object> m = new LinkedHashMap<>();
     m.put("@type", "OfferShippingDetails");
+    if (l.getDeliveryFee() != null) {
+      Map<String, Object> rate = typed("MonetaryAmount", "value", l.getDeliveryFee().signum() == 0 ? "0" : l.getDeliveryFee().stripTrailingZeros().toPlainString());
+      rate.put("currency", l.getCurrency());
+      m.put("shippingRate", rate);
+    }
     m.put("shippingDestination", typed("DefinedRegion", "addressCountry", "ET"));
-    if (l.getLeadTimeDays() != null) {
-      Map<String, Object> handling = new LinkedHashMap<>();
-      handling.put("@type", "QuantitativeValue");
-      handling.put("minValue", 0);
-      handling.put("maxValue", l.getLeadTimeDays());
-      handling.put("unitCode", "DAY");
-      m.put("deliveryTime", typed("ShippingDeliveryTime", "handlingTime", handling));
+    if (l.getLeadTimeDays() != null || l.getDeliveryDays() != null) {
+      Map<String, Object> time = new LinkedHashMap<>();
+      time.put("@type", "ShippingDeliveryTime");
+      if (l.getLeadTimeDays() != null) time.put("handlingTime", days(l.getLeadTimeDays()));
+      if (l.getDeliveryDays() != null) time.put("transitTime", days(l.getDeliveryDays()));
+      m.put("deliveryTime", time);
     }
     return m;
+  }
+
+  private static Map<String, Object> days(int max) {
+    Map<String, Object> q = new LinkedHashMap<>();
+    q.put("@type", "QuantitativeValue");
+    q.put("minValue", 0);
+    q.put("maxValue", max);
+    q.put("unitCode", "DAY");
+    return q;
   }
 
   static String organization(OrganizationResponse o, String url, String logo) {

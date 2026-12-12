@@ -86,7 +86,27 @@ class SeoPagesIT extends BaseIntegrationTest {
         .doesNotContain("aggregateRating") // no reviews yet, so none is claimed
         .contains("MerchantReturnNotPermitted") // default: no returns
         .contains("\"@type\":\"OfferShippingDetails\"").contains("\"maxValue\":3").contains("Returns: not accepted").contains("Lead time: 3 days");
-    assertThat(detail).doesNotContain("shippingRate");
+    assertThat(detail).doesNotContain("shippingRate").doesNotContain("transitTime"); // the seller stated neither
+  }
+
+  @Test
+  void productPageStatesDeliveryFeeAndTransitTimeOnceTheSellerSetsThem() {
+    categories.seedIfMissing();
+    Organization seller = organizations.saveAndFlush(Organization.builder().name("Abay Cement").registrationNumber("R-" + UUID.randomUUID()).type(Organization.OrganizationType.SUPPLIER).status(Organization.OrganizationStatus.APPROVED).build());
+    MarketCategory cat = categories.loadBySlug("materials-cement");
+    listings.saveAndFlush(MarketListing.builder().organization(seller).category(cat).kind(cat.getKind()).title("OPC cement").slug("opc-delivery-seo")
+        .priceModel(MarketListing.PriceModel.PER_UNIT).unitPrice(new BigDecimal("1500")).vatInclusive(true).unit("bag").leadTimeDays(1).deliveryFee(new BigDecimal("350.00")).deliveryDays(2).status(MarketListing.Status.PUBLISHED).build());
+    listings.saveAndFlush(MarketListing.builder().organization(seller).category(cat).kind(cat.getKind()).title("PPC cement").slug("ppc-free-delivery-seo")
+        .priceModel(MarketListing.PriceModel.PER_UNIT).unitPrice(new BigDecimal("1400")).vatInclusive(true).unit("bag").deliveryFee(BigDecimal.ZERO.setScale(2)).status(MarketListing.Status.PUBLISHED).build());
+
+    String paid = SeoHtmlRenderer.render(seo.resolve("/marketplace/listings/opc-delivery-seo").orElseThrow());
+    assertThat(paid).contains("\"shippingRate\":{\"@type\":\"MonetaryAmount\",\"value\":\"350\",\"currency\":\"ETB\"}")
+        .contains("\"transitTime\":{\"@type\":\"QuantitativeValue\",\"minValue\":0,\"maxValue\":2,\"unitCode\":\"DAY\"}")
+        .contains("\"handlingTime\":{\"@type\":\"QuantitativeValue\",\"minValue\":0,\"maxValue\":1,\"unitCode\":\"DAY\"}")
+        .contains("Delivery fee: 350 ETB").contains("Delivery time: up to 2 days after dispatch");
+
+    String free = SeoHtmlRenderer.render(seo.resolve("/marketplace/listings/ppc-free-delivery-seo").orElseThrow());
+    assertThat(free).contains("\"shippingRate\":{\"@type\":\"MonetaryAmount\",\"value\":\"0\",\"currency\":\"ETB\"}").contains("Delivery: free").doesNotContain("transitTime");
   }
 
   /** Every page the sitemap lists must resolve to metadata whose canonical is that very URL. */

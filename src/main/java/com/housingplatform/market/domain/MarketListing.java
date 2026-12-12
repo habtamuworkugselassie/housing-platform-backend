@@ -98,6 +98,14 @@ public class MarketListing extends BaseAuditEntity {
   @Column(name = "lead_time_days")
   private Integer leadTimeDays;
 
+  /** Flat delivery charge per order in the listing currency; 0 is free delivery, null is quoted per order. */
+  @Column(name = "delivery_fee", precision = 19, scale = 2)
+  private BigDecimal deliveryFee;
+
+  /** Days in transit once the order is dispatched; null when the seller has not stated it. */
+  @Column(name = "delivery_days")
+  private Integer deliveryDays;
+
   /** Comma-separated region names the seller delivers to. */
   @Column(name = "delivery_areas", length = 500)
   private String deliveryAreas;

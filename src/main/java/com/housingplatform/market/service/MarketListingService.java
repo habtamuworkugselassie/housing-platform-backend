@@ -564,6 +564,8 @@ public class MarketListingService {
     if (r.getMinOrderQty() != null) l.setMinOrderQty(r.getMinOrderQty());
     if (r.getStockQty() != null) l.setStockQty(r.getStockQty());
     if (r.getLeadTimeDays() != null) l.setLeadTimeDays(r.getLeadTimeDays());
+    if (r.getDeliveryFee() != null && r.getDeliveryFee().signum() >= 0) l.setDeliveryFee(scale(r.getDeliveryFee()));
+    if (r.getDeliveryDays() != null && r.getDeliveryDays() >= 0) l.setDeliveryDays(r.getDeliveryDays());
     if (r.getDeliveryAreas() != null) l.setDeliveryAreas(r.getDeliveryAreas().stream().map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.joining(",")));
     if (r.getServiceArea() != null) l.setServiceArea(r.getServiceArea().trim());
     if (r.getBrand() != null) l.setBrand(r.getBrand().trim());
@@ -708,6 +710,8 @@ public class MarketListingService {
         .minOrderQty(l.getMinOrderQty())
         .stockQty(l.getStockQty())
         .leadTimeDays(l.getLeadTimeDays())
+        .deliveryFee(l.getDeliveryFee())
+        .deliveryDays(l.getDeliveryDays())
         .deliveryAreas(l.getDeliveryAreas() == null || l.getDeliveryAreas().isBlank() ? List.of() : Arrays.stream(l.getDeliveryAreas().split(",")).map(String::trim).toList())
         .serviceArea(l.getServiceArea())
         .brand(l.getBrand())
