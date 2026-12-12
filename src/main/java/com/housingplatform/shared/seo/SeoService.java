@@ -162,6 +162,10 @@ public class SeoService {
       if (l.getDeliveryAreas() != null && !l.getDeliveryAreas().isEmpty()) facts.add("Delivers to: " + String.join(", ", l.getDeliveryAreas()));
       if (l.getServiceArea() != null) facts.add("Service area: " + l.getServiceArea());
       if (l.getLeadTimeDays() != null) facts.add("Lead time: " + l.getLeadTimeDays() + " days");
+      if (l.getKind() != MarketCategory.Kind.SERVICE && l.getDeliveryFee() != null) {
+        facts.add(l.getDeliveryFee().signum() == 0 ? "Delivery: free" : "Delivery fee: " + l.getDeliveryFee().stripTrailingZeros().toPlainString() + " " + l.getCurrency());
+      }
+      if (l.getKind() != MarketCategory.Kind.SERVICE && l.getDeliveryDays() != null) facts.add("Delivery time: up to " + l.getDeliveryDays() + " days after dispatch");
       if (l.getKind() != MarketCategory.Kind.SERVICE && l.getReturnPolicy() != null) {
         var rp = l.getReturnPolicy();
         facts.add(rp.getType() == com.housingplatform.identity.domain.Organization.ReturnPolicy.FINITE_WINDOW && rp.getWindowDays() != null

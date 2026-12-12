@@ -145,6 +145,8 @@ public final class MarketDtos {
     private BigDecimal minOrderQty;
     private BigDecimal stockQty;
     private Integer leadTimeDays;
+    private BigDecimal deliveryFee;
+    private Integer deliveryDays;
     private List<String> deliveryAreas;
     private String serviceArea;
     private String brand;
@@ -186,6 +188,8 @@ public final class MarketDtos {
     private BigDecimal minOrderQty;
     private BigDecimal stockQty;
     private Integer leadTimeDays;
+    private BigDecimal deliveryFee;
+    private Integer deliveryDays;
     private List<String> deliveryAreas;
     private String serviceArea;
     private String brand;
