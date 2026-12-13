@@ -48,6 +48,7 @@ final class ConfirmedSponsorExcel {
                     "status",
                     "sponsorTier",
                     "reservationStatus",
+                    "amount",
                     "amountPaid",
                     "booths",
                     "email",
@@ -113,6 +114,8 @@ final class ConfirmedSponsorExcel {
                         r.get("reservationstatus") == null
                                 ? null
                                 : code(r.get("reservationstatus")));
+                c.setAmount(number(r.get("amount"), at, "amount"));
+                c.setAmount(number(r.get("amount"), at, "amount"));
                 c.setAmountPaid(number(r.get("amountpaid"), at, "amountPaid"));
                 c.setBooths(list(r.get("booths")));
                 c.setPhones(list(r.get("phones")));
@@ -309,6 +312,7 @@ final class ConfirmedSponsorExcel {
                                 : c.getOrganizationStatus().name(),
                         name(c.getSponsorTier()),
                         c.getReservationStatus(),
+                        c.getAmount(),
                         c.getAmountPaid(),
                         String.join(", ", c.getBooths()),
                         c.getEmail(),

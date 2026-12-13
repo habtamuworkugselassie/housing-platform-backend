@@ -129,7 +129,8 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                                 List.of(),
                                 notes,
                                 null,
-                                null));
+                                null,
+                                List.of()));
                 continue;
             }
             require(c.getKey(), "key");
@@ -146,7 +147,8 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
             int addedListings = addListings(c, org, notes);
             SponsorshipReservation r =
                     c.getSponsorTier() == null ? null : reservation(c, org, notes);
-            List<String> held = r == null ? List.of() : allocateBooths(c, r, notes);
+            List<BlockedBooth> blocked = new ArrayList<>();
+            List<String> held = r == null ? List.of() : allocateBooths(c, r, notes, blocked);
             details.add(
                     new CompanyReport(
                             c.getKey(),
@@ -158,7 +160,8 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                             held,
                             notes,
                             r == null ? null : r.getAmount(),
-                            r == null ? null : applicationStatus(r, notes)));
+                            r == null ? null : applicationStatus(r, notes),
+                            blocked));
         }
         log.info(
                 "Confirmed sponsors loaded: {} companies, {} organizations created",
@@ -225,6 +228,17 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                             + st.name().toLowerCase(Locale.ROOT)
                             + "; change that on the Organizations page first");
         }
+    }
+
+    /** The amount entered on the list when there is one, else the price of the tier's package. */
+    private static BigDecimal agreedAmount(Company c, Sponsorship pkg) {
+        if (c.getAmount() != null) {
+            if (c.getAmount().signum() < 0) {
+                throw new BusinessException("The amount of " + c.getKey() + " cannot be negative");
+            }
+            return c.getAmount();
+        }
+        return pkg.getBasePrice() == null ? BigDecimal.ZERO : pkg.getBasePrice();
     }
 
     private Optional<Sponsorship> tierPackage(Company c) {
@@ -403,8 +417,8 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
             // A reservation this load created follows the tier's package price; one the company
             // made itself is theirs and is only reported.
             Optional<Sponsorship> tier = tierPackage(c);
-            if (tier.isPresent() && tier.get().getBasePrice() != null) {
-                BigDecimal price = tier.get().getBasePrice();
+            if (tier.isPresent() && (c.getAmount() != null || tier.get().getBasePrice() != null)) {
+                BigDecimal price = agreedAmount(c, tier.get());
                 boolean differs = r.getAmount() == null || r.getAmount().compareTo(price) != 0;
                 if (differs && SOURCE.equals(r.getSource())) {
                     r.setSponsorship(tier.get());
@@ -425,8 +439,9 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                                             ? "no amount"
                                             : r.getAmount().toBigInteger() + " ETB")
                                     + ", not the "
-                                    + c.getSponsorTier()
-                                    + " package price of "
+                                    + (c.getAmount() != null
+                                            ? "amount on the list of "
+                                            : c.getSponsorTier() + " package price of ")
                                     + price.toBigInteger()
                                     + " ETB; it was left as it is");
                 }
@@ -452,7 +467,7 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         if (status == Status.CANCELLED) {
             throw new BusinessException("A confirmed sponsor cannot be loaded as cancelled");
         }
-        BigDecimal amount = pkg.getBasePrice() == null ? BigDecimal.ZERO : pkg.getBasePrice();
+        BigDecimal amount = agreedAmount(c, pkg);
         BigDecimal paid =
                 status == Status.PAID
                         ? amount
@@ -504,7 +519,8 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
      * is left alone and reported, so running the load again after it is freed allocates it.
      * Exceeding what the package would carry online is allowed and reported.
      */
-    private List<String> allocateBooths(Company c, SponsorshipReservation r, List<String> notes) {
+    private List<String> allocateBooths(
+            Company c, SponsorshipReservation r, List<String> notes, List<BlockedBooth> blocked) {
         if (c.getBooths().isEmpty()) return List.of();
         List<String> codes =
                 c.getBooths().stream().map(s -> s.trim().toUpperCase(Locale.ROOT)).toList();
@@ -540,6 +556,16 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                                         ? ""
                                         : " by " + b.getReservation().getReference())
                                 + ". Free it and run the load again.");
+                blocked.add(
+                        new BlockedBooth(
+                                b.getCode(),
+                                b.getStatus().name(),
+                                b.getReservation() == null
+                                        ? null
+                                        : b.getReservation().getReference(),
+                                b.getReservation() == null
+                                        ? null
+                                        : b.getReservation().getCompany()));
                 continue;
             }
             allocated.add(b);

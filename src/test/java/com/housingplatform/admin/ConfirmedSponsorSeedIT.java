@@ -32,6 +32,7 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
     @Autowired SponsorshipReservationRepository reservations;
     @Autowired BoothRepository booths;
     @Autowired MarketListingRepository listings;
+    @Autowired com.housingplatform.reservation.service.BoothService boothService;
 
     @Autowired
     com.housingplatform.identity.repository.SponsorshipApplicationRepository applicationRepository;
@@ -72,8 +73,8 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
         return booths.saveAndFlush(b);
     }
 
-    @Test
-    void loadsEveryCompanyOnTheListWithItsReservationAndBoothsAndIsRepeatable() {
+    /** The packages and the floor plan as production has them; A105 is held by someone else. */
+    private void fixtures() {
         ensurePackage(Sponsorship.SponsorshipType.PLATINUM, "1700000");
         ensurePackage(Sponsorship.SponsorshipType.GOLD, "900000");
         ensurePackage(Sponsorship.SponsorshipType.SILVER, "250000");
@@ -100,6 +101,66 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
         Booth taken = booth("A105", Booth.Type.CORNER, "400000");
         taken.setStatus(Booth.Status.HELD);
         booths.saveAndFlush(taken);
+    }
+
+    @Test
+    void anAmountOnTheListIsUsedInsteadOfThePackagePriceAndAnOccupiedBoothIsReported() {
+        fixtures();
+        var file = seed.read();
+        file.getCompanies().stream()
+                .filter(c -> c.getKey().equals("elfro"))
+                .findFirst()
+                .orElseThrow()
+                .setAmount(new BigDecimal("750000"));
+
+        Report report = seed.apply(file, false);
+
+        CompanyReport elfro =
+                report.details().stream()
+                        .filter(d -> d.key().equals("elfro"))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(elfro.amount()).isEqualByComparingTo("750000");
+        Organization o = organizations.findByRegistrationNumber("CONFIRMED-elfro").orElseThrow();
+        assertThat(
+                        reservations
+                                .findByOrganizationIdOrderByCreatedAtDesc(o.getId())
+                                .get(0)
+                                .getAmount())
+                .isEqualByComparingTo("750000");
+        assertThat(
+                        applicationRepository
+                                .findByOrganizationIdOrderByCreatedAtDesc(o.getId())
+                                .get(0)
+                                .getAmount())
+                .isEqualByComparingTo("750000");
+
+        // A105 is on Blue Power's row but someone else holds it: reported so it can be released.
+        CompanyReport blue =
+                report.details().stream()
+                        .filter(d -> d.key().equals("blue-power-cable"))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(blue.blockedBooths()).extracting(x -> x.code()).containsExactly("A105");
+        assertThat(blue.blockedBooths().get(0).status()).isEqualTo("HELD");
+
+        // The floor plan's own release frees it, and loading again allocates it.
+        var free = new com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate();
+        free.setStatus("AVAILABLE");
+        boothService.updateMany(List.of("A105"), free);
+        Report again = seed.apply(file, false);
+        CompanyReport blueAgain =
+                again.details().stream()
+                        .filter(d -> d.key().equals("blue-power-cable"))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(blueAgain.booths()).containsExactly("A105");
+        assertThat(blueAgain.blockedBooths()).isEmpty();
+    }
+
+    @Test
+    void loadsEveryCompanyOnTheListWithItsReservationAndBoothsAndIsRepeatable() {
+        fixtures();
 
         Report first = seed.apply();
 

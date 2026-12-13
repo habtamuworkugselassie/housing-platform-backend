@@ -59,6 +59,7 @@ public class OrganizationPurgeServiceImpl implements OrganizationPurgeService {
     private final OrganizationRepository organizations;
     private final JdbcTemplate jdbc;
     private final DataSource dataSource;
+    private final com.housingplatform.reservation.service.BoothService boothService;
     private final org.springframework.cache.CacheManager caches;
 
     // ---------------------------------------------------------------- the schema, from its keys
@@ -384,14 +385,18 @@ public class OrganizationPurgeServiceImpl implements OrganizationPurgeService {
                                             + st.column()
                                             + in,
                                     args);
-                    case "release" -> unlinked +=
-                            jdbc.update(
-                                    "UPDATE "
-                                            + st.table()
-                                            + " SET reservation_id = NULL, status = 'AVAILABLE', hold_expires_at = NULL,"
-                                            + " notes = NULL WHERE reservation_id"
-                                            + in,
-                                    args);
+                    case "release" -> {
+                        // The floor plan's own release, as the reservations page uses it.
+                        for (Object reservationId : part) {
+                            UUID rid =
+                                    reservationId instanceof UUID u
+                                            ? u
+                                            : UUID.fromString(reservationId.toString());
+                            unlinked += boothService.codesFor(rid).size();
+                            boothService.release(rid);
+                        }
+                        em.flush();
+                    }
                     default -> deleted +=
                             jdbc.update(
                                     "DELETE FROM " + st.table() + " WHERE " + st.column() + in,
