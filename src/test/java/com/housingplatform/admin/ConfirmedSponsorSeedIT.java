@@ -31,6 +31,7 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
     @Autowired OrganizationRepository organizations;
     @Autowired SponsorshipReservationRepository reservations;
     @Autowired BoothRepository booths;
+    @Autowired com.housingplatform.media.service.MediaStorageService storage;
     @Autowired MarketListingRepository listings;
     @Autowired com.housingplatform.reservation.service.BoothService boothService;
 
@@ -364,7 +365,31 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                 .allSatisfy(
                         m ->
                                 assertThat(m.getImageUrl())
-                                        .startsWith("/api/v1/public/seed-media/merit-properties/"));
+                                        .matches(
+                                                "/api/v1/uploads/organizations/"
+                                                        + merit.getId()
+                                                        + "/[0-9a-f-]{36}\\.(png|jpg)"));
+        // Each is a real file in the uploads directory, as an uploaded picture would be.
+        assertThat(meritMedia)
+                .allSatisfy(
+                        m ->
+                                assertThat(storage.resolveUploadPath(m.getImageUrl()))
+                                        .isNotEmptyFile());
+
+        // A picture left by an earlier load, pointing into the application, moves there too.
+        var old = meritMedia.get(1);
+        String name = old.getFileName();
+        old.setImageUrl("/api/v1/public/seed-media/merit-properties/" + name);
+        mediaRepository.saveAndFlush(old);
+        merit.setLicense("/api/v1/public/seed-media/placeholder/document.png");
+        organizations.saveAndFlush(merit);
+        seed.apply();
+        var relocated = mediaRepository.findByOrganizationIdOrderByDisplayOrderAsc(merit.getId());
+        assertThat(relocated).hasSize(7);
+        assertThat(relocated)
+                .allSatisfy(m -> assertThat(m.getImageUrl()).startsWith("/api/v1/uploads/"));
+        assertThat(organizations.findById(merit.getId()).orElseThrow().getLicense())
+                .startsWith("/api/v1/uploads/organizations/" + merit.getId() + "/");
 
         // The company publishes no price: the three apartment types load with the placeholder
         // price, each reported, and loading again adds no second copy.
@@ -424,7 +449,8 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                 .isNull();
 
         // Documents: placeholders, approved, and no number invented.
-        assertThat(reloaded.getTinRegistration()).endsWith("/placeholder/document.png");
+        assertThat(reloaded.getTinRegistration())
+                .startsWith("/api/v1/uploads/organizations/" + merit.getId() + "/");
         assertThat(reloaded.getLicenseReviewStatus())
                 .isEqualTo(
                         com.housingplatform.identity.domain.OrganizationDocumentReviewStatus
