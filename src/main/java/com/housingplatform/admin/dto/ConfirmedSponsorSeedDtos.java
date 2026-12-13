@@ -67,6 +67,54 @@ public final class ConfirmedSponsorSeedDtos {
         private List<String> booths = new ArrayList<>();
         private List<Project> projects = new ArrayList<>();
         private List<Offer> offers = new ArrayList<>();
+
+        /** The company's own logo, bundled under {@code seed/media/<key>/}. */
+        private Image logo;
+
+        /** Photos of the company's projects, products or works, from its own pages. */
+        private List<Image> media = new ArrayList<>();
+
+        /** Unit types a real estate company sells; loaded as properties. */
+        private List<Unit> properties = new ArrayList<>();
+    }
+
+    /** A picture bundled with the application under {@code seed/media/<company key>/}. */
+    @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Image {
+        private String file;
+        private String caption;
+        private String sourceUrl;
+    }
+
+    /**
+     * A unit type a real estate company publishes (a two-bedroom apartment in a named project,
+     * say); loaded as a property. Nothing is guessed: without a type and a construction status it
+     * is not loaded, and a field the company does not publish stays empty.
+     */
+    @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Unit {
+        private String title;
+        private String description;
+        private com.housingplatform.property.domain.Property.PropertyType type;
+        private com.housingplatform.property.domain.Property.PropertyCategory category;
+
+        /** Name of the project (building) it belongs to, as written in {@code projects}. */
+        private String project;
+
+        private Integer bedrooms;
+        private Integer bathrooms;
+        private Double area;
+        private BigDecimal priceEtb;
+        private Integer floorNumber;
+        private Integer totalFloors;
+        private String address;
+        private String city;
+        private com.housingplatform.property.domain.Property.ConstructionStatus constructionStatus;
+        private Integer constructionPercentage;
+        private List<Image> images = new ArrayList<>();
+        private String sourceUrl;
     }
 
     /** A development of a real estate company; loaded as a building. */
@@ -92,6 +140,7 @@ public final class ConfirmedSponsorSeedDtos {
         private String title;
         private String description;
         private String brand;
+        private List<Image> images = new ArrayList<>();
     }
 
     // ---------------------------------------------------------------- report
@@ -102,6 +151,8 @@ public final class ConfirmedSponsorSeedDtos {
             String organization,
             int buildingsAdded,
             int listingsAdded,
+            int propertiesAdded,
+            int imagesAdded,
             String reservation,
             List<String> booths,
             List<String> notes,

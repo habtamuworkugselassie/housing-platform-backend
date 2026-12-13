@@ -5,17 +5,23 @@ import com.housingplatform.admin.dto.ConfirmedSponsorSeedDtos.*;
 import com.housingplatform.admin.service.ConfirmedSponsorSeedService;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.OrganizationContact;
+import com.housingplatform.identity.domain.OrganizationDocumentReviewStatus;
 import com.housingplatform.identity.domain.OrganizationPhone;
 import com.housingplatform.identity.domain.Sponsorship;
 import com.housingplatform.identity.domain.SponsorshipApplication;
+import com.housingplatform.identity.dto.CreateOrganizationAccountRequest;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.SponsorshipRepository;
 import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.repository.MarketListingRepository;
 import com.housingplatform.market.service.MarketCategoryService;
+import com.housingplatform.media.domain.MediaAttachment;
+import com.housingplatform.media.repository.MediaAttachmentRepository;
 import com.housingplatform.property.domain.Building;
+import com.housingplatform.property.domain.Property;
 import com.housingplatform.property.repository.BuildingRepository;
+import com.housingplatform.property.repository.PropertyRepository;
 import com.housingplatform.reservation.domain.Booth;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.domain.SponsorshipReservation.Status;
@@ -23,6 +29,7 @@ import com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate;
 import com.housingplatform.reservation.repository.BoothRepository;
 import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
 import com.housingplatform.reservation.service.BoothService;
+import com.housingplatform.reservation.service.ExhibitorProvisioningService;
 import com.housingplatform.reservation.service.ReservationApplicationSync;
 import com.housingplatform.reservation.service.ReservationOrganizationLinker;
 import com.housingplatform.shared.exception.BusinessException;
@@ -71,7 +78,17 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
     private final com.housingplatform.identity.repository.SponsorshipApplicationRepository
             applicationRepository;
     private final BoothService boothService;
+    private final com.housingplatform.identity.service.OrganizationAccountService accounts;
+    private final com.housingplatform.identity.service.SponsorshipService sponsorshipService;
+    private final MediaAttachmentRepository media;
+    private final PropertyRepository properties;
+    private final org.springframework.cache.CacheManager caches;
     private final ObjectMapper json = new ObjectMapper();
+
+    /** Password of the primary users this load creates; the organizer hands it to each company. */
+    @org.springframework.beans.factory.annotation.Value(
+            "${app.seed.default-password:Ethiobuildconnect@expo}")
+    private String defaultPassword;
 
     // ---------------------------------------------------------------- loading
 
@@ -104,7 +121,26 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
 
     @Override
     public SeedFile readExcel(InputStream in) {
-        return ConfirmedSponsorExcel.read(in);
+        SeedFile file = ConfirmedSponsorExcel.read(in);
+        // A workbook carries text only. A company that is also on the built-in list keeps the
+        // pictures and unit types bundled for it there.
+        java.util.Map<String, Company> bundled = new java.util.HashMap<>();
+        for (Company c : read().getCompanies()) bundled.put(c.getKey(), c);
+        for (Company c : file.getCompanies()) {
+            Company b = bundled.get(c.getKey());
+            if (b == null) continue;
+            if (c.getLogo() == null) c.setLogo(b.getLogo());
+            if (c.getMedia().isEmpty()) c.setMedia(b.getMedia());
+            if (c.getProperties().isEmpty()) c.setProperties(b.getProperties());
+            for (Offer o : c.getOffers()) {
+                if (!o.getImages().isEmpty()) continue;
+                b.getOffers().stream()
+                        .filter(x -> x.getTitle().equalsIgnoreCase(o.getTitle()))
+                        .findFirst()
+                        .ifPresent(x -> o.setImages(x.getImages()));
+            }
+        }
+        return file;
     }
 
     @Override
@@ -132,6 +168,8 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                                 "skipped",
                                 0,
                                 0,
+                                0,
+                                0,
                                 null,
                                 List.of(),
                                 notes,
@@ -153,6 +191,8 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                                 c.getKey(),
                                 c.getName(),
                                 "skipped",
+                                0,
+                                0,
                                 0,
                                 0,
                                 null,
@@ -177,9 +217,15 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
             if (approve) approve(org, notes);
 
             int addedBuildings = addBuildings(c, org, notes);
-            int addedListings = addListings(c, org, notes);
+            int[] images = {0};
+            int addedListings = addListings(c, org, notes, images);
+            int addedProperties = addProperties(c, org, notes, images);
+            attachOrganizationMedia(c, org, notes, images);
             SponsorshipReservation r =
                     c.getSponsorTier() == null ? null : reservation(c, org, notes);
+            if (r != null) grant(c, org, r, notes);
+            ensurePrimaryUser(c, org, notes);
+            placeholderDocuments(org, notes);
             List<BlockedBooth> blocked = new ArrayList<>();
             List<String> held = r == null ? List.of() : allocateBooths(c, r, notes, blocked);
             details.add(
@@ -189,6 +235,8 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                             existing.isPresent() ? "existing" : "created",
                             addedBuildings,
                             addedListings,
+                            addedProperties,
+                            images[0],
                             r == null ? null : r.getReference(),
                             held,
                             notes,
@@ -196,6 +244,12 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                             r == null ? null : applicationStatus(r, notes),
                             blocked));
         }
+        // Directory, listing and property lists the site keeps in memory must show what was loaded.
+        caches.getCacheNames()
+                .forEach(
+                        name ->
+                                Optional.ofNullable(caches.getCache(name))
+                                        .ifPresent(org.springframework.cache.Cache::clear));
         log.info(
                 "Confirmed sponsors loaded: {} companies, {} organizations created",
                 details.size(),
@@ -321,6 +375,143 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         if (changed.isEmpty()) return r;
         notes.add("Reservation updated: " + String.join(", ", changed));
         return reservations.save(r);
+    }
+
+    /**
+     * A confirmed sponsor's application is approved, not left waiting: these companies agreed their
+     * package with the organizer. The platform's own grant is used, so the sponsor appears wherever
+     * granted sponsors do; the application keeps the agreed amount and its link to the reservation.
+     * Granting publishes the organization, so one the list holds back as pending is put back.
+     */
+    private void grant(Company c, Organization org, SponsorshipReservation r, List<String> notes) {
+        if (r.getSponsorship() == null) return;
+        Organization.OrganizationStatus before = org.getStatus();
+        boolean already =
+                application(r)
+                        .filter(
+                                a ->
+                                        a.getStatus()
+                                                == SponsorshipApplication.ApplicationStatus
+                                                        .APPROVED)
+                        .filter(a -> r.getSponsorship().getId().equals(a.getSponsorship().getId()))
+                        .isPresent();
+        try {
+            var granted =
+                    sponsorshipService.grantFromReservation(
+                            org.getId(),
+                            r.getSponsorship().getId(),
+                            "Reservation " + r.getReference() + " (confirmed sponsor)");
+            if (granted != null && granted.getId() != null) {
+                applicationRepository
+                        .findById(granted.getId())
+                        .ifPresent(
+                                a -> {
+                                    a.setAmount(r.getAmount());
+                                    a.setReservationId(r.getId());
+                                    applicationRepository.save(a);
+                                });
+            }
+            if (!already) notes.add("Sponsorship application approved");
+        } catch (RuntimeException e) {
+            notes.add("Sponsorship application NOT approved: " + e.getMessage());
+            return;
+        }
+        if (c.getOrganizationStatus() == Organization.OrganizationStatus.PENDING_APPROVAL
+                && before == Organization.OrganizationStatus.PENDING_APPROVAL) {
+            organizations
+                    .findById(org.getId())
+                    .ifPresent(
+                            o -> {
+                                o.setStatus(Organization.OrganizationStatus.PENDING_APPROVAL);
+                                organizations.save(o);
+                            });
+            org.setStatus(Organization.OrganizationStatus.PENDING_APPROVAL);
+        }
+    }
+
+    /**
+     * Every listed company gets a login: its primary user, signing in with the company's email (or
+     * its first phone number when the list has no email) and the default password, which the
+     * organizer hands over. A company that already has a primary user keeps it, password included,
+     * so loading again never resets anyone's password. No welcome email is sent.
+     */
+    private void ensurePrimaryUser(Company c, Organization org, List<String> notes) {
+        Organization current = organizations.findById(org.getId()).orElse(org);
+        if (current.getPrimaryContact() != null) return;
+        String email = c.getEmail() == null || c.getEmail().isBlank() ? null : c.getEmail().trim();
+        String phone = c.getPhones().isEmpty() ? null : c.getPhones().get(0);
+        if (email == null && phone == null) {
+            notes.add("No primary user created: the list has neither an email nor a phone number");
+            return;
+        }
+        String[] name = ExhibitorProvisioningService.splitName(current.getName());
+        CreateOrganizationAccountRequest request = new CreateOrganizationAccountRequest();
+        request.setEmail(email);
+        request.setPhoneNumber(phone);
+        request.setPassword(defaultPassword);
+        request.setFirstName(name[0]);
+        request.setLastName(name[1]);
+        request.setMakePrimaryContact(true);
+        try {
+            accounts.createAccount(current.getId(), request, false);
+            notes.add(
+                    "Primary user created: signs in with "
+                            + (email != null ? email : phone)
+                            + " and the default password");
+        } catch (BusinessException e) {
+            // Usually: the email or phone already belongs to an account. That account is not
+            // touched.
+            notes.add("No primary user created: " + e.getMessage());
+        }
+    }
+
+    /** A page that says "placeholder, document not yet supplied"; bundled with the application. */
+    static final String PLACEHOLDER_DOCUMENT = "/api/v1/public/seed-media/placeholder/document.png";
+
+    static final String PLACEHOLDER_COMMENT =
+            "Placeholder loaded with the confirmed sponsors list: replace it with the company's own"
+                    + " document.";
+
+    /**
+     * The four verification documents of the company (business registration, licence, VAT and TIN)
+     * are filled with a placeholder page and marked approved, so a confirmed sponsor is not held up
+     * by paperwork it has not sent yet. A document the company already uploaded is never replaced,
+     * and no registration number is invented: the numbers stay as they are.
+     */
+    private void placeholderDocuments(Organization org, List<String> notes) {
+        Organization o = organizations.findById(org.getId()).orElse(org);
+        int filled = 0;
+        if (blank(o.getBusinessRegistration())) {
+            o.setBusinessRegistration(PLACEHOLDER_DOCUMENT);
+            o.setBusinessRegistrationReviewStatus(OrganizationDocumentReviewStatus.APPROVED);
+            o.setBusinessRegistrationReviewComment(PLACEHOLDER_COMMENT);
+            filled++;
+        }
+        if (blank(o.getLicense())) {
+            o.setLicense(PLACEHOLDER_DOCUMENT);
+            o.setLicenseReviewStatus(OrganizationDocumentReviewStatus.APPROVED);
+            o.setLicenseReviewComment(PLACEHOLDER_COMMENT);
+            filled++;
+        }
+        if (blank(o.getVatRegistration())) {
+            o.setVatRegistration(PLACEHOLDER_DOCUMENT);
+            o.setVatRegistrationReviewStatus(OrganizationDocumentReviewStatus.APPROVED);
+            o.setVatRegistrationReviewComment(PLACEHOLDER_COMMENT);
+            filled++;
+        }
+        if (blank(o.getTinRegistration())) {
+            o.setTinRegistration(PLACEHOLDER_DOCUMENT);
+            o.setTinRegistrationReviewStatus(OrganizationDocumentReviewStatus.APPROVED);
+            o.setTinRegistrationReviewComment(PLACEHOLDER_COMMENT);
+            filled++;
+        }
+        if (filled == 0) return;
+        organizations.save(o);
+        notes.add(filled + " placeholder document(s) added and marked approved");
+    }
+
+    private static boolean blank(String v) {
+        return v == null || v.isBlank();
     }
 
     private Optional<Sponsorship> tierPackage(Company c) {
@@ -680,13 +871,16 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         notes.add("Building \"" + b.getName() + "\" updated: " + String.join(", ", changed));
     }
 
-    private int addListings(Company c, Organization org, List<String> notes) {
+    private int addListings(Company c, Organization org, List<String> notes, int[] images) {
         int n = 0;
         for (Offer offer : c.getOffers()) {
             require(offer.getTitle(), "offer title of " + c.getKey());
             String slug = slug(offer.getTitle(), c.getKey());
             if (listings.existsBySlug(slug)) {
                 updateListing(slug, offer, org, notes);
+                listings.findBySlug(slug)
+                        .filter(l -> l.getOrganization().getId().equals(org.getId()))
+                        .ifPresent(l -> images[0] += attachListingImages(c, offer, l, notes));
                 continue;
             }
             MarketCategory category = categories.loadBySlug(offer.getCategory());
@@ -700,22 +894,25 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                                 + org.getType());
                 continue;
             }
-            listings.save(
-                    MarketListing.builder()
-                            .organization(org)
-                            .category(category)
-                            .kind(category.getKind())
-                            .title(offer.getTitle().trim())
-                            .slug(slug)
-                            .descriptionEn(blankToNull(offer.getDescription()))
-                            // No price is published by these companies: buyers ask for a quote.
-                            .priceModel(MarketListing.PriceModel.ON_REQUEST)
-                            .currency("ETB")
-                            .unit(category.getBaseUnit())
-                            .brand(blankToNull(offer.getBrand()))
-                            .status(MarketListing.Status.PUBLISHED)
-                            .publishedAt(LocalDateTime.now())
-                            .build());
+            MarketListing created =
+                    listings.save(
+                            MarketListing.builder()
+                                    .organization(org)
+                                    .category(category)
+                                    .kind(category.getKind())
+                                    .title(offer.getTitle().trim())
+                                    .slug(slug)
+                                    .descriptionEn(blankToNull(offer.getDescription()))
+                                    // No price is published by these companies: buyers ask for a
+                                    // quote.
+                                    .priceModel(MarketListing.PriceModel.ON_REQUEST)
+                                    .currency("ETB")
+                                    .unit(category.getBaseUnit())
+                                    .brand(blankToNull(offer.getBrand()))
+                                    .status(MarketListing.Status.PUBLISHED)
+                                    .publishedAt(LocalDateTime.now())
+                                    .build());
+            images[0] += attachListingImages(c, offer, created, notes);
             n++;
         }
         return n;
@@ -743,6 +940,218 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                                 notes.add("Offer \"" + l.getTitle() + "\" updated");
                             }
                         });
+    }
+
+    // ---------------------------------------------------------------- pictures and properties
+
+    /** Where the bundled pictures are served from; see {@code PublicSeedMediaController}. */
+    static final String MEDIA_URL = "/api/v1/public/seed-media/";
+
+    static final String MEDIA_RESOURCES = "seed/media/";
+
+    /** The URL of a bundled picture, or null (with a note) when the file is not in the build. */
+    private String mediaUrl(Company c, Image image, List<String> notes) {
+        if (image == null || image.getFile() == null || image.getFile().isBlank()) return null;
+        String file = image.getFile().trim();
+        if (!file.matches("[A-Za-z0-9][A-Za-z0-9._-]*\\.(?i:png|jpe?g|webp)")
+                || !c.getKey().matches("[a-z0-9-]+")) {
+            notes.add(
+                    "Picture \""
+                            + file
+                            + "\" not loaded: it must be a plain .png, .jpg or .webp file name");
+            return null;
+        }
+        if (!new ClassPathResource(MEDIA_RESOURCES + c.getKey() + "/" + file).exists()) {
+            notes.add(
+                    "Picture \""
+                            + file
+                            + "\" not loaded: the file is not bundled with the application");
+            return null;
+        }
+        return MEDIA_URL + c.getKey() + "/" + file;
+    }
+
+    private static String contentType(String file) {
+        String f = file.toLowerCase(Locale.ROOT);
+        if (f.endsWith(".png")) return "image/png";
+        if (f.endsWith(".webp")) return "image/webp";
+        return "image/jpeg";
+    }
+
+    private MediaAttachment.MediaAttachmentBuilder<?, ?> picture(
+            String url, Image image, MediaAttachment.MediaKind kind, int order, boolean primary) {
+        return MediaAttachment.builder()
+                .imageUrl(url)
+                .contentType(contentType(image.getFile()))
+                .fileName(image.getFile().trim())
+                .caption(blankToNull(image.getCaption()))
+                .displayOrder(order)
+                .isPrimary(primary)
+                .mediaKind(kind)
+                .reviewStatus(MediaAttachment.ReviewStatus.APPROVED);
+    }
+
+    /** The logo and the photos of the company; a picture already attached is not attached again. */
+    private void attachOrganizationMedia(
+            Company c, Organization org, List<String> notes, int[] images) {
+        List<Image> wanted = new ArrayList<>();
+        if (c.getLogo() != null) wanted.add(c.getLogo());
+        wanted.addAll(c.getMedia());
+        if (wanted.isEmpty()) return;
+        List<MediaAttachment> have = media.findByOrganizationIdOrderByDisplayOrderAsc(org.getId());
+        boolean hasLogo =
+                have.stream().anyMatch(m -> m.getMediaKind() == MediaAttachment.MediaKind.LOGO);
+        int order =
+                have.stream()
+                                .mapToInt(
+                                        m -> m.getDisplayOrder() == null ? 0 : m.getDisplayOrder())
+                                .max()
+                                .orElse(-1)
+                        + 1;
+        for (Image image : wanted) {
+            boolean logo = image == c.getLogo();
+            String url = mediaUrl(c, image, notes);
+            if (url == null || have.stream().anyMatch(m -> url.equals(m.getImageUrl()))) continue;
+            if (logo && hasLogo) {
+                notes.add("Logo not replaced: the organization already has one");
+                continue;
+            }
+            media.save(
+                    picture(
+                                    url,
+                                    image,
+                                    logo
+                                            ? MediaAttachment.MediaKind.LOGO
+                                            : MediaAttachment.MediaKind.IMAGE,
+                                    order++,
+                                    logo)
+                            .organization(org)
+                            .build());
+            images[0]++;
+        }
+    }
+
+    private int attachListingImages(Company c, Offer offer, MarketListing l, List<String> notes) {
+        if (offer.getImages().isEmpty()) return 0;
+        List<MediaAttachment> have = media.findByListingIdOrderByDisplayOrderAsc(l.getId());
+        int added = 0;
+        for (Image image : offer.getImages()) {
+            String url = mediaUrl(c, image, notes);
+            if (url == null || have.stream().anyMatch(m -> url.equals(m.getImageUrl()))) continue;
+            media.save(
+                    picture(
+                                    url,
+                                    image,
+                                    MediaAttachment.MediaKind.IMAGE,
+                                    have.size() + added,
+                                    have.isEmpty() && added == 0)
+                            .listing(l)
+                            .build());
+            added++;
+        }
+        return added;
+    }
+
+    /**
+     * The unit types a real estate company sells, as properties. One already loaded (same title,
+     * same company) follows the list; nothing the company does not publish is filled in.
+     */
+    private int addProperties(Company c, Organization org, List<String> notes, int[] images) {
+        if (c.getProperties().isEmpty()) return 0;
+        if (org.getType() != Organization.OrganizationType.REAL_ESTATE_COMPANY
+                && org.getType() != Organization.OrganizationType.DEVELOPER) {
+            notes.add("Properties not loaded: " + org.getType() + " is not a real estate company");
+            return 0;
+        }
+        List<Property> mine = properties.findByRealEstateCompanyId(org.getId());
+        List<Building> myBuildings = buildings.findByRealEstateCompanyId(org.getId());
+        int n = 0;
+        for (Unit u : c.getProperties()) {
+            require(u.getTitle(), "property title of " + c.getKey());
+            Optional<Property> existing =
+                    mine.stream()
+                            .filter(x -> x.getTitle().equalsIgnoreCase(u.getTitle().trim()))
+                            .findFirst();
+            if (existing.isEmpty() && (u.getType() == null || u.getConstructionStatus() == null)) {
+                notes.add(
+                        "Property \""
+                                + u.getTitle()
+                                + "\" not loaded: its type or construction status is not published");
+                continue;
+            }
+            Property prop =
+                    existing.orElseGet(
+                            () ->
+                                    Property.builder()
+                                            .title(u.getTitle().trim())
+                                            .status(Property.PropertyStatus.AVAILABLE)
+                                            .verificationStatus(
+                                                    Property.VerificationStatus.VERIFIED)
+                                            .realEstateCompanyId(org.getId())
+                                            .country("Ethiopia")
+                                            .isFullyFurnished(false)
+                                            .build());
+            if (u.getType() != null) prop.setType(u.getType());
+            if (u.getConstructionStatus() != null)
+                prop.setConstructionStatus(u.getConstructionStatus());
+            prop.setCategory(
+                    u.getCategory() != null
+                            ? u.getCategory()
+                            : prop.getCategory() != null
+                                    ? prop.getCategory()
+                                    : Property.PropertyCategory.FOR_SALE);
+            if (u.getDescription() != null && !u.getDescription().isBlank())
+                prop.setDescription(u.getDescription().trim());
+            if (u.getBedrooms() != null) prop.setBedrooms(u.getBedrooms());
+            if (u.getBathrooms() != null) prop.setBathrooms(u.getBathrooms());
+            if (u.getArea() != null) prop.setArea(u.getArea());
+            if (u.getPriceEtb() != null) prop.setPriceETB(u.getPriceEtb());
+            if (u.getFloorNumber() != null) prop.setFloorNumber(u.getFloorNumber());
+            if (u.getTotalFloors() != null) prop.setTotalFloors(u.getTotalFloors());
+            if (u.getConstructionPercentage() != null)
+                prop.setConstructionPercentage(u.getConstructionPercentage());
+            if (u.getAddress() != null && !u.getAddress().isBlank())
+                prop.setAddress(u.getAddress().trim());
+            else if (prop.getAddress() == null) prop.setAddress(org.getAddress());
+            prop.setCity(
+                    u.getCity() != null && !u.getCity().isBlank()
+                            ? u.getCity().trim()
+                            : prop.getCity() == null ? "Addis Ababa" : prop.getCity());
+            if (u.getProject() != null && !u.getProject().isBlank()) {
+                myBuildings.stream()
+                        .filter(
+                                b ->
+                                        b.getName().equalsIgnoreCase(u.getProject().trim())
+                                                || CompanyNames.same(b.getName(), u.getProject()))
+                        .findFirst()
+                        .ifPresent(prop::setBuilding);
+            }
+            Property saved = properties.save(prop);
+            if (existing.isEmpty()) {
+                mine.add(saved);
+                n++;
+            }
+            List<MediaAttachment> have =
+                    media.findByPropertyIdOrderByDisplayOrderAsc(saved.getId());
+            int added = 0;
+            for (Image image : u.getImages()) {
+                String url = mediaUrl(c, image, notes);
+                if (url == null || have.stream().anyMatch(m -> url.equals(m.getImageUrl())))
+                    continue;
+                media.save(
+                        picture(
+                                        url,
+                                        image,
+                                        MediaAttachment.MediaKind.IMAGE,
+                                        have.size() + added,
+                                        have.isEmpty() && added == 0)
+                                .property(saved)
+                                .build());
+                added++;
+            }
+            images[0] += added;
+        }
+        return n;
     }
 
     private SponsorshipReservation reservation(Company c, Organization org, List<String> notes) {

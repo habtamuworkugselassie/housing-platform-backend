@@ -25,6 +25,16 @@ public interface OrganizationAccountService {
     OrganizationAccountResponse createAccount(
             UUID organizationId, CreateOrganizationAccountRequest request);
 
+    /**
+     * As {@link #createAccount(UUID, CreateOrganizationAccountRequest)}, with the welcome email
+     * optional: a bulk load hands the credentials over itself and must not write to anyone. The
+     * email may be left out when a phone number is given (the account then signs in by phone).
+     */
+    OrganizationAccountResponse createAccount(
+            UUID organizationId,
+            CreateOrganizationAccountRequest request,
+            boolean sendWelcomeEmail);
+
     /** Replaces the account's password. The user is not emailed; the operator hands it over. */
     OrganizationAccountResponse setPassword(
             UUID organizationId, UUID userId, SetAccountPasswordRequest request);
