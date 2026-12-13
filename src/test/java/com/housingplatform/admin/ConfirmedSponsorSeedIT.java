@@ -448,14 +448,26 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                                 .getPrimaryContact())
                 .isNull();
 
-        // Documents: placeholders, approved, and no number invented.
+        // Documents: placeholders, approved; the numbers the company has not given are marked
+        // placeholders, so a confirmed sponsor is fully verified, and a real one from the list
+        // wins.
         assertThat(reloaded.getTinRegistration())
                 .startsWith("/api/v1/uploads/organizations/" + merit.getId() + "/");
         assertThat(reloaded.getLicenseReviewStatus())
                 .isEqualTo(
                         com.housingplatform.identity.domain.OrganizationDocumentReviewStatus
                                 .APPROVED);
-        assertThat(reloaded.getTinNumber()).isNull();
+        assertThat(reloaded.getTinNumber()).isEqualTo("PENDING (confirmed sponsor)");
+        assertThat(reloaded.getVerificationLevel()).isEqualTo(Organization.VerificationLevel.FULL);
+        var withTin = seed.read();
+        withTin.getCompanies().stream()
+                .filter(c -> c.getKey().equals("merit-properties"))
+                .findFirst()
+                .orElseThrow()
+                .setTinNumber("0012345678");
+        seed.apply(withTin, false);
+        assertThat(organizations.findById(merit.getId()).orElseThrow().getTinNumber())
+                .isEqualTo("0012345678");
 
         // Loading again changes nothing: no second picture, property or user, and no password
         // reset.
