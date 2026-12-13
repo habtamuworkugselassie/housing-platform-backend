@@ -229,6 +229,7 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
             if (r != null) grant(c, org, r, notes);
             ensurePrimaryUser(c, org, notes);
             placeholderDocuments(org, notes);
+            registrationNumbers(c, org, notes);
             List<BlockedBooth> blocked = new ArrayList<>();
             List<String> held = r == null ? List.of() : allocateBooths(c, r, notes, blocked);
             details.add(
@@ -573,6 +574,56 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         }
         organizations.save(o);
         if (filled > 0) notes.add(filled + " placeholder document(s) added and marked approved");
+    }
+
+    /** What stands in for a registration number the company has not given yet. */
+    static final String PLACEHOLDER_NUMBER = "PENDING (confirmed sponsor)";
+
+    /**
+     * The four registration numbers that go with the four documents. A number on the list is used;
+     * one the company has not given is filled with a marked placeholder, so that a confirmed
+     * sponsor is shown as fully verified (documents and numbers) rather than half. A number the
+     * organization already has is kept unless the list gives a real one.
+     */
+    private void registrationNumbers(Company c, Organization org, List<String> notes) {
+        Organization o = organizations.findById(org.getId()).orElse(org);
+        int[] placeholders = {0};
+        boolean changed =
+                number(
+                                c.getBusinessRegistrationNumber(),
+                                o.getBusinessRegistrationNumber(),
+                                o::setBusinessRegistrationNumber,
+                                placeholders)
+                        | number(
+                                c.getLicenseNumber(),
+                                o.getLicenseNumber(),
+                                o::setLicenseNumber,
+                                placeholders)
+                        | number(c.getVatNumber(), o.getVatNumber(), o::setVatNumber, placeholders)
+                        | number(c.getTinNumber(), o.getTinNumber(), o::setTinNumber, placeholders);
+        if (!changed) return;
+        organizations.save(o);
+        if (placeholders[0] > 0)
+            notes.add(
+                    placeholders[0]
+                            + " registration number(s) filled with a placeholder: replace them"
+                            + " with the company's own");
+    }
+
+    private static boolean number(
+            String listed,
+            String current,
+            java.util.function.Consumer<String> set,
+            int[] placeholders) {
+        if (!blank(listed)) {
+            if (listed.trim().equals(current)) return false;
+            set.accept(listed.trim());
+            return true;
+        }
+        if (!blank(current)) return false;
+        set.accept(PLACEHOLDER_NUMBER);
+        placeholders[0]++;
+        return true;
     }
 
     /** Empty, or still pointing at the placeholder inside the application from an earlier load. */

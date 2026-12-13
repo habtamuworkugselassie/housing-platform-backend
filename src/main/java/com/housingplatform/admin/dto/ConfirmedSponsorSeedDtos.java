@@ -63,6 +63,16 @@ public final class ConfirmedSponsorSeedDtos {
          */
         private BigDecimal amount;
 
+        /**
+         * The company's registration numbers, when it has given them. One that is missing is filled
+         * with a marked placeholder, so a confirmed sponsor shows as fully verified.
+         */
+        private String businessRegistrationNumber;
+
+        private String licenseNumber;
+        private String vatNumber;
+        private String tinNumber;
+
         private BigDecimal amountPaid;
         private List<String> booths = new ArrayList<>();
         private List<Project> projects = new ArrayList<>();
