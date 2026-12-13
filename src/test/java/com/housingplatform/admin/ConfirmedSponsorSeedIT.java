@@ -217,5 +217,13 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
         assertThat(listings.count()).isEqualTo(listingsBefore);
         assertThat(second.details())
                 .allSatisfy(d -> assertThat(d.organization()).isEqualTo("existing"));
+
+        // The status read agrees, and changes nothing.
+        var status = seed.status();
+        assertThat(status.companies()).isEqualTo(8);
+        assertThat(status.loaded()).isEqualTo(8);
+        assertThat(status.details())
+                .allSatisfy(d -> assertThat(d.reservation()).startsWith("RSV-"));
+        assertThat(organizations.count()).isEqualTo(orgsBefore);
     }
 }

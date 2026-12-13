@@ -2,6 +2,7 @@ package com.housingplatform.admin.service;
 
 import com.housingplatform.admin.dto.ConfirmedSponsorSeedDtos.Report;
 import com.housingplatform.admin.dto.ConfirmedSponsorSeedDtos.SeedFile;
+import com.housingplatform.admin.dto.ConfirmedSponsorSeedDtos.SeedStatus;
 
 /**
  * Loads the confirmed sponsors of the expo from {@code seed/confirmed-sponsors.json}: each
@@ -31,4 +32,7 @@ public interface ConfirmedSponsorSeedService {
 
     /** Loads the given companies; what is already there is left as it is. */
     Report apply(SeedFile file);
+
+    /** Which companies of the file are already loaded; changes nothing. */
+    SeedStatus status();
 }

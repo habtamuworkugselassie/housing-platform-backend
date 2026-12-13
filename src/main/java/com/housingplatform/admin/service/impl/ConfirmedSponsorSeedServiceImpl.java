@@ -130,6 +130,44 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         return new Report(details.size(), created, details);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public SeedStatus status() {
+        List<CompanyStatus> out = new ArrayList<>();
+        int loaded = 0;
+        for (Company c : read().getCompanies()) {
+            Optional<Organization> org =
+                    c.isSeed() && c.getName() != null ? find(c) : Optional.empty();
+            Optional<SponsorshipReservation> r =
+                    org.flatMap(
+                            o ->
+                                    reservations
+                                            .findByOrganizationIdOrderByCreatedAtDesc(o.getId())
+                                            .stream()
+                                            .filter(x -> x.getStatus().open())
+                                            .findFirst());
+            if (org.isPresent()) loaded++;
+            out.add(
+                    new CompanyStatus(
+                            c.getKey(),
+                            c.getName(),
+                            c.isSeed(),
+                            org.isPresent(),
+                            org.map(o -> o.getStatus().name()).orElse(null),
+                            c.getSponsorTier() == null ? null : c.getSponsorTier().name(),
+                            r.map(SponsorshipReservation::getReference).orElse(null),
+                            r.map(x -> x.getStatus().name()).orElse(null),
+                            r.map(
+                                            x ->
+                                                    booths.findByReservationId(x.getId()).stream()
+                                                            .map(Booth::getCode)
+                                                            .sorted()
+                                                            .toList())
+                                    .orElse(List.of())));
+        }
+        return new SeedStatus(out.size(), loaded, out);
+    }
+
     private Optional<Organization> find(Company c) {
         Optional<Organization> byKey =
                 organizations.findByRegistrationNumber(REG_PREFIX + c.getKey());

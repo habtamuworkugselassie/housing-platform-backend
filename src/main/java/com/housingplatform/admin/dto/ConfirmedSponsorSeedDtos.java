@@ -101,4 +101,18 @@ public final class ConfirmedSponsorSeedDtos {
             List<String> notes) {}
 
     public record Report(int companies, int organizationsCreated, List<CompanyReport> details) {}
+
+    /** One company of the file and whether it is already on the platform. */
+    public record CompanyStatus(
+            String key,
+            String name,
+            boolean seed,
+            boolean loaded,
+            String organizationStatus,
+            String tier,
+            String reservation,
+            String reservationStatus,
+            List<String> booths) {}
+
+    public record SeedStatus(int companies, int loaded, List<CompanyStatus> details) {}
 }
