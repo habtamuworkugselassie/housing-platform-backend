@@ -9,6 +9,10 @@ Every successful deploy from `main` is a release.
 - Once the image is built, and before anything is deployed, the workflow creates the tag
   `vX.Y.Z` on the commit and a GitHub Release with generated notes (the pull requests merged since
   the previous release). Only then does it deploy.
+- Publishing the tag and release is retried (five attempts, with a growing pause) when GitHub's
+  API fails. If every attempt fails, nothing is deployed and the run is red: use "Re-run failed
+  jobs" to try again. The one case a retry cannot fix is a newer commit landing on main in the
+  meantime; the message says so, and that commit's run releases and deploys both changes.
 - If the deploy fails, the tag and release stay. Re-run the workflow for that commit: it keeps the
   same version, creates nothing new and deploys again. A release whose deploy never succeeded is
   therefore a version that was published but is not live; check the workflow run to tell.
