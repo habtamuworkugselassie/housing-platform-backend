@@ -2,20 +2,26 @@ package com.housingplatform.admin.api;
 
 import com.housingplatform.admin.dto.ConfirmedSponsorSeedDtos;
 import com.housingplatform.admin.dto.ConfirmedSponsorSeedDtos.SeedStatus;
+import com.housingplatform.admin.dto.OrganizationPurgeDtos;
 import com.housingplatform.admin.service.ConfirmedSponsorSeedService;
+import com.housingplatform.admin.service.OrganizationPurgeService;
 import com.housingplatform.market.dto.SampleDataSummary;
 import com.housingplatform.market.service.MarketSampleDataService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -27,6 +33,7 @@ public class AdminSeedController {
 
     private final ConfirmedSponsorSeedService confirmedSponsors;
     private final MarketSampleDataService sampleData;
+    private final OrganizationPurgeService purge;
 
     @GetMapping("/confirmed-sponsors")
     @Operation(
@@ -53,6 +60,7 @@ public class AdminSeedController {
     }
 
     @DeleteMapping("/sample")
+    @AuthPolicyScope(AuthPolicyScope.Policy.SUPER_ADMIN_SECURED)
     @Operation(
             summary = "Remove all sample data",
             description =
@@ -70,5 +78,35 @@ public class AdminSeedController {
                     "Safe to repeat: what is already loaded is left as it is. Sends no email.")
     public ResponseEntity<ConfirmedSponsorSeedDtos.Report> confirmedSponsors() {
         return ResponseEntity.ok(confirmedSponsors.apply());
+    }
+
+    @GetMapping("/organizations")
+    @AuthPolicyScope(AuthPolicyScope.Policy.SUPER_ADMIN_SECURED)
+    @Operation(summary = "Organizations a super admin can delete as sample or test data")
+    public ResponseEntity<List<OrganizationPurgeDtos.OrgRow>> organizations(
+            @RequestParam(required = false) String q) {
+        return ResponseEntity.ok(purge.list(q));
+    }
+
+    @GetMapping("/organizations/{id}/preview")
+    @AuthPolicyScope(AuthPolicyScope.Policy.SUPER_ADMIN_SECURED)
+    @Operation(
+            summary = "What deleting the organization would remove",
+            description =
+                    "Every linked record is listed by table with its row count; changes nothing.")
+    public ResponseEntity<OrganizationPurgeDtos.Preview> preview(@PathVariable UUID id) {
+        return ResponseEntity.ok(purge.preview(id));
+    }
+
+    @DeleteMapping("/organizations/{id}")
+    @AuthPolicyScope(AuthPolicyScope.Policy.SUPER_ADMIN_SECURED)
+    @Operation(
+            summary = "Delete an organization and everything linked to it",
+            description =
+                    "Irreversible. confirmName must be the organization's exact name. User accounts"
+                            + " are detached, not deleted; booths are released.")
+    public ResponseEntity<OrganizationPurgeDtos.Result> delete(
+            @PathVariable UUID id, @RequestParam String confirmName) {
+        return ResponseEntity.ok(purge.purge(id, confirmName));
     }
 }
