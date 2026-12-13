@@ -385,6 +385,9 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
      * granted sponsors do; the application keeps the agreed amount and its link to the reservation.
      * Granting publishes the organization, so one the list holds back as pending is put back.
      */
+    /** Stands in for a price the company has not published; the database refuses zero. */
+    private static final BigDecimal PLACEHOLDER_PRICE = BigDecimal.ONE;
+
     private void grant(Company c, Organization org, SponsorshipReservation r, List<String> notes) {
         if (r.getSponsorship() == null) return;
         Organization.OrganizationStatus before = org.getStatus();
@@ -1112,7 +1115,8 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                         "SELECT COUNT(*) FROM information_schema.columns WHERE LOWER(table_name) ="
                                 + " 'properties' AND LOWER(column_name) = 'price'",
                         Integer.class);
-        if (legacy != null && legacy > 0) row.put("price", p.getPriceETB());
+        // The old column is no longer read by anything: zero satisfies its not-null rule.
+        if (legacy != null && legacy > 0) row.put("price", BigDecimal.ZERO);
         jdbc.update(
                 "INSERT INTO properties ("
                         + String.join(", ", row.keySet())
@@ -1169,13 +1173,16 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                             || existing.map(x -> x.getPriceETB() != null || x.getPriceUSD() != null)
                                     .orElse(false);
             if (!priced) {
-                // The platform does not store a property without a price, and none is invented.
+                // No price is published. The database refuses zero (one of the two prices must
+                // be above it), so the smallest amount stands in until the list carries the real
+                // one; loading again with priceEtb replaces it.
                 notes.add(
                         "Property \""
                                 + u.getTitle()
-                                + "\" not loaded: the company publishes no price for it. Add"
-                                + " priceEtb to the list once the company gives one.");
-                continue;
+                                + "\" loaded with a placeholder price of ETB "
+                                + PLACEHOLDER_PRICE.toPlainString()
+                                + ": the company publishes no price for it. Add priceEtb to the"
+                                + " list and load again to replace it.");
             }
             if (existing.isEmpty() && (u.getType() == null || u.getConstructionStatus() == null)) {
                 notes.add(
@@ -1210,7 +1217,9 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
             if (u.getBedrooms() != null) prop.setBedrooms(u.getBedrooms());
             if (u.getBathrooms() != null) prop.setBathrooms(u.getBathrooms());
             if (u.getArea() != null) prop.setArea(u.getArea());
-            if (u.getPriceEtb() != null) prop.setPriceETB(u.getPriceEtb());
+            if (u.getPriceEtb() != null && u.getPriceEtb().signum() > 0)
+                prop.setPriceETB(u.getPriceEtb());
+            else if (!priced) prop.setPriceETB(PLACEHOLDER_PRICE);
             if (u.getFloorNumber() != null) prop.setFloorNumber(u.getFloorNumber());
             if (u.getTotalFloors() != null) prop.setTotalFloors(u.getTotalFloors());
             if (u.getConstructionPercentage() != null)

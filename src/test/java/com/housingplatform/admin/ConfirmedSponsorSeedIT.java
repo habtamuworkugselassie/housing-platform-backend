@@ -366,19 +366,23 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                                 assertThat(m.getImageUrl())
                                         .startsWith("/api/v1/public/seed-media/merit-properties/"));
 
-        // The company publishes no price and the platform stores no property without one: the
-        // three apartment types are reported, not loaded, and nothing else is held up by them.
-        assertThat(propertyRepository.findByRealEstateCompanyId(merit.getId())).isEmpty();
+        // The company publishes no price: the three apartment types load with the placeholder
+        // price, each reported, and loading again adds no second copy.
+        assertThat(propertyRepository.findByRealEstateCompanyId(merit.getId()))
+                .hasSize(3)
+                .allSatisfy(u -> assertThat(u.getPriceETB()).isEqualByComparingTo("1"));
         assertThat(
                         first.details().stream()
                                 .filter(d -> d.key().equals("merit-properties"))
                                 .findFirst()
                                 .orElseThrow()
                                 .notes())
-                .filteredOn(n -> n.contains("publishes no price"))
+                .filteredOn(n -> n.contains("placeholder price"))
                 .hasSize(3);
+        seed.apply();
+        assertThat(propertyRepository.findByRealEstateCompanyId(merit.getId())).hasSize(3);
 
-        // Once the list carries a price, they load as properties, each with its floor plan.
+        // Once the list carries a price, it replaces the placeholder.
         var priced = seed.read();
         priced.getCompanies().stream()
                 .filter(c -> c.getKey().equals("merit-properties"))
