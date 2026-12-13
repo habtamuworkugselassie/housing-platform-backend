@@ -25,6 +25,8 @@ import com.housingplatform.reservation.service.BoothService;
 import com.housingplatform.reservation.service.ReservationApplicationSync;
 import com.housingplatform.reservation.service.ReservationOrganizationLinker;
 import com.housingplatform.shared.exception.BusinessException;
+import com.housingplatform.shared.util.CompanyNames;
+import com.housingplatform.shared.util.PhoneNumberNormalizer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
@@ -141,9 +143,35 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
             if (c.getType() == null) {
                 throw new BusinessException("Company " + c.getKey() + " has no organization type");
             }
-            Optional<Organization> existing = find(c);
+            Optional<Match> match = find(c, notes);
+            if (match.isPresent() && match.get().org() == null) {
+                // Ambiguous: the note says which organizations it could be.
+                details.add(
+                        new CompanyReport(
+                                c.getKey(),
+                                c.getName(),
+                                "skipped",
+                                0,
+                                0,
+                                null,
+                                List.of(),
+                                notes,
+                                null,
+                                null,
+                                List.of()));
+                continue;
+            }
+            Optional<Organization> existing = match.map(Match::org);
             Organization org = existing.orElseGet(() -> createOrganization(c));
-            if (existing.isEmpty()) created++;
+            if (existing.isEmpty()) {
+                created++;
+            } else {
+                String how = match.get().how();
+                if (!how.equals("key") && !how.equals("name")) {
+                    notes.add("Matched to the existing organization by " + how);
+                }
+                update(c, org, notes);
+            }
             if (approve) approve(org, notes);
 
             int addedBuildings = addBuildings(c, org, notes);
@@ -180,7 +208,9 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         int loaded = 0;
         for (Company c : read().getCompanies()) {
             Optional<Organization> org =
-                    c.isSeed() && c.getName() != null ? find(c) : Optional.empty();
+                    c.isSeed() && c.getName() != null
+                            ? find(c, null).map(Match::org)
+                            : Optional.empty();
             Optional<SponsorshipReservation> r =
                     org.flatMap(
                             o ->
@@ -254,6 +284,43 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         return pkg.getBasePrice() == null ? BigDecimal.ZERO : pkg.getBasePrice();
     }
 
+    /**
+     * A reservation this load created follows the list when its status or payment changes there.
+     */
+    private SponsorshipReservation followList(
+            Company c, SponsorshipReservation r, List<String> notes) {
+        List<String> changed = new ArrayList<>();
+        if (c.getReservationStatus() != null && !c.getReservationStatus().isBlank()) {
+            Status wanted =
+                    Status.valueOf(c.getReservationStatus().trim().toUpperCase(Locale.ROOT));
+            if (wanted == Status.CANCELLED) {
+                throw new BusinessException("A confirmed sponsor cannot be loaded as cancelled");
+            }
+            if (wanted != r.getStatus()) {
+                LocalDateTime now = LocalDateTime.now();
+                r.setStatus(wanted);
+                r.setStatusChangedAt(now);
+                if (wanted.ordinal() >= Status.AGREEMENT_SENT.ordinal()
+                        && r.getAgreementSentAt() == null) {
+                    r.setAgreementSentAt(now);
+                }
+                if (wanted.ordinal() >= Status.SIGNED.ordinal() && r.getSignedAt() == null) {
+                    r.setSignedAt(now);
+                }
+                if (wanted == Status.PAID && r.getPaidAt() == null) r.setPaidAt(now);
+                changed.add("status " + wanted);
+            }
+        }
+        BigDecimal paid = r.getStatus() == Status.PAID ? r.getAmount() : c.getAmountPaid();
+        if (paid != null && (r.getAmountPaid() == null || paid.compareTo(r.getAmountPaid()) != 0)) {
+            r.setAmountPaid(paid);
+            changed.add("amount paid " + paid.toBigInteger() + " ETB");
+        }
+        if (changed.isEmpty()) return r;
+        notes.add("Reservation updated: " + String.join(", ", changed));
+        return reservations.save(r);
+    }
+
     private Optional<Sponsorship> tierPackage(Company c) {
         return sponsorships.findAll().stream()
                 .filter(s -> s.getType() == c.getSponsorTier())
@@ -285,14 +352,199 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                 .or(() -> all.stream().findFirst());
     }
 
-    private Optional<Organization> find(Company c) {
+    /** How a company on the list was recognised among the organizations already there. */
+    private record Match(Organization org, String how) {}
+
+    /**
+     * Finds the company on the platform. A list typed by hand misspells names, so beyond the seed
+     * key the search goes by contact (the same email or website) and by a name that is the same
+     * once case, punctuation, the legal form and a typing mistake are allowed for. Two equally
+     * likely candidates are never guessed between: the row is reported instead.
+     */
+    private Optional<Match> find(Company c, List<String> notes) {
         Optional<Organization> byKey =
                 organizations.findByRegistrationNumber(REG_PREFIX + c.getKey());
-        if (byKey.isPresent()) return byKey;
-        // A company that registered itself before the list was loaded keeps its own record.
-        return organizations.findByNameIgnoreCase(c.getName().trim()).stream()
-                .filter(o -> !o.isSample())
-                .findFirst();
+        if (byKey.isPresent()) return byKey.map(o -> new Match(o, "key"));
+        List<Organization> real =
+                organizations.findAll().stream().filter(o -> !o.isSample()).toList();
+
+        String email = c.getEmail() == null ? "" : c.getEmail().trim().toLowerCase(Locale.ROOT);
+        String host = host(c.getWebsite());
+        List<Organization> byContact =
+                real.stream()
+                        .filter(o -> o.getContact() != null)
+                        .filter(
+                                o ->
+                                        (!email.isEmpty()
+                                                        && email.equalsIgnoreCase(
+                                                                String.valueOf(
+                                                                                o.getContact()
+                                                                                        .getEmail())
+                                                                        .trim()))
+                                                || (!host.isEmpty()
+                                                        && host.equals(
+                                                                host(o.getContact().getWebsite()))))
+                        .toList();
+        if (byContact.size() == 1)
+            return Optional.of(new Match(byContact.get(0), "same email or website"));
+
+        double best = 0;
+        List<Organization> top = new ArrayList<>();
+        for (Organization o : real) {
+            double sim = CompanyNames.similarity(c.getName(), o.getName());
+            if (sim < CompanyNames.SAME) continue;
+            if (sim > best + 0.02) {
+                best = sim;
+                top.clear();
+                top.add(o);
+            } else if (sim >= best - 0.02) {
+                top.add(o);
+                best = Math.max(best, sim);
+            }
+        }
+        if (top.size() == 1) {
+            Organization o = top.get(0);
+            return Optional.of(
+                    new Match(
+                            o,
+                            o.getName().trim().equalsIgnoreCase(c.getName().trim())
+                                    ? "name"
+                                    : "similar name \""
+                                            + o.getName()
+                                            + "\" ("
+                                            + Math.round(best * 100)
+                                            + "%)"));
+        }
+        if (top.size() > 1 && notes != null) {
+            notes.add(
+                    "Several organizations look like \""
+                            + c.getName()
+                            + "\": "
+                            + top.stream().map(Organization::getName).toList()
+                            + ". None was chosen; set the key or the exact name and load again.");
+        }
+        return top.size() > 1 ? Optional.of(new Match(null, "ambiguous")) : Optional.empty();
+    }
+
+    private static String host(String url) {
+        if (url == null || url.isBlank()) return "";
+        return url.trim()
+                .toLowerCase(Locale.ROOT)
+                .replaceFirst("^https?://", "")
+                .replaceFirst("^www\\.", "")
+                .replaceFirst("[/?#].*$", "");
+    }
+
+    /**
+     * Brings an organization already on the platform up to the list: a value on the list replaces
+     * the stored one, an empty cell changes nothing, and the name is kept (the list is where the
+     * typing mistakes are). Each change is noted.
+     */
+    private void update(Company c, Organization o, List<String> notes) {
+        List<String> changed = new ArrayList<>();
+        if (c.getType() != null && c.getType() != o.getType()) {
+            o.setType(c.getType());
+            changed.add("type");
+        }
+        if (differs(c.getDescription(), o.getDescription())) {
+            o.setDescription(c.getDescription().trim());
+            changed.add("description");
+        }
+        if (differs(c.getAddress(), o.getAddress())) {
+            o.setAddress(c.getAddress().trim());
+            changed.add("address");
+        }
+        if (differs(c.getCity(), o.getCity())) {
+            o.setCity(c.getCity().trim());
+            changed.add("city");
+        }
+        if (differs(c.getCountry(), o.getCountry())) {
+            o.setCountry(c.getCountry().trim());
+            changed.add("country");
+        }
+        if (c.getOrganizationStatus() != null
+                && c.getOrganizationStatus() != o.getStatus()
+                && c.getOrganizationStatus() == Organization.OrganizationStatus.APPROVED
+                && (o.getStatus() == Organization.OrganizationStatus.PENDING_APPROVAL
+                        || o.getStatus() == Organization.OrganizationStatus.SPONSORSHIP_PENDING)) {
+            o.setStatus(Organization.OrganizationStatus.APPROVED);
+            changed.add("status (approved)");
+        }
+        OrganizationContact contact = o.getContact();
+        if (contact == null) {
+            contact = OrganizationContact.builder().organization(o).build();
+            o.setContact(contact);
+        }
+        if (differs(c.getEmail(), contact.getEmail())) {
+            contact.setEmail(c.getEmail().trim());
+            changed.add("email");
+        }
+        if (differs(c.getWebsite(), contact.getWebsite())) {
+            contact.setWebsite(c.getWebsite().trim());
+            changed.add("website");
+        }
+        if (differs(c.getFacebookUrl(), contact.getFacebookUrl())) {
+            contact.setFacebookUrl(c.getFacebookUrl().trim());
+            changed.add("facebook");
+        }
+        if (differs(c.getInstagramUrl(), contact.getInstagramUrl())) {
+            contact.setInstagramUrl(c.getInstagramUrl().trim());
+            changed.add("instagram");
+        }
+        if (differs(c.getLinkedinUrl(), contact.getLinkedinUrl())) {
+            contact.setLinkedinUrl(c.getLinkedinUrl().trim());
+            changed.add("linkedin");
+        }
+        if (differs(c.getTwitterUrl(), contact.getTwitterUrl())) {
+            contact.setTwitterUrl(c.getTwitterUrl().trim());
+            changed.add("twitter");
+        }
+        if (differs(c.getYoutubeUrl(), contact.getYoutubeUrl())) {
+            contact.setYoutubeUrl(c.getYoutubeUrl().trim());
+            changed.add("youtube");
+        }
+        // Phones on the list that the organization does not have yet are added; none is removed.
+        int added = 0;
+        for (String raw : c.getPhones()) {
+            String local = localNumber(raw, c.getKey());
+            boolean has =
+                    contact.getPhones().stream()
+                            .anyMatch(
+                                    p ->
+                                            local.equals(
+                                                    localNumber(
+                                                            p.getCountryCode() + p.getNumber(),
+                                                            c.getKey())));
+            if (has) continue;
+            OrganizationPhone p = new OrganizationPhone();
+            p.setContact(contact);
+            p.setCountryCode("+251");
+            p.setNumber(local);
+            p.setDisplayOrder(contact.getPhones().size());
+            contact.getPhones().add(p);
+            added++;
+        }
+        if (added > 0) changed.add(added + " phone(s)");
+        if (!changed.isEmpty()) {
+            organizations.save(o);
+            notes.add("Updated: " + String.join(", ", changed));
+        }
+    }
+
+    private static boolean differs(String fromList, String stored) {
+        return fromList != null
+                && !fromList.isBlank()
+                && !fromList.trim().equals(stored == null ? "" : stored.trim());
+    }
+
+    /** The number after +251, however it was typed (0911…, 251 911…, +251-911…). */
+    private static String localNumber(String raw, String key) {
+        String e164 = PhoneNumberNormalizer.canonical(raw);
+        if (e164 == null || !e164.startsWith("+251") || e164.length() < 12) {
+            throw new BusinessException(
+                    "Phone " + raw + " of " + key + " is not an Ethiopian number (+251…)");
+        }
+        return e164.substring(4);
     }
 
     private Organization createOrganization(Company c) {
@@ -324,15 +576,11 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                         .build();
         int order = 0;
         for (String raw : c.getPhones()) {
-            String digits = raw == null ? "" : raw.replaceAll("[\\s\\-().]", "");
-            if (!digits.startsWith("+251") || digits.length() < 12) {
-                throw new BusinessException(
-                        "Phone " + raw + " of " + c.getKey() + " must be written as +251…");
-            }
+            String local = localNumber(raw, c.getKey());
             OrganizationPhone p = new OrganizationPhone();
             p.setContact(contact);
             p.setCountryCode("+251");
-            p.setNumber(digits.substring(4));
+            p.setNumber(local);
             p.setDisplayOrder(order++);
             contact.getPhones().add(p);
         }
@@ -387,7 +635,10 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         for (Offer offer : c.getOffers()) {
             require(offer.getTitle(), "offer title of " + c.getKey());
             String slug = slug(offer.getTitle(), c.getKey());
-            if (listings.existsBySlug(slug)) continue;
+            if (listings.existsBySlug(slug)) {
+                updateListing(slug, offer, org, notes);
+                continue;
+            }
             MarketCategory category = categories.loadBySlug(offer.getCategory());
             if (!category.allows(org.getType())) {
                 notes.add(
@@ -418,6 +669,30 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
             n++;
         }
         return n;
+    }
+
+    /**
+     * An offer already loaded follows the list: its description and brand are brought up to date.
+     */
+    private void updateListing(String slug, Offer offer, Organization org, List<String> notes) {
+        listings.findBySlug(slug)
+                .filter(l -> l.getOrganization().getId().equals(org.getId()))
+                .ifPresent(
+                        l -> {
+                            boolean changed = false;
+                            if (differs(offer.getDescription(), l.getDescriptionEn())) {
+                                l.setDescriptionEn(offer.getDescription().trim());
+                                changed = true;
+                            }
+                            if (differs(offer.getBrand(), l.getBrand())) {
+                                l.setBrand(offer.getBrand().trim());
+                                changed = true;
+                            }
+                            if (changed) {
+                                listings.save(l);
+                                notes.add("Offer \"" + l.getTitle() + "\" updated");
+                            }
+                        });
     }
 
     private SponsorshipReservation reservation(Company c, Organization org, List<String> notes) {
@@ -459,6 +734,7 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                                     + " ETB; it was left as it is");
                 }
             }
+            if (SOURCE.equals(r.getSource())) r = followList(c, r, notes);
             // Makes sure the application that follows the reservation exists.
             applications.sync(r);
             return r;

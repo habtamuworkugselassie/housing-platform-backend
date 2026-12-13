@@ -466,7 +466,7 @@ final class ConfirmedSponsorExcel {
             {
                 "",
                 "",
-                "Loading is safe to repeat: a company already on the platform is left as it is and only what is missing is added. No email is sent."
+                "Loading is safe to repeat. A company already on the platform is recognised by its key, its email or website, or a similar name (spelling mistakes are allowed for) and is updated: a filled-in cell replaces the stored value, an empty cell changes nothing, and its name is kept. No email is sent."
             },
             {"", "", ""},
             {"Companies", "", ""},

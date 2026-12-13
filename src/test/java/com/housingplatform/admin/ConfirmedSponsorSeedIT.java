@@ -159,6 +159,109 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
     }
 
     @Test
+    void aCompanyAlreadyRegisteredUnderAMisspeltNameIsRecognisedAndBroughtUpToDate() {
+        fixtures();
+        // The company registered itself, with a typo and no details, before the list was loaded.
+        Organization own =
+                organizations.saveAndFlush(
+                        Organization.builder()
+                                .name("Merit Propertis P.L.C")
+                                .type(Organization.OrganizationType.REAL_ESTATE_COMPANY)
+                                .status(Organization.OrganizationStatus.PENDING_APPROVAL)
+                                .build());
+        long before = organizations.count();
+
+        Report first = seed.apply();
+
+        // No second Merit: seven companies were created, the eighth is the one already there.
+        assertThat(organizations.count()).isEqualTo(before + 7);
+        assertThat(organizations.findByRegistrationNumber("CONFIRMED-merit-properties")).isEmpty();
+        CompanyReport merit =
+                first.details().stream()
+                        .filter(d -> d.key().equals("merit-properties"))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(merit.organization()).isEqualTo("existing");
+        assertThat(merit.notes()).anyMatch(n -> n.contains("similar name"));
+        assertThat(merit.notes()).anyMatch(n -> n.startsWith("Updated:") && n.contains("email"));
+        Organization updated = organizations.findById(own.getId()).orElseThrow();
+        assertThat(updated.getName())
+                .isEqualTo("Merit Propertis P.L.C"); // the name is not overwritten
+        assertThat(updated.getContact().getEmail()).isEqualTo("contact@meritproperties.et");
+        assertThat(updated.getContact().getPhones()).hasSize(2);
+        assertThat(updated.getDescription()).startsWith("Merit Properties PLC is a real estate");
+        assertThat(merit.reservation()).startsWith("RSV-");
+
+        // Importing again with a changed value updates the entry; an empty one changes nothing.
+        var file = seed.read();
+        var row =
+                file.getCompanies().stream()
+                        .filter(c -> c.getKey().equals("merit-properties"))
+                        .findFirst()
+                        .orElseThrow();
+        row.setName("MERIT PROPERTIES"); // another spelling of the same company
+        row.setEmail("sales@meritproperties.et");
+        row.setDescription(null);
+        row.setPhones(new java.util.ArrayList<>(List.of("0911975548", "+251 911 000 111")));
+        row.setReservationStatus("DEPOSIT_PAID");
+        row.setAmountPaid(new BigDecimal("500000"));
+        Report second = seed.apply(file, false);
+
+        assertThat(organizations.count()).isEqualTo(before + 7);
+        Organization again = organizations.findById(own.getId()).orElseThrow();
+        assertThat(again.getContact().getEmail()).isEqualTo("sales@meritproperties.et");
+        assertThat(again.getDescription()).startsWith("Merit Properties PLC is a real estate");
+        assertThat(again.getContact().getPhones()).hasSize(3); // one new number, no duplicate
+        var r = reservations.findByOrganizationIdOrderByCreatedAtDesc(own.getId()).get(0);
+        assertThat(r.getStatus()).isEqualTo(SponsorshipReservation.Status.DEPOSIT_PAID);
+        assertThat(r.getAmountPaid()).isEqualByComparingTo("500000");
+        assertThat(
+                        second.details().stream()
+                                .filter(d -> d.key().equals("merit-properties"))
+                                .findFirst()
+                                .orElseThrow()
+                                .notes())
+                .anyMatch(n -> n.startsWith("Reservation updated"));
+    }
+
+    @Test
+    void twoEquallyLikelyOrganizationsAreNotGuessedBetween() {
+        fixtures();
+        for (String n : List.of("Elfro Trading", "Elfro Tradng")) {
+            organizations.saveAndFlush(
+                    Organization.builder()
+                            .name(n)
+                            .type(Organization.OrganizationType.SUPPLIER)
+                            .status(Organization.OrganizationStatus.PENDING_APPROVAL)
+                            .build());
+        }
+        var file = seed.read();
+        file.getCompanies().stream()
+                .filter(c -> c.getKey().equals("elfro"))
+                .findFirst()
+                .orElseThrow()
+                .setName("Elfro Trading PLC");
+        file.getCompanies()
+                .forEach(
+                        c -> {
+                            if (c.getKey().equals("elfro")) {
+                                c.setEmail(null);
+                                c.setWebsite(null);
+                            }
+                        });
+        long before = organizations.count();
+        Report report = seed.apply(file, false);
+        CompanyReport elfro =
+                report.details().stream()
+                        .filter(d -> d.key().equals("elfro"))
+                        .findFirst()
+                        .orElseThrow();
+        // "Elfro Trading" is the exact company; the misspelt twin scores lower and is not a tie.
+        assertThat(elfro.organization()).isEqualTo("existing");
+        assertThat(organizations.count()).isEqualTo(before + 7);
+    }
+
+    @Test
     void loadsEveryCompanyOnTheListWithItsReservationAndBoothsAndIsRepeatable() {
         fixtures();
 

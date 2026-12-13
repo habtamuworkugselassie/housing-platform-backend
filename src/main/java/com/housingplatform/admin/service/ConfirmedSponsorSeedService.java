@@ -13,10 +13,14 @@ import com.housingplatform.admin.dto.ConfirmedSponsorSeedDtos.SeedStatus;
  * {@code sample} flag and nothing is invented to fill a gap: a field the research could not confirm
  * is absent from the file and stays empty.
  *
- * <p>Safe to run again. A company already loaded (matched by its seed key, or by name) is left as
- * it is and only what is still missing is added. No email is sent to anyone: reservations are
- * created without a confirmation and with their reminders switched off, because these companies
- * agreed their package with the organizer directly.
+ * <p>Safe to run again. A company already on the platform is recognised by its seed key, by the
+ * same email or website, or by a name that is the same once case, punctuation, the legal form and a
+ * typing mistake are allowed for ({@link com.housingplatform.shared.util.CompanyNames}); it is then
+ * brought up to date from the list (a value on the list replaces the stored one, an empty one
+ * changes nothing, the name is kept) and what is missing is added. Two equally likely matches are
+ * never guessed between. No email is sent to anyone: reservations are created without a
+ * confirmation and with their reminders switched off, because these companies agreed their package
+ * with the organizer directly.
  *
  * <p>Booths are an organizer allocation. They are assigned as the file says even where that is more
  * booths, or a better row, than the package gives a company that reserves online; the report lists
