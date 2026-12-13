@@ -85,7 +85,29 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
 
     @Override
     @Transactional
+    public Report apply(boolean approve) {
+        return apply(read(), approve);
+    }
+
+    @Override
+    @Transactional
     public Report apply(SeedFile file) {
+        return apply(file, false);
+    }
+
+    @Override
+    public SeedFile readExcel(InputStream in) {
+        return ConfirmedSponsorExcel.read(in);
+    }
+
+    @Override
+    public byte[] template() {
+        return ConfirmedSponsorExcel.write(read());
+    }
+
+    @Override
+    @Transactional
+    public Report apply(SeedFile file, boolean approve) {
         categories.seedIfMissing();
         List<CompanyReport> details = new ArrayList<>();
         int created = 0;
@@ -106,6 +128,7 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
             Optional<Organization> existing = find(c);
             Organization org = existing.orElseGet(() -> createOrganization(c));
             if (existing.isEmpty()) created++;
+            if (approve) approve(org, notes);
 
             int addedBuildings = addBuildings(c, org, notes);
             int addedListings = addListings(c, org, notes);
@@ -166,6 +189,23 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                                     .orElse(List.of())));
         }
         return new SeedStatus(out.size(), loaded, out);
+    }
+
+    private void approve(Organization org, List<String> notes) {
+        Organization.OrganizationStatus st = org.getStatus();
+        if (st == Organization.OrganizationStatus.APPROVED) return;
+        if (st == Organization.OrganizationStatus.PENDING_APPROVAL
+                || st == Organization.OrganizationStatus.SPONSORSHIP_PENDING) {
+            org.setStatus(Organization.OrganizationStatus.APPROVED);
+            organizations.save(org);
+            notes.add(
+                    "Approved (was " + st.name().toLowerCase(Locale.ROOT).replace('_', ' ') + ")");
+        } else {
+            notes.add(
+                    "Not approved: the organization is "
+                            + st.name().toLowerCase(Locale.ROOT)
+                            + "; change that on the Organizations page first");
+        }
     }
 
     private Optional<Organization> find(Company c) {

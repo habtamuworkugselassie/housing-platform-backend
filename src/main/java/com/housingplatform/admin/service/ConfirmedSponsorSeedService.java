@@ -33,6 +33,24 @@ public interface ConfirmedSponsorSeedService {
     /** Loads the given companies; what is already there is left as it is. */
     Report apply(SeedFile file);
 
+    /**
+     * Loads the given companies. With {@code approve}, every organization on the list that is still
+     * waiting for approval is approved, so it is public; a rejected or suspended one is left alone.
+     */
+    Report apply(SeedFile file, boolean approve);
+
+    /** Loads the file on the classpath, approving as {@link #apply(SeedFile, boolean)} does. */
+    Report apply(boolean approve);
+
+    /**
+     * Reads an Excel workbook (.xlsx) in the layout of {@link #template()}: a "Companies" sheet and
+     * optional "Offers" and "Projects" sheets. A mistake is reported with its sheet and row.
+     */
+    SeedFile readExcel(java.io.InputStream in);
+
+    /** The current list as an Excel workbook: the template to fill in and upload. */
+    byte[] template();
+
     /** Which companies of the file are already loaded; changes nothing. */
     SeedStatus status();
 }

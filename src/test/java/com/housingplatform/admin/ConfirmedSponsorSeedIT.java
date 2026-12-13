@@ -225,5 +225,22 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
         assertThat(status.details())
                 .allSatisfy(d -> assertThat(d.reservation()).startsWith("RSV-"));
         assertThat(organizations.count()).isEqualTo(orgsBefore);
+
+        // Loading with approval publishes the one company that was held back as pending.
+        Report approved = seed.apply(true);
+        assertThat(
+                        organizations
+                                .findByRegistrationNumber("CONFIRMED-wise-plc")
+                                .orElseThrow()
+                                .getStatus())
+                .isEqualTo(Organization.OrganizationStatus.APPROVED);
+        assertThat(
+                        approved.details().stream()
+                                .filter(d -> d.key().equals("wise-plc"))
+                                .findFirst()
+                                .orElseThrow()
+                                .notes())
+                .anyMatch(n -> n.startsWith("Approved"));
+        assertThat(organizations.count()).isEqualTo(orgsBefore);
     }
 }

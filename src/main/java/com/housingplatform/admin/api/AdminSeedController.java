@@ -75,9 +75,40 @@ public class AdminSeedController {
     @Operation(
             summary = "Load the confirmed sponsors: companies, their offers, reservations, booths",
             description =
-                    "Safe to repeat: what is already loaded is left as it is. Sends no email.")
-    public ResponseEntity<ConfirmedSponsorSeedDtos.Report> confirmedSponsors() {
-        return ResponseEntity.ok(confirmedSponsors.apply());
+                    "Safe to repeat: what is already loaded is left as it is. Sends no email. With"
+                            + " approve=true every listed organization still waiting for approval"
+                            + " is approved.")
+    public ResponseEntity<ConfirmedSponsorSeedDtos.Report> confirmedSponsors(
+            @RequestParam(defaultValue = "false") boolean approve) {
+        return ResponseEntity.ok(confirmedSponsors.apply(approve));
+    }
+
+    @PostMapping(value = "/confirmed-sponsors/excel", consumes = "multipart/form-data")
+    @Operation(
+            summary = "Load confirmed sponsors from an Excel workbook (.xlsx)",
+            description =
+                    "Same layout as the template download. Nothing is loaded if any row is wrong;"
+                            + " the message names the sheet and row.")
+    public ResponseEntity<ConfirmedSponsorSeedDtos.Report> confirmedSponsorsExcel(
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            @RequestParam(defaultValue = "false") boolean approve)
+            throws java.io.IOException {
+        try (java.io.InputStream in = file.getInputStream()) {
+            return ResponseEntity.ok(
+                    confirmedSponsors.apply(confirmedSponsors.readExcel(in), approve));
+        }
+    }
+
+    @GetMapping("/confirmed-sponsors/template")
+    @Operation(
+            summary = "The current confirmed sponsors list as an Excel workbook to edit and upload")
+    public ResponseEntity<byte[]> confirmedSponsorsTemplate() {
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"confirmed-sponsors.xlsx\"")
+                .header(
+                        "Content-Type",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .body(confirmedSponsors.template());
     }
 
     @GetMapping("/organizations")
