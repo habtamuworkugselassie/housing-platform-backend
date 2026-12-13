@@ -6,9 +6,12 @@ Every successful deploy from `main` is a release.
   `vX.Y.Z` tag plus one. The first release is `v1.0.0`.
 - The version is baked into the image, so the running system can say what it is:
   `GET /api/v1/public/version` returns the version, commit and build time.
-- After the deploy succeeds, the workflow creates the tag `vX.Y.Z` on the deployed commit and a
-  GitHub Release with generated notes (the pull requests merged since the previous release). A
-  failed deploy creates no tag.
+- Once the image is built, and before anything is deployed, the workflow creates the tag
+  `vX.Y.Z` on the commit and a GitHub Release with generated notes (the pull requests merged since
+  the previous release). Only then does it deploy.
+- If the deploy fails, the tag and release stay. Re-run the workflow for that commit: it keeps the
+  same version, creates nothing new and deploys again. A release whose deploy never succeeded is
+  therefore a version that was published but is not live; check the workflow run to tell.
 - The image is also pushed to the registry under its version, next to `latest` and the commit.
 
 ## Choosing the bump
@@ -20,4 +23,4 @@ Every successful deploy from `main` is a release.
 | Major (1.4.2 -> 2.0.0) | Put the label `release:major` on the pull request before merging. |
 | Decide at deploy time | Run the deploy workflow by hand and pick the bump. |
 
-Re-running the deploy of a commit that is already released keeps its version and creates no new tag.
+Re-running the workflow for a commit that is already released keeps its version, creates no new tag and deploys it again.
