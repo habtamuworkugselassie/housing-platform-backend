@@ -127,6 +127,75 @@ class OrganizationPurgeIT extends BaseIntegrationTest {
         assertThat(organizations.findByRegistrationNumber("CONFIRMED-elfro")).isPresent();
     }
 
+    @Autowired com.housingplatform.identity.repository.UserRepository users;
+    @Autowired com.housingplatform.market.repository.QuoteRequestRepository quoteRequests;
+
+    private com.housingplatform.identity.domain.User user(
+            String email,
+            Organization org,
+            com.housingplatform.identity.domain.User.UserRole role) {
+        return users.saveAndFlush(
+                com.housingplatform.identity.domain.User.builder()
+                        .email(email)
+                        .passwordHash("$2a$10$hash")
+                        .firstName("Purge")
+                        .lastName("Test")
+                        .status(com.housingplatform.identity.domain.User.UserStatus.ACTIVE)
+                        .emailVerified(true)
+                        .roles(new java.util.HashSet<>(java.util.Set.of(role)))
+                        .organization(org)
+                        .build());
+    }
+
+    @Test
+    void theOrganizationsAccountsAreDeletedWithWhatTheyAskedForButAnAdministratorIsOnlyDetached() {
+        sample.seed();
+        Organization test =
+                organizations.saveAndFlush(
+                        Organization.builder()
+                                .name("Purge Test Builders")
+                                .registrationNumber("PURGE-TEST-1")
+                                .type(Organization.OrganizationType.CONTRACTOR)
+                                .status(Organization.OrganizationStatus.PENDING_APPROVAL)
+                                .build());
+        var member =
+                user(
+                        "purge.member@example.com",
+                        test,
+                        com.housingplatform.identity.domain.User.UserRole.SUPPLIER);
+        var admin =
+                user(
+                        "purge.admin@example.com",
+                        test,
+                        com.housingplatform.identity.domain.User.UserRole.ADMIN);
+        // The member, as a buyer, asked another seller for a quote.
+        var listing = listings.findAll().get(0);
+        Organization seller = listing.getOrganization();
+        quoteRequests.saveAndFlush(
+                com.housingplatform.market.domain.QuoteRequest.builder()
+                        .listing(listing)
+                        .seller(seller)
+                        .buyerUserId(member.getId())
+                        .message("From the test account")
+                        .build());
+        long quotesBefore = quoteRequests.count();
+
+        var pv = purge.preview(test.getId());
+        assertThat(pv.blocked()).isFalse();
+        assertThat(pv.affected()).extracting(a -> a.table()).contains("users", "quote_requests");
+
+        var r = purge.purge(test.getId(), "Purge Test Builders");
+
+        assertThat(users.findById(member.getId())).isEmpty();
+        assertThat(quoteRequests.count()).isEqualTo(quotesBefore - 1);
+        var keptAdmin = users.findById(admin.getId()).orElseThrow();
+        assertThat(keptAdmin.getOrganization()).isNull();
+        assertThat(r.rowsUnlinked()).isGreaterThanOrEqualTo(1);
+        // The seller the member wrote to is untouched.
+        assertThat(organizations.findById(seller.getId())).isPresent();
+        assertThat(listings.findById(listing.getId())).isPresent();
+    }
+
     @Test
     void theOrganizerCannotBeDeleted() {
         Organization dt =

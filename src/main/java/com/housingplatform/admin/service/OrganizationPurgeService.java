@@ -12,9 +12,11 @@ import java.util.UUID;
  * contacts, media and so on. The linked records are found from the database's own foreign keys, so
  * a table added later is covered without changing this code.
  *
- * <p>Two kinds of link are the exception, because the row on the other side is not owned by the
- * organization: a user account that belonged to it is kept and only detached, and a booth it held
- * is released back to the floor plan.
+ * <p>The organization's user accounts are deleted with it, together with what those users did as
+ * buyers. Three things are kept, because they are not the organization's to take: an
+ * administrator's account is only detached, a booth the organization held is released back to the
+ * floor plan, and a record a deleted user merely touched (a task assigned to them, say) stays and
+ * forgets the user.
  */
 public interface OrganizationPurgeService {
 

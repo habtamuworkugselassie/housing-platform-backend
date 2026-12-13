@@ -38,8 +38,7 @@ public class OrganizationPurgeServiceImpl implements OrganizationPurgeService {
 
     private static final int CHUNK = 400;
 
-    /** A link whose row survives: (table.column) detached instead of deleted. */
-    private static final Set<String> DETACH = Set.of("users.organization_id");
+    private static final List<String> PRIVILEGED = List.of("ADMIN", "SUPER_ADMIN");
 
     /**
      * Booths belong to the floor plan: one a deleted reservation held is released, never deleted.
@@ -48,7 +47,12 @@ public class OrganizationPurgeServiceImpl implements OrganizationPurgeService {
 
     /** Shared tables no organization owns: reaching one means the plan is wrong, so it stops. */
     private static final Set<String> NEVER =
-            Set.of("booth", "users", "market_categories", "sponsorships");
+            Set.of("booth", "users", "organizations", "market_categories", "sponsorships");
+
+    private static final List<Fk> SOFT_USER_LINKS =
+            List.of(
+                    new Fk("quote_requests", "buyer_user_id"),
+                    new Fk("product_orders", "buyer_user_id"));
 
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager em;
 
@@ -67,7 +71,8 @@ public class OrganizationPurgeServiceImpl implements OrganizationPurgeService {
     private record Schema(
             Map<String, String> tables, // lower-case name -> real name
             Map<String, List<Fk>> children, // lower-case parent -> keys pointing at it
-            Map<String, String> primaryKey) // lower-case table -> single pk column (real name)
+            Map<String, String> primaryKey, // lower-case table -> single pk column (real name)
+            Set<String> nullable) // lower-case "table.column" that may be NULL
     {}
 
     private Schema schema() {
@@ -84,7 +89,17 @@ public class OrganizationPurgeServiceImpl implements OrganizationPurgeService {
             }
             Map<String, List<Fk>> children = new HashMap<>();
             Map<String, String> pks = new HashMap<>();
+            Set<String> nullable = new HashSet<>();
             for (String real : tables.values()) {
+                try (ResultSet rs = md.getColumns(catalog, schemaName, real, "%")) {
+                    while (rs.next()) {
+                        if (rs.getInt("NULLABLE") == DatabaseMetaData.columnNullable) {
+                            nullable.add(
+                                    (real + "." + rs.getString("COLUMN_NAME"))
+                                            .toLowerCase(Locale.ROOT));
+                        }
+                    }
+                }
                 try (ResultSet rs = md.getPrimaryKeys(catalog, schemaName, real)) {
                     List<String> cols = new ArrayList<>();
                     while (rs.next()) cols.add(rs.getString("COLUMN_NAME"));
@@ -98,7 +113,16 @@ public class OrganizationPurgeServiceImpl implements OrganizationPurgeService {
                     }
                 }
             }
-            return new Schema(tables, children, pks);
+            // Links kept as plain ids, with no key in the database: what a user bought or asked
+            // for.
+            for (Fk soft : SOFT_USER_LINKS) {
+                String real = tables.get(soft.table());
+                if (real != null) {
+                    children.computeIfAbsent("users", k -> new ArrayList<>())
+                            .add(new Fk(real, soft.column()));
+                }
+            }
+            return new Schema(tables, children, pks, nullable);
         } catch (java.sql.SQLException e) {
             throw new IllegalStateException("Could not read the database schema", e);
         }
@@ -119,8 +143,27 @@ public class OrganizationPurgeServiceImpl implements OrganizationPurgeService {
             String key = table.toLowerCase(Locale.ROOT);
             for (Fk fk : s.children().getOrDefault(key, List.of())) {
                 String ck = fk.table().toLowerCase(Locale.ROOT);
-                String detachKey = ck + "." + fk.column().toLowerCase(Locale.ROOT);
-                if (DETACH.contains(detachKey)) {
+                String col = ck + "." + fk.column().toLowerCase(Locale.ROOT);
+                if (key.equals("organizations") && col.equals("users.organization_id")) {
+                    // The organization's accounts go with it; an administrator's account is only
+                    // detached, so nobody can delete the people who run the platform.
+                    List<Object> members = select(fk.table(), "id", fk.column(), ids);
+                    List<Object> admins = members.isEmpty() ? List.of() : privileged(members);
+                    List<Object> doomed =
+                            members.stream().filter(m -> !admins.contains(m)).toList();
+                    if (!admins.isEmpty())
+                        steps.add(new Step(fk.table(), "id", "detach-user", admins));
+                    Set<Object> done = seen.computeIfAbsent(ck, k -> new HashSet<>());
+                    List<Object> fresh = doomed.stream().filter(done::add).toList();
+                    if (!fresh.isEmpty()) {
+                        collect(fk.table(), fresh);
+                        steps.add(new Step(fk.table(), "id", "delete", fresh));
+                    }
+                    continue;
+                }
+                if (key.equals("users") && s.nullable().contains(col)) {
+                    // Something a deleted user merely touched (assigned to, primary contact of):
+                    // the row stays and forgets the user.
                     steps.add(new Step(fk.table(), fk.column(), "detach", ids));
                     continue;
                 }
@@ -153,6 +196,28 @@ public class OrganizationPurgeServiceImpl implements OrganizationPurgeService {
                 collect(fk.table(), fresh);
                 steps.add(new Step(fk.table(), pk, "delete", fresh));
             }
+        }
+
+        private List<Object> privileged(List<Object> userIds) {
+            String real = s.tables().get("user_roles");
+            if (real == null) return List.of();
+            List<Object> out = new ArrayList<>();
+            for (List<Object> part : chunks(userIds)) {
+                List<Object> args = new ArrayList<>(part);
+                args.addAll(PRIVILEGED);
+                out.addAll(
+                        jdbc.queryForList(
+                                "SELECT DISTINCT user_id FROM "
+                                        + real
+                                        + " WHERE user_id IN ("
+                                        + marks(part)
+                                        + ") AND role IN ("
+                                        + marks(PRIVILEGED)
+                                        + ")",
+                                Object.class,
+                                args.toArray()));
+            }
+            return out;
         }
 
         private List<Object> select(String table, String select, String where, List<Object> ids) {
@@ -197,7 +262,7 @@ public class OrganizationPurgeServiceImpl implements OrganizationPurgeService {
     private static List<Affected> summary(List<Step> steps) {
         Map<String, Integer> rows = new LinkedHashMap<>();
         for (Step st : steps) {
-            if (st.action().equals("detach") || st.action().equals("release")) continue;
+            if (!st.action().equals("delete")) continue;
             rows.merge(
                     st.table().toLowerCase(Locale.ROOT) + "|delete", st.ids().size(), Integer::sum);
         }
@@ -302,6 +367,13 @@ public class OrganizationPurgeServiceImpl implements OrganizationPurgeService {
                 Object[] args = part.toArray();
                 String in = " IN (" + marks(part) + ")";
                 switch (st.action()) {
+                    case "detach-user" -> unlinked +=
+                            jdbc.update(
+                                    "UPDATE "
+                                            + st.table()
+                                            + " SET organization_id = NULL WHERE id"
+                                            + in,
+                                    args);
                     case "detach" -> unlinked +=
                             jdbc.update(
                                     "UPDATE "

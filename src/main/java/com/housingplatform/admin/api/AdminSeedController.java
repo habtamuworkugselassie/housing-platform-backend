@@ -103,8 +103,8 @@ public class AdminSeedController {
     @Operation(
             summary = "Delete an organization and everything linked to it",
             description =
-                    "Irreversible. confirmName must be the organization's exact name. User accounts"
-                            + " are detached, not deleted; booths are released.")
+                    "Irreversible. confirmName must be the organization's exact name. Its user accounts are"
+                            + " deleted too (administrators are only detached); booths are released.")
     public ResponseEntity<OrganizationPurgeDtos.Result> delete(
             @PathVariable UUID id, @RequestParam String confirmName) {
         return ResponseEntity.ok(purge.purge(id, confirmName));
