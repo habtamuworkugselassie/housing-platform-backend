@@ -261,6 +261,60 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
         assertThat(organizations.count()).isEqualTo(before + 7);
     }
 
+    @Autowired com.housingplatform.property.repository.BuildingRepository buildings;
+
+    @Test
+    void importingAgainUpdatesBuildingsAndReleasesBoothsDroppedFromTheList() {
+        fixtures();
+        var file = seed.read();
+        var merit =
+                file.getCompanies().stream()
+                        .filter(c -> c.getKey().equals("merit-properties"))
+                        .findFirst()
+                        .orElseThrow();
+        var project = merit.getProjects().get(0);
+        project.setTotalFloors(7);
+        project.setTotalUnits(335);
+        project.setBuildingType(
+                com.housingplatform.property.domain.Building.BuildingType.MIXED_USE);
+        project.setStatus(
+                com.housingplatform.property.domain.Building.BuildingStatus.UNDER_CONSTRUCTION);
+        seed.apply(file, false);
+
+        Organization org =
+                organizations.findByRegistrationNumber("CONFIRMED-merit-properties").orElseThrow();
+        assertThat(buildings.findByRealEstateCompanyId(org.getId())).hasSize(1);
+        var reservation = reservations.findByOrganizationIdOrderByCreatedAtDesc(org.getId()).get(0);
+        assertThat(booths.findByReservationId(reservation.getId())).hasSize(6);
+
+        // The list changes: the building is finished and taller, and four booths are given up.
+        project.setTotalFloors(9);
+        project.setStatus(com.housingplatform.property.domain.Building.BuildingStatus.COMPLETED);
+        merit.setBooths(new java.util.ArrayList<>(List.of("C101", "C102")));
+        Report again = seed.apply(file, false);
+
+        var building = buildings.findByRealEstateCompanyId(org.getId());
+        assertThat(building).hasSize(1);
+        assertThat(building.get(0).getTotalFloors()).isEqualTo(9);
+        assertThat(building.get(0).getStatus())
+                .isEqualTo(com.housingplatform.property.domain.Building.BuildingStatus.COMPLETED);
+        assertThat(building.get(0).getTotalUnits()).isEqualTo(335);
+        assertThat(booths.findByReservationId(reservation.getId()))
+                .extracting(Booth::getCode)
+                .containsExactlyInAnyOrder("C101", "C102");
+        Booth c103 = booths.findByCodeInIgnoreCase(List.of("C103")).get(0);
+        assertThat(c103.getStatus()).isEqualTo(Booth.Status.AVAILABLE);
+        assertThat(c103.getReservation()).isNull();
+        CompanyReport d =
+                again.details().stream()
+                        .filter(x -> x.key().equals("merit-properties"))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(d.booths()).containsExactly("C101", "C102");
+        assertThat(d.notes()).anyMatch(n -> n.contains("released") && n.contains("C103"));
+        assertThat(d.notes()).anyMatch(n -> n.startsWith("Building") && n.contains("floors"));
+    }
+
     @Test
     void loadsEveryCompanyOnTheListWithItsReservationAndBoothsAndIsRepeatable() {
         fixtures();

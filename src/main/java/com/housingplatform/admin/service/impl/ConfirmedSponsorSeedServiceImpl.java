@@ -19,6 +19,7 @@ import com.housingplatform.property.repository.BuildingRepository;
 import com.housingplatform.reservation.domain.Booth;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.domain.SponsorshipReservation.Status;
+import com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate;
 import com.housingplatform.reservation.repository.BoothRepository;
 import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
 import com.housingplatform.reservation.service.BoothService;
@@ -69,6 +70,7 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
     private final ReservationApplicationSync applications;
     private final com.housingplatform.identity.repository.SponsorshipApplicationRepository
             applicationRepository;
+    private final BoothService boothService;
     private final ObjectMapper json = new ObjectMapper();
 
     // ---------------------------------------------------------------- loading
@@ -594,7 +596,15 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         int n = 0;
         for (Project p : c.getProjects()) {
             require(p.getName(), "project name of " + c.getKey());
-            if (mine.stream().anyMatch(b -> b.getName().equalsIgnoreCase(p.getName().trim()))) {
+            Optional<Building> same =
+                    mine.stream()
+                            .filter(
+                                    b ->
+                                            b.getName().equalsIgnoreCase(p.getName().trim())
+                                                    || CompanyNames.same(b.getName(), p.getName()))
+                            .findFirst();
+            if (same.isPresent()) {
+                updateBuilding(same.get(), p, notes);
                 continue;
             }
             if (p.getTotalFloors() == null
@@ -628,6 +638,46 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
             n++;
         }
         return n;
+    }
+
+    /** A building already loaded follows the list; an empty value on the list changes nothing. */
+    private void updateBuilding(Building b, Project p, List<String> notes) {
+        List<String> changed = new ArrayList<>();
+        if (differs(p.getDescription(), b.getDescription())) {
+            b.setDescription(p.getDescription().trim());
+            changed.add("description");
+        }
+        if (differs(p.getAddress(), b.getAddress())) {
+            b.setAddress(p.getAddress().trim());
+            changed.add("address");
+        }
+        if (differs(p.getCity(), b.getCity())) {
+            b.setCity(p.getCity().trim());
+            changed.add("city");
+        }
+        if (differs(p.getAmenities(), b.getAmenities())) {
+            b.setAmenities(p.getAmenities().trim());
+            changed.add("amenities");
+        }
+        if (p.getTotalFloors() != null && !p.getTotalFloors().equals(b.getTotalFloors())) {
+            b.setTotalFloors(p.getTotalFloors());
+            changed.add("floors");
+        }
+        if (p.getTotalUnits() != null && !p.getTotalUnits().equals(b.getTotalUnits())) {
+            b.setTotalUnits(p.getTotalUnits());
+            changed.add("units");
+        }
+        if (p.getBuildingType() != null && p.getBuildingType() != b.getBuildingType()) {
+            b.setBuildingType(p.getBuildingType());
+            changed.add("type");
+        }
+        if (p.getStatus() != null && p.getStatus() != b.getStatus()) {
+            b.setStatus(p.getStatus());
+            changed.add("construction status");
+        }
+        if (changed.isEmpty()) return;
+        buildings.save(b);
+        notes.add("Building \"" + b.getName() + "\" updated: " + String.join(", ", changed));
     }
 
     private int addListings(Company c, Organization org, List<String> notes) {
@@ -813,6 +863,7 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         if (c.getBooths().isEmpty()) return List.of();
         List<String> codes =
                 c.getBooths().stream().map(s -> s.trim().toUpperCase(Locale.ROOT)).toList();
+        releaseDropped(r, codes, notes);
         List<Booth> wanted = booths.findByCodeInIgnoreCase(codes);
         if (wanted.size() != codes.size()) {
             List<String> known = wanted.stream().map(Booth::getCode).toList();
@@ -885,6 +936,36 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         }
         booths.saveAll(allocated);
         return allocated.stream().map(Booth::getCode).sorted().toList();
+    }
+
+    /**
+     * Booths the reservation holds that are no longer on the company's row go back to the floor
+     * plan (the floor plan's own update does it). Only for a reservation this load created: one the
+     * company made itself keeps its booths and the difference is reported. A row that names no
+     * booths at all changes nothing.
+     */
+    private void releaseDropped(SponsorshipReservation r, List<String> listed, List<String> notes) {
+        List<String> dropped =
+                booths.findByReservationId(r.getId()).stream()
+                        .map(Booth::getCode)
+                        .filter(code -> !listed.contains(code.toUpperCase(Locale.ROOT)))
+                        .sorted()
+                        .toList();
+        if (dropped.isEmpty()) return;
+        if (!SOURCE.equals(r.getSource())) {
+            notes.add(
+                    "Booth(s) "
+                            + dropped
+                            + " are held by the company's own reservation "
+                            + r.getReference()
+                            + " but are not on the list; they were left as they are");
+            return;
+        }
+        BoothUpdate free = new BoothUpdate();
+        free.setStatus(Booth.Status.AVAILABLE.name());
+        free.setNotes("");
+        boothService.updateMany(dropped, free);
+        notes.add("Booth(s) " + dropped + " released: no longer on the list");
     }
 
     private String slug(String title, String key) {

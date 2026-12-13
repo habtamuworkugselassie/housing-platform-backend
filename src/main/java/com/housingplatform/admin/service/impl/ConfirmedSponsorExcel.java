@@ -513,7 +513,7 @@ final class ConfirmedSponsorExcel {
             {
                 "booths",
                 "optional",
-                "Booth codes from the floor plan, separated by commas: C101, C102. A booth someone else holds is reported so it can be released."
+                "Booth codes from the floor plan, separated by commas: C101, C102. A booth someone else holds is reported so it can be released. On a repeat load, a booth the company held that is no longer listed here is released; an empty cell changes nothing."
             },
             {
                 "email",
