@@ -1,5 +1,5 @@
 {
-  "_about": "Confirmed sponsors of the expo, from the organizer's 'confirmed lists' document. Company details were researched on the public web on the date given in each entry, from the sources listed. Only facts found on a page that was opened are included; anything that could not be confirmed is absent and listed under needsConfirmation. The loader (ConfirmedSponsorSeedService) reads key, seed, name, type, organizationStatus, description, address, city, country, email, website, phones, the social URLs, sponsorTier, reservationStatus, amountPaid, booths, projects and offers; the other fields are notes for people.",
+  "_about": "Confirmed sponsors of the expo, from the organizer's 'confirmed lists' document. Company details were researched on the public web on the date given in each entry, from the sources listed. Only facts found on a page that was opened are included; anything that could not be confirmed is absent and listed under needsConfirmation. The loader (ConfirmedSponsorSeedService) reads key, seed, name, type, organizationStatus, description, address, city, country, email, website, phones, the social URLs, sponsorTier, reservationStatus, amountPaid, booths, projects and offers; the other fields are notes for people. Pictures: each company's logo, media, offer images and (for real estate) properties name files bundled under seed/media/<key>/, collected on mediaResearchedOn from the sourceUrl given with each one; they are served from /api/v1/public/seed-media/. Notes that start with [media] come from that second pass.",
   "companies": [
     {
       "key": "merit-properties",
@@ -41,7 +41,7 @@
         },
         {
           "name": "Merit Piassa Apartments",
-          "description": "One-, two- and three-bedroom apartments in Piassa. The one-bedroom plan is 49 m² gross (44 m² net). Listed amenities: gymnasium, parking, standby generator, communal kitchen, car lift, swimming pool, kids playground, garbage chutes and 24/7 security. Prices are on request.",
+          "description": "One-, two- and three-bedroom apartments in Piassa. The one-bedroom plan is 49 m² gross (44 m² net). Listed amenities: gymnasium, parking, standby generator, communal kitchen, car lift, swimming pool, kids playground, garbage chutes and 24/7 security. Prices are on request. Two-bedroom units are 95 m² gross (75 m² net) and three-bedroom units 130 m² gross including parking (105 m² net).",
           "address": "Piassa",
           "city": "Addis Ababa",
           "totalFloors": null,
@@ -74,10 +74,119 @@
       "needsConfirmation": [
         "Floors and unit count of the Piassa apartments and Piassa shops (not published), so they cannot be loaded as buildings yet",
         "Construction status of all three projects (not published)",
-        "Two- and three-bedroom apartment sizes: the site gives 75/109 m² in one place and 95/130 m² in another",
         "Sub-city of the office; Facebook and Telegram pages (none linked from the site)",
-        "Second email seen on the site: meritpropertiesplc@gmail.com"
-      ]
+        "Second email seen on the site: meritpropertiesplc@gmail.com",
+        "[media] Three-bedroom net area: the unit page and the project page tab both say 105 m² net (130 m² gross), but the virtual-tour selector on the home page and the project page labels the three-bedroom '109 sqm' without saying gross or net. The gross figure of 130 m² is consistent everywhere and is the one used for the property; the 105 vs 109 m² net figure is unresolved.",
+        "[media] Apartment prices: every unit page says 'Contact for Pricing'; no price in ETB is published for any apartment type.",
+        "[media] Floors and unit count of Merit Piassa Apartments: not stated on the project page, the three unit pages, the home page or the gallery. Floor number of individual units is not stated either.",
+        "[media] Construction status and completion percentage of all three projects: no page states them. The home page has a 'Construction Update - Live from Site' video (videos/site-progress.mp4) described only as 'a Merit Properties development in Addis Ababa, from the first excavation to the latest structural work', without naming the project, so it was not assigned to any project. The unit pages say 'Available for Purchase', which is a sales status, not a construction status.",
+        "[media] Merit Piassa Shops (Green Village Commercial Center): the page states shops on five levels (semi-basement, ground, 1st, 2nd, 3rd floor) but not the total floors of the building or the number of shops, so no projectUpdate was written for it. Whether the shops are the podium of the same building as Merit Piassa Apartments is not stated (the renders show towers above a podium).",
+        "[media] Building type of Merit Commercial Center and Merit Piassa Shops: both are shop-only commercial projects on the site; none of the allowed building types is stated or clearly fits, so it was left out.",
+        "[media] Shops at Merit Piassa Shops (12 to 210 m², priced) and Merit Commercial Center (11 to 32 m²) are commercial units, not a platform property type, so they are not listed as properties.",
+        "[media] Unit interior photos per apartment type: the unit pages show only a floor plan and a 360° tour whose poster is an aerial render; no still interior picture is tied to a specific unit type, so each property has its floor plan only.",
+        "[media] All building pictures on the site are architectural renders (the shops page labels them so); the only real photograph found is the site-progress video poster. Amenity pictures on /amenities look generic and were not taken.",
+        "[media] The /location page lists map points named 'Harmony Heights', 'Merit Business Center' and 'Urban Village' with coordinates; these names appear nowhere else on the site and were not treated as projects.",
+        "[media] ASSUMPTION to confirm with Merit: the three apartment types are loaded with construction status PLANNED. The site does not state the status; it shows architectural renders only and sells the units off-plan. Change it in the list if work has started (UNDER_CONSTRUCTION)."
+      ],
+      "logo": {
+        "file": "logo.png",
+        "sourceUrl": "https://www.meritproperties.et/images/logo.svg"
+      },
+      "media": [
+        {
+          "file": "photo-1.jpg",
+          "caption": "Architectural render of the Piassa development with Merit Piassa Shops at Green Village Commercial Center",
+          "sourceUrl": "https://www.meritproperties.et/properties/piassa-shops"
+        },
+        {
+          "file": "photo-2.jpg",
+          "caption": "Architectural render of Merit Piassa Apartments, street-level view",
+          "sourceUrl": "https://www.meritproperties.et/properties/piassa-apartments"
+        },
+        {
+          "file": "photo-3.jpg",
+          "caption": "Architectural render of Merit Commercial Center, Teklehaymanot, aerial view",
+          "sourceUrl": "https://www.meritproperties.et/properties/commercial-center"
+        },
+        {
+          "file": "photo-4.jpg",
+          "caption": "Architectural render of Merit Commercial Center, Teklehaymanot, street view",
+          "sourceUrl": "https://www.meritproperties.et/properties/commercial-center"
+        },
+        {
+          "file": "photo-5.jpg",
+          "caption": "Architectural render of the escalator atrium at Merit Piassa Shops",
+          "sourceUrl": "https://www.meritproperties.et/properties/piassa-shops"
+        },
+        {
+          "file": "photo-6.jpg",
+          "caption": "Excavation on a Merit Properties construction site in Addis Ababa (still from the site progress video)",
+          "sourceUrl": "https://www.meritproperties.et/"
+        }
+      ],
+      "properties": [
+        {
+          "title": "One-bedroom apartment, Merit Piassa Apartments",
+          "description": "One-bedroom unit of the Urban Comfort Series with a gross area of 49 m² and a net living area of 44 m². Published room areas: living and dining 14 m², open kitchen 6 m², bedroom 12 m², bathroom 7 m², and two balconies of 2 m² and 3 m². The bedroom has built-in storage. The site offers a 360° virtual tour of the unit. Price is on request.",
+          "type": "APARTMENT",
+          "category": "FOR_SALE",
+          "project": "Merit Piassa Apartments",
+          "bedrooms": 1,
+          "bathrooms": 1,
+          "area": 49.0,
+          "address": "Piassa",
+          "city": "Addis Ababa",
+          "sourceUrl": "https://www.meritproperties.et/properties/one-bedroom",
+          "images": [
+            {
+              "file": "property-1-1.jpg",
+              "sourceUrl": "https://www.meritproperties.et/images/one-bedroom.png"
+            }
+          ],
+          "constructionStatus": "PLANNED"
+        },
+        {
+          "title": "Two-bedroom apartment, Merit Piassa Apartments",
+          "description": "Two-bedroom unit of the Harmony Haven Collection with a gross area of 95 m² and a net living area of 75 m². Published room areas: living and dining 24 m², kitchen 9 m², master bedroom 15 m² with en-suite bathroom 6 m², second bedroom 9 m², common bathroom 6 m², corridor 3 m² and one balcony of 3 m². Bedrooms have built-in wardrobes. The site offers a 360° virtual tour of the unit. Price is on request.",
+          "type": "APARTMENT",
+          "category": "FOR_SALE",
+          "project": "Merit Piassa Apartments",
+          "bedrooms": 2,
+          "bathrooms": 2,
+          "area": 95.0,
+          "address": "Piassa",
+          "city": "Addis Ababa",
+          "sourceUrl": "https://www.meritproperties.et/properties/two-bedroom",
+          "images": [
+            {
+              "file": "property-2-1.jpg",
+              "sourceUrl": "https://www.meritproperties.et/images/two-bedroom.png"
+            }
+          ],
+          "constructionStatus": "PLANNED"
+        },
+        {
+          "title": "Three-bedroom apartment, Merit Piassa Apartments",
+          "description": "Three-bedroom unit of the Grand Vista Collection with a gross area of 130 m² (stated as including parking) and a net living area of 105 m². Published room areas: living and dining 29 m², kitchen 10 m², master bedroom 17 m² with en-suite bathroom 9 m², bedrooms of 12 m² and 11 m², common bathroom 7 m², maid's room 6 m² and one balcony of 4 m². A private parking space is included with the unit. The site offers a 360° virtual tour of the unit. Price is on request.",
+          "type": "APARTMENT",
+          "category": "FOR_SALE",
+          "project": "Merit Piassa Apartments",
+          "bedrooms": 3,
+          "bathrooms": 2,
+          "area": 130.0,
+          "address": "Piassa",
+          "city": "Addis Ababa",
+          "sourceUrl": "https://www.meritproperties.et/properties/three-bedroom",
+          "images": [
+            {
+              "file": "property-3-1.jpg",
+              "sourceUrl": "https://www.meritproperties.et/images/three-bedroom.png"
+            }
+          ],
+          "constructionStatus": "PLANNED"
+        }
+      ],
+      "mediaResearchedOn": "2026-12-13"
     },
     {
       "key": "elfro",
@@ -106,25 +215,55 @@
           "category": "materials-electrical",
           "title": "RR LED lighting, indoor and outdoor",
           "brand": "RR Lighting",
-          "description": "LED lighting from RR Global: ceiling-mounted COB down lights (20 W and 25 W), round surface-mounted panel down lights (4 to 30 W), spot and panel lights, flood and street lights, high bay fittings, weatherproof battens, and emergency and exit lights."
+          "description": "LED lighting from RR Global: ceiling-mounted COB down lights (20 W and 25 W), round surface-mounted panel down lights (4 to 30 W), spot and panel lights, flood and street lights, high bay fittings, weatherproof battens, and emergency and exit lights.",
+          "images": [
+            {
+              "file": "offer-1.jpg",
+              "sourceUrl": "http://www.elfro.net/lighting/indoor-lighting-fixtures/"
+            }
+          ]
         },
         {
           "category": "materials-electrical",
           "title": "RR miniature circuit breakers and isolators",
           "brand": "RR Switchgears",
-          "description": "Miniature circuit breakers in single, double and three pole versions (for example 6 A single pole, 10 kA, C curve) and isolators in double, three and four pole versions."
+          "description": "Miniature circuit breakers in single, double and three pole versions (for example 6 A single pole, 10 kA, C curve) and isolators in double, three and four pole versions.",
+          "images": [
+            {
+              "file": "offer-2.jpg",
+              "sourceUrl": "http://www.elfro.net/switchgears"
+            }
+          ]
         },
         {
           "category": "materials-electrical",
           "title": "RR wall switches, Carnation and Vivan ranges",
           "brand": "RR Switches",
-          "description": "Wall switch ranges from RR Global, sold under the Carnation and Vivan names."
+          "description": "Wall switch ranges from RR Global, sold under the Carnation and Vivan names.",
+          "images": [
+            {
+              "file": "offer-3.jpg",
+              "sourceUrl": "http://www.elfro.net/Switches"
+            }
+          ]
         },
         {
           "category": "materials-electrical",
           "title": "Digital clamp meters and multimeters",
           "brand": "Mastech, UNI-T",
           "description": "Testing and measuring tools: Mastech MS2001 clamp meter, Mastech multimeter and UNI-T UT55 multimeter, plus hydraulic crimping tools."
+        },
+        {
+          "category": "materials-electrical",
+          "title": "RR tubes, discharge lamps and ballasts",
+          "description": "Light sources and control gear from RR Lighting: fluorescent tube lamps (18 W, 36 W and 58 W), a 125 W mercury lamp, sodium and metal halide lamps from 70 W to 400 W, magnetic ballasts for 18 W and 36 W tubes, sodium and metal halide ballasts, a 23 uF capacitor and an emergency kit with battery and inverter for 18 W / 36 W fittings.",
+          "brand": "RR Lighting",
+          "images": [
+            {
+              "file": "offer-5.jpg",
+              "sourceUrl": "http://www.elfro.net/lighting/light-source/"
+            }
+          ]
         }
       ],
       "logoSourceUrl": "http://www.elfro.net/media/sk5iznih/elfro-logo-right-black-with-red.png",
@@ -145,8 +284,50 @@
         "Which branch is the head office: Yobek Commercial Center is listed first",
         "Other branches: Sarbet, near Canada Embassy; Sengatera, Unions Traders shop, Ground floor SBA-011",
         "Social pages: the site's links look like unedited template slots, so none are loaded",
-        "Cable products: RR Kabel, Euro Cable and Elsewedy are named as partners but no individual cable products are listed"
-      ]
+        "Cable products: RR Kabel, Euro Cable and Elsewedy are named as partners but no individual cable products are listed",
+        "[media] No picture for the offer 'Digital clamp meters and multimeters': the site's clamp meter photo (http://www.elfro.net/tools-testing-and-measuring) carries a 'QEFIRA' marketplace watermark, so it cannot be shown to be Elfro's own, and the two multimeter pictures are under 500 px wide (225 and 400 px).",
+        "[media] No showroom, shop, warehouse or staff photos anywhere on elfro.net: the about-us, locations and manufacturers pages only carry generic banner strips, and the home page category tiles are generic stock-style pictures, so none were taken. All saved photos are product pictures from the site's catalogue pages.",
+        "[media] Cables and wires are still not listed as individual products: http://www.elfro.net/cables-and-wires shows only a banner ('Smart Wires For a Smart World') with empty Featured Categories and Featured Products sections. The same is true for the Fans, Busducts, Electric Accessories, Electromechanical Parking Systems and Winding and Magnet Wires category pages (one banner image each, no products), so no new offers were added for them.",
+        "[media] The Isolators sub-categories (double, three, four pole) and the MCB double and three pole sub-categories show 0 products; only one MCB (6 A single pole, RR-MSP06) is listed individually. The Carnation and Vivan switch pages carry descriptive text and one shared switch picture but no individual products.",
+        "[media] The site is built on a copied Graybar storefront template (US store locator, Graybar text left in category descriptions); its Facebook, Twitter, LinkedIn, YouTube and Instagram links are template slots ending in 'elfro.net' and were not used as an image source."
+      ],
+      "logo": {
+        "file": "logo.png",
+        "sourceUrl": "http://www.elfro.net/media/sk5iznih/elfro-logo-right-black-with-red.png"
+      },
+      "media": [
+        {
+          "file": "photo-1.jpg",
+          "caption": "RR round LED slim panel light, shown for the Panel Light category",
+          "sourceUrl": "http://www.elfro.net/lighting/indoor-lighting-fixtures/"
+        },
+        {
+          "file": "photo-2.jpg",
+          "caption": "Recessed LED COB down light, shown for the Down Light category",
+          "sourceUrl": "http://www.elfro.net/lighting/indoor-lighting-fixtures/"
+        },
+        {
+          "file": "photo-3.jpg",
+          "caption": "RR flood light, from the Flood Light and Street Light category",
+          "sourceUrl": "http://www.elfro.net/lighting/outdoor-lighting-fixtures/"
+        },
+        {
+          "file": "photo-4.jpg",
+          "caption": "RR table fan, shown on the Fans category page",
+          "sourceUrl": "http://www.elfro.net/fans"
+        },
+        {
+          "file": "photo-5.jpg",
+          "caption": "RR three pole miniature circuit breaker",
+          "sourceUrl": "http://www.elfro.net/switchgears/mcb/"
+        },
+        {
+          "file": "photo-6.jpg",
+          "caption": "RR high bay light fitting",
+          "sourceUrl": "http://www.elfro.net/lighting/outdoor-lighting-fixtures/"
+        }
+      ],
+      "mediaResearchedOn": "2026-12-13"
     },
     {
       "key": "hast-enterprise",
@@ -212,8 +393,16 @@
         "Sub-city (directories say Addis Ketema; the company site does not) and a warehouse in Alem Gena (directory only)",
         "Landlines +251 11 275 8275 / 8276 appear in directories only, so they are not loaded",
         "Facebook page facebook.com/steel.trading.ethiopia matched by title only and is not linked from the site, so it is not loaded",
-        "Founding year: the site says 2000, a directory says 1995 E.C."
-      ]
+        "Founding year: the site says 2000, a directory says 1995 E.C.",
+        "[media] Logo: none found. On https://hast-enterprise.com/ (home, /about/, /gallery/, /contact/, /sister-companies/) the header and footer brand is plain text ('HAST' / 'Horn of Africa Steel Trading'), not an image. The only icon is /favicon.svg, a generic white plus sign on a dark blue square (not a company mark). og:image on every page is the home hero photo /images/hast/947-1920w.jpg, not a logo. There is no apple-touch-icon, manifest or PNG favicon.",
+        "[media] Photos: the whole site carries only five images, one hero per page, and none can be shown to be the company's own. /images/hast/947-1920w.jpg (home, 1600x1202) is a close-up of scrap copper wire, a product the company does not list; /images/hast/955-1920w.jpg (about, 1000x667) is a stock-style picture of a steel coil on a processing line. Neither shows HAST premises, signage, staff or stock, so they were not taken. No warehouse or stock-yard photo exists on the site.",
+        "[media] Offer images: the remaining three images are web thumbnails under 500 px wide and look like generic catalogue pictures: /images/hast/images-1920w.jpeg (gallery page, 271x186, stacked steel sheets), /images/hast/953-1920w.jpg (contact page, 300x165, beam/channel/angle profiles), /images/hast/954-1920w.jpg (sister-companies page, 259x194, stacked round pipes). They are below the minimum size and not identifiable as the company's own, so no offer-<n>.jpg was saved. The product list on /gallery/ is text only.",
+        "[media] New offers: the product lines on the home page and /gallery/ (sheets and plates, hollow sections, hot rolled products, European standard profiles, pipes, concrete reinforcing steel) are all already covered by the six existing offers; nothing missing.",
+        "[media] Official social page: the site links to no social media at all (no Facebook, Telegram, LinkedIn or Instagram link on any page). facebook.com/steel.trading.ethiopia could not be verified: it only returns Facebook's login wall, so its name, phone numbers and profile picture could not be read. It was not used.",
+        "[media] Archived older version of the site: web.archive.org could not be reached from this environment (connection reset), and the archive.org availability API returned no snapshot for hast-enterprise.com, so an older site design with a possible logo could not be checked."
+      ],
+      "media": [],
+      "mediaResearchedOn": "2026-12-13"
     },
     {
       "key": "wise-plc",
@@ -313,8 +502,22 @@
         "Logo: the image did not load from the suspended site",
         "Floors and unit counts of every project (not published), so none can be loaded as a building yet",
         "Prices: one news report gives 'from 80,500 birr per m²' for Bole Atlas and Kazanchis, but its dates are inconsistent, so no price is loaded",
-        "Registered legal name and form; sub-city of the office"
-      ]
+        "Registered legal name and form; sub-city of the office",
+        "[media] Properties (unit types at Meskel Flower, Bole Matemiya / Wollo Sefer, Bole Atlas, Kazanchis): none recorded. No page of the company could be opened in this pass. compass-et.com is no longer suspended but answers every request from this machine with a Cloudflare 'Sorry, you have been blocked' page (HTTP 403, both curl and WebFetch); web.archive.org is not reachable through this session's network proxy (connection reset), and WebFetch refuses web.archive.org. Only the archive.org availability API answered, confirming the snapshot http://web.archive.org/web/20260325231954/https://compass-et.com/ exists.",
+        "[media] A web search result summary (not a page opened here) describes the live compass-et.com homepage as listing Meskel Flower with 1-3 bedroom apartments of 120-180 m2 and 'few units remaining', a Wollo Sefer featured project and a 'Goah Betoch Bank's Project' of residential apartment units. This matches the existing seed text but gives only ranges, with no area per unit type, no bathrooms, floors, unit counts or prices, so no property entries were built from it.",
+        "[media] Project updates (floors, unit counts, construction status): nothing found on any page that could be opened.",
+        "[media] Project and property photos: none saved. The company's Facebook page (https://www.facebook.com/people/Compass-Construction/61575589120727/, page name 'Compass Construction', Addis Ababa, 133 followers, tagline 'Project in Development') shows only its profile picture to visitors who are not logged in; posts, photos and the About tab did not load.",
+        "[media] The Facebook page could not be checked against the seed phone numbers because its About details are not shown without login. Its profile picture is a 'COMPASS PROPERTIES' logo, and the page is the one already in the seed entry.",
+        "[media] No official Instagram, Telegram, TikTok or LinkedIn account of the company was found by web search.",
+        "[media] The logo source is a JPEG on an off-white background (no transparent version found), so logo.png has that solid background.",
+        "[media] Possible address change, not confirmed: search-result summaries of two etcareers.com job posts (both now HTTP 410 Gone, so not opened) place the Compass Construction office at Gorgorios Roundabout, Wolosefer Road, one naming Lidiya Building 6th floor, with phone +251 907 71 72 73."
+      ],
+      "logo": {
+        "file": "logo.png",
+        "sourceUrl": "https://www.facebook.com/people/Compass-Construction/61575589120727/"
+      },
+      "media": [],
+      "mediaResearchedOn": "2026-12-13"
     },
     {
       "key": "blue-power-cable",
@@ -325,7 +528,13 @@
       "city": "Addis Ababa",
       "country": "Ethiopia",
       "phones": [
-        "+251997224231"
+        "+251997224231",
+        "+251913689205",
+        "+251948850970",
+        "+251948850968",
+        "+251994930015",
+        "+251994930014",
+        "+251970100514"
       ],
       "sponsorTier": "SILVER",
       "booths": [
@@ -335,7 +544,13 @@
         {
           "category": "materials-electrical",
           "title": "CAT 6 UTP data cable",
-          "description": "Unshielded twisted pair data cable for structured cabling."
+          "description": "Unshielded twisted pair data cable for structured cabling.",
+          "images": [
+            {
+              "file": "offer-1.jpg",
+              "sourceUrl": "https://t.me/s/powerbluenile"
+            }
+          ]
         },
         {
           "category": "materials-electrical",
@@ -345,12 +560,30 @@
         {
           "category": "materials-electrical",
           "title": "PVC insulated wires",
-          "description": "Insulated wire for internal building wiring and general connections."
+          "description": "PVC insulated wires with solid or stranded copper conductor (H05V-U, H07V-U, H07V-R, Cu/PVC).",
+          "images": [
+            {
+              "file": "offer-3.jpg",
+              "sourceUrl": "https://t.me/s/powerbluenile"
+            }
+          ]
         },
         {
           "category": "materials-electrical",
           "title": "Fire alarm and communication cables",
-          "description": "Fire alarm cable and communication cables, named in the company's directory listing."
+          "description": "Fire alarm cable and communication cables, named in the company's directory listing.",
+          "images": [
+            {
+              "file": "offer-4.jpg",
+              "sourceUrl": "https://t.me/s/powerbluenile"
+            }
+          ]
+        },
+        {
+          "category": "materials-electrical",
+          "title": "Electrical power cables (PVC and XLPE insulated)",
+          "description": "Copper electrical wires and cables in different sizes and colours, with PVC or XLPE insulation, as listed in the product offerings on the company's Telegram channel.",
+          "brand": "Power Blue Nile"
         }
       ],
       "researchConfidence": "medium",
@@ -368,8 +601,31 @@
         "Factory location (a snippet said Mekelle, Tigray; not confirmed)",
         "Cable sizes and standards, and low, medium or high voltage lines: not on any page that could be opened",
         "Logo: the image did not load",
-        "Other numbers seen in a recruitment advert only: 0914206964, 0994930014"
-      ]
+        "Other numbers seen in a recruitment advert only: 0914206964, 0994930014",
+        "[media] The archived copy of bluenilecable.com could not be opened: every web.archive.org address (snapshot URL, year form, im_ form, CDX index) had its connection reset from this machine, and WebFetch refuses web.archive.org. The live bluenilecable.com still redirects to an unrelated site (mobilecoderz.com) and was not used.",
+        "[media] The company brochure names a second website, www.powerbluenilecable.com; it does not resolve now. The Wayback availability API reports a snapshot of 2024-09-01 that could not be opened for the same reason.",
+        "[media] No Facebook or LinkedIn page found (searches and the obvious page addresses; Facebook shows only a login wall).",
+        "[media] RG-6 coaxial cable: no picture of it on the Telegram channel or in the 2merkato gallery, so there is no offer-2 image.",
+        "[media] The offer pictures (offer-1, offer-3, offer-4) are product illustrations the company posted on its own Telegram channel; they show unbranded cable on plain backgrounds and may be generic product pictures rather than photographs of its own goods. Only photo-1 shows its branded packaging.",
+        "[media] No usable factory or cable-drum photo: the channel's only factory picture is a banner with a text overlay that cannot be confirmed as its own plant, and the cable-drum and other pictures in the 2merkato gallery are generic (several carry iStock watermarks).",
+        "[media] The logo source is a JPEG on a white background (no transparent version found); a photograph of the same logo is the main image of the 2merkato listing.",
+        "[media] Office floor is still conflicting: the Telegram channel says Sengatera 'Traders Building 21st floor', the 2merkato listing says Trade Union building 10th floor, and an earlier search snippet said 24th floor.",
+        "[media] Factory location, email address, cable size ranges and voltage classes: not stated on the Telegram channel or the directory listing.",
+        "[media] Six phone numbers were added from the company's own Telegram channel (t.me/powerbluenile, post of 2025-01-04); the first number is from its 2merkato listing and is not on the channel.",
+        "[media] The three offer pictures were posted by the company on its Telegram channel but show unbranded cable; they may be generic product pictures. Remove them from the list if only the company's own photos should be shown."
+      ],
+      "logo": {
+        "file": "logo.png",
+        "sourceUrl": "https://t.me/s/powerbluenile"
+      },
+      "media": [
+        {
+          "file": "photo-1.jpg",
+          "caption": "Coils of Power Blue Nile (PBNWC) branded wire in the company's own packaging",
+          "sourceUrl": "https://t.me/s/powerbluenile"
+        }
+      ],
+      "mediaResearchedOn": "2026-12-13"
     },
     {
       "key": "midroc-construction",
@@ -394,12 +650,24 @@
         {
           "category": "services-general-contracting",
           "title": "Building construction",
-          "description": "Construction of buildings, the company's main line of business alongside civil engineering works."
+          "description": "Construction of buildings, the company's main line of business alongside civil engineering works.",
+          "images": [
+            {
+              "file": "offer-1.jpg",
+              "sourceUrl": "https://www.midrocinvestmentgroup.com/midroc-construction-ethiopia-plc/"
+            }
+          ]
         },
         {
           "category": "services-structural",
           "title": "Road, bridge and civil works",
-          "description": "Road construction, bridge construction and other civil engineering works."
+          "description": "Road construction, bridge construction and other civil engineering works.",
+          "images": [
+            {
+              "file": "offer-2.jpg",
+              "sourceUrl": "https://www.midrocinvestmentgroup.com/midroc-construction/"
+            }
+          ]
         }
       ],
       "researchConfidence": "high",
@@ -415,8 +683,43 @@
         "Logo: no company-specific logo was found (only the group's)",
         "Named projects: the official pages name none",
         "Social pages: none found. facebook.com/MidrocConstruction appears to be an unrelated company and must not be used",
-        "Group head office, for reference only: Nani Building, near Ghion Hotel, Stadium; +251 11 554 9791"
-      ]
+        "Group head office, for reference only: Nani Building, near Ghion Hotel, Stadium; +251 11 554 9791",
+        "[media] Company-specific logo: none exists on either MIDROC Construction profile page or in the group site's media library (searched for 'midroc construction', 'construction', 'logo'). logo.png is the MIDROC Investment Group logo, not MIDROC Construction's own.",
+        "[media] Named projects: neither profile page names any project, so the photos carry generic captions (building, road, bridge) and no project names or locations.",
+        "[media] The image slider on https://www.midrocinvestmentgroup.com/midroc-construction/ also shows a collage branded 'MIDROC Consulting Architects & Engineers PLC' and three uncaptioned architectural renderings of a waterfront resort. They were not taken: the collage belongs to a sister company and the renderings are not identified as MIDROC Construction works.",
+        "[media] No picture of hot-mix asphalt production was found on the pages, so that new offer has no image.",
+        "[media] The profile page lists the address as 'Addis Ababa, Terminal 1 Akaki Kality Sub-city Next to Cork Factory' and a second line 'Akaki Kality Sub-city Infront of Cheralea'; it is unclear whether the second is another site, so no correction is proposed.",
+        "[media] No official social page was found; facebook.com/MidrocConstruction was not used.",
+        "[media] Logo: This is the MIDROC Investment Group logo (transparent PNG used on the group site), not a logo specific to MIDROC Construction Ethiopia PLC.",
+        "[media] The profile page also lists ready-mix concrete and hot-mix asphalt concrete among the company's services. They are not loaded as offers: the marketplace's material categories are not open to contractors. Say if a supplier listing should be allowed for them."
+      ],
+      "logo": {
+        "file": "logo.png",
+        "sourceUrl": "https://www.midrocinvestmentgroup.com/midroc-construction/"
+      },
+      "media": [
+        {
+          "file": "photo-1.jpg",
+          "caption": "Building under construction: workers fixing column reinforcement on a MIDROC Construction site",
+          "sourceUrl": "https://www.midrocinvestmentgroup.com/midroc-construction-ethiopia-plc/"
+        },
+        {
+          "file": "photo-2.jpg",
+          "caption": "Road construction by MIDROC Construction",
+          "sourceUrl": "https://www.midrocinvestmentgroup.com/midroc-construction-ethiopia-plc/"
+        },
+        {
+          "file": "photo-3.jpg",
+          "caption": "Bridge construction by MIDROC Construction",
+          "sourceUrl": "https://www.midrocinvestmentgroup.com/midroc-construction-ethiopia-plc/"
+        },
+        {
+          "file": "offer-3.jpg",
+          "caption": "Concrete batching plant and mixer trucks (ready-mix concrete)",
+          "sourceUrl": "https://www.midrocinvestmentgroup.com/midroc-construction-ethiopia-plc/"
+        }
+      ],
+      "mediaResearchedOn": "2026-12-13"
     },
     {
       "key": "gemshu-beyene-construction",
@@ -441,12 +744,24 @@
         {
           "category": "services-structural",
           "title": "Asphalt road construction and maintenance",
-          "description": "Asphalt road construction, upgrading and term maintenance, the company's stated specialisation."
+          "description": "Asphalt road construction, upgrading and term maintenance, the company's stated specialisation.",
+          "images": [
+            {
+              "file": "offer-1.jpg",
+              "sourceUrl": "https://gebeconstruction.com/?page_id=386"
+            }
+          ]
         },
         {
           "category": "services-general-contracting",
           "title": "Building construction",
-          "description": "Building works, shown by its projects: a five-star hotel, a mixed-use mall, a university building, an apartment building and a bottling factory."
+          "description": "Building works, shown by its projects: a five-star hotel, a mixed-use mall, a university building, an apartment building and a bottling factory.",
+          "images": [
+            {
+              "file": "offer-2.jpg",
+              "sourceUrl": "https://gebeconstruction.com/?page_id=386"
+            }
+          ]
         }
       ],
       "logoSourceUrl": "https://gebeconstruction.com/wp-content/uploads/2018/09/Logo.jpg",
@@ -464,8 +779,53 @@
         "Real estate is sold by the sister company Elilly Grand Real Estate (elillyrealestate.com; +251 944 878 750; info@elillyrealestate.com), not by the contractor. Say if it should be loaded as its own company",
         "Elilly apartment plans seen: two-bedroom 154 m² and three-bedroom 193 m²; no prices, floor count or unit count are published, and its listing pages contradict each other",
         "Social pages for the contractor: none found",
-        "Sub-city of the head office; contractor grade and founding year (not on the site)"
-      ]
+        "Sub-city of the head office; contractor grade and founding year (not on the site)",
+        "[media] gebeconstruction.com answers 403 to curl and to the headless browser from this machine, and web.archive.org connections were reset; all pages and images were read through the WebFetch tool instead (home, ?page_id=386 projects, ?page_id=649 gallery, ?page_id=461 about). After about ten image downloads the site rate-limited further requests (403, Retry-After 646 s).",
+        "[media] Logo: the only logo on the site is the header file Logo.jpg, 240x97 px JPEG with a light grey background; no larger or transparent version was found, so it is saved unchanged.",
+        "[media] Could not download the Elilly International Hotel photo (uploads/2019/03/elleli_hotels.jpg) or the Alemketema-Dogolo road photo (uploads/2018/11/dogolo.jpg): both returned 403 from the rate limit. The gallery page (?page_id=649) holds about 20 more pictures (hotel construction, roads, staff meetings) that were not downloaded.",
+        "[media] Several source photos on the projects page are 800x300 px banner crops (photo-1, photo-2, photo-4, offer-1); no larger originals were seen for them.",
+        "[media] New offers: none added. The site states only road construction (asphalt construction, upgrading, routine maintenance) and shows building projects; it has no services page and names no other service lines (no equipment rental, materials supply or design services stated).",
+        "[media] Properties: none added. The contractor's site lists no units for sale. Apartments are sold by the sister company Elilly Grand Real Estate (elillyrealestate.com), a different company; its site was not opened in this pass. The contractor's projects page only shows a design rendering of the Elilly Multi Complex Mall and an 'Ashewa Meda Apartment Building' it built, with no unit types, sizes or prices.",
+        "[media] The projects page (?page_id=386) lists 15 projects with no clients, contract values or floor counts; the Ashewa Meda entry still reads 'started on 2017 will be completed on 2018', so current status is unconfirmed.",
+        "[media] No official social page of the contractor was found; the site's social icons are share links only."
+      ],
+      "logo": {
+        "file": "logo.jpg",
+        "sourceUrl": "https://gebeconstruction.com/wp-content/uploads/2018/09/Logo.jpg"
+      },
+      "media": [
+        {
+          "file": "photo-1.jpg",
+          "caption": "Azezo Gorgora Asphalt Road, a 52.7 km upgrading project completed in 2016",
+          "sourceUrl": "https://gebeconstruction.com/?page_id=386"
+        },
+        {
+          "file": "photo-2.jpg",
+          "caption": "Maytsebry-Dima asphalt road, a 76.6 km project completed in 2013",
+          "sourceUrl": "https://gebeconstruction.com/?page_id=386"
+        },
+        {
+          "file": "photo-3.jpg",
+          "caption": "Paving work on the Ginchi-Shukute Asphalt Road Project (59 km)",
+          "sourceUrl": "https://gebeconstruction.com/?page_id=386"
+        },
+        {
+          "file": "photo-4.jpg",
+          "caption": "Ashewa Meda Apartment Building under construction",
+          "sourceUrl": "https://gebeconstruction.com/?page_id=386"
+        },
+        {
+          "file": "photo-5.jpg",
+          "caption": "Bottling Water Factory Project, steel-roofed hall under construction",
+          "sourceUrl": "https://gebeconstruction.com/?page_id=386"
+        },
+        {
+          "file": "photo-6.jpg",
+          "caption": "Design rendering of the Elilly Multi Complex Mall, listed as under construction",
+          "sourceUrl": "https://gebeconstruction.com/?page_id=386"
+        }
+      ],
+      "mediaResearchedOn": "2026-12-13"
     }
   ]
 }

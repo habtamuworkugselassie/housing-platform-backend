@@ -68,10 +68,24 @@ public class OrganizationAccountServiceImpl implements OrganizationAccountServic
     @Override
     public OrganizationAccountResponse createAccount(
             UUID organizationId, CreateOrganizationAccountRequest request) {
-        Organization org = requireOrganization(organizationId);
-        String email = request.getEmail().trim().toLowerCase();
+        return createAccount(organizationId, request, true);
+    }
 
-        if (userRepository.existsByEmail(email)) {
+    @Override
+    @Transactional
+    public OrganizationAccountResponse createAccount(
+            UUID organizationId, CreateOrganizationAccountRequest request, boolean sendWelcome) {
+        Organization org = requireOrganization(organizationId);
+        String email =
+                request.getEmail() == null || request.getEmail().isBlank()
+                        ? null
+                        : request.getEmail().trim().toLowerCase();
+        if (email == null && normalizePhone(request.getPhoneNumber()) == null) {
+            throw new BusinessException(
+                    "An account needs an email or a phone number to sign in with");
+        }
+
+        if (email != null && userRepository.existsByEmail(email)) {
             throw new BusinessException(
                     "A user with this email already exists. Link that account to the company from User"
                             + " management instead of creating a duplicate.");
@@ -109,7 +123,7 @@ public class OrganizationAccountServiceImpl implements OrganizationAccountServic
             syncRealEstateAgent(org, user, false);
         }
 
-        sendWelcomeEmail(user, org);
+        if (sendWelcome && email != null) sendWelcomeEmail(user, org);
 
         log.info(
                 "Provisioned account {} for organization {} ({})",

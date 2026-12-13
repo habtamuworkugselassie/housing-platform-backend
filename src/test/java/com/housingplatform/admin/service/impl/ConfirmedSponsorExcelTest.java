@@ -45,7 +45,11 @@ class ConfirmedSponsorExcelTest {
             assertThat(b.getPhones()).isEqualTo(a.getPhones());
             assertThat(b.getEmail()).isEqualTo(a.getEmail());
             assertThat(b.getDescription()).isEqualTo(a.getDescription());
-            assertThat(b.getOffers()).isEqualTo(a.getOffers());
+            // A workbook carries the text of an offer; its pictures stay with the built-in list.
+            assertThat(b.getOffers())
+                    .usingRecursiveComparison()
+                    .ignoringFields("images")
+                    .isEqualTo(a.getOffers());
             assertThat(b.getProjects()).isEqualTo(a.getProjects());
             // An absent status means approved, and the template writes that out.
             assertThat(b.getOrganizationStatus())

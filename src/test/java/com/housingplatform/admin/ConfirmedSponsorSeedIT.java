@@ -315,6 +315,120 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
         assertThat(d.notes()).anyMatch(n -> n.startsWith("Building") && n.contains("floors"));
     }
 
+    @Autowired com.housingplatform.media.repository.MediaAttachmentRepository mediaRepository;
+    @Autowired com.housingplatform.property.repository.PropertyRepository propertyRepository;
+    @Autowired com.housingplatform.identity.repository.UserRepository userRepository;
+    @Autowired org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+
+    @Test
+    void loadsLogosPhotosPropertiesPrimaryUsersAndPlaceholderDocumentsAndLoadingAgainAddsNothing() {
+        fixtures();
+        Report first = seed.apply();
+
+        // Every picture the list names is bundled with the application.
+        for (var company : seed.read().getCompanies()) {
+            var files =
+                    new java.util.ArrayList<
+                            com.housingplatform.admin.dto.ConfirmedSponsorSeedDtos.Image>();
+            if (company.getLogo() != null) files.add(company.getLogo());
+            files.addAll(company.getMedia());
+            company.getOffers().forEach(o -> files.addAll(o.getImages()));
+            company.getProperties().forEach(u -> files.addAll(u.getImages()));
+            for (var f : files) {
+                assertThat(
+                                new org.springframework.core.io.ClassPathResource(
+                                                "seed/media/"
+                                                        + company.getKey()
+                                                        + "/"
+                                                        + f.getFile())
+                                        .exists())
+                        .as(company.getKey() + "/" + f.getFile())
+                        .isTrue();
+            }
+        }
+        assertThat(first.details())
+                .noneMatch(d -> d.notes().stream().anyMatch(n -> n.contains("not bundled")));
+
+        Organization merit =
+                organizations.findByRegistrationNumber("CONFIRMED-merit-properties").orElseThrow();
+        var meritMedia = mediaRepository.findByOrganizationIdOrderByDisplayOrderAsc(merit.getId());
+        assertThat(meritMedia)
+                .filteredOn(
+                        m ->
+                                m.getMediaKind()
+                                        == com.housingplatform.media.domain.MediaAttachment
+                                                .MediaKind.LOGO)
+                .hasSize(1);
+        assertThat(meritMedia).hasSize(7); // logo + six photos
+        assertThat(meritMedia)
+                .allSatisfy(
+                        m ->
+                                assertThat(m.getImageUrl())
+                                        .startsWith("/api/v1/public/seed-media/merit-properties/"));
+
+        // The three apartment types are properties of the company, each with its floor plan.
+        var units = propertyRepository.findByRealEstateCompanyId(merit.getId());
+        assertThat(units).hasSize(3);
+        assertThat(units).extracting(u -> u.getBedrooms()).containsExactlyInAnyOrder(1, 2, 3);
+        assertThat(units)
+                .allSatisfy(
+                        u -> {
+                            assertThat(u.getPriceETB()).isNull(); // the company publishes no price
+                            assertThat(
+                                            mediaRepository.findByPropertyIdOrderByDisplayOrderAsc(
+                                                    u.getId()))
+                                    .hasSize(1);
+                        });
+
+        // Its primary user signs in with the company email and the default password.
+        Organization reloaded = organizations.findById(merit.getId()).orElseThrow();
+        var primary = reloaded.getPrimaryContact();
+        assertThat(primary).isNotNull();
+        assertThat(primary.getEmail()).isEqualTo("contact@meritproperties.et");
+        assertThat(passwordEncoder.matches("Ethiobuildconnect@expo", primary.getPasswordHash()))
+                .isTrue();
+        // A company with no email signs in by phone; one with neither gets no account.
+        Organization blue =
+                organizations.findByRegistrationNumber("CONFIRMED-blue-power-cable").orElseThrow();
+        assertThat(blue.getPrimaryContact()).isNotNull();
+        assertThat(blue.getPrimaryContact().getEmail()).isNull();
+        assertThat(
+                        organizations
+                                .findByRegistrationNumber("CONFIRMED-wise-plc")
+                                .orElseThrow()
+                                .getPrimaryContact())
+                .isNull();
+
+        // Documents: placeholders, approved, and no number invented.
+        assertThat(reloaded.getTinRegistration()).endsWith("/placeholder/document.png");
+        assertThat(reloaded.getLicenseReviewStatus())
+                .isEqualTo(
+                        com.housingplatform.identity.domain.OrganizationDocumentReviewStatus
+                                .APPROVED);
+        assertThat(reloaded.getTinNumber()).isNull();
+
+        // Loading again changes nothing: no second picture, property or user, and no password
+        // reset.
+        primary.setPasswordHash(passwordEncoder.encode("Changed-by-the-company-1"));
+        userRepository.saveAndFlush(primary);
+        long media = mediaRepository.count();
+        long props = propertyRepository.count();
+        long users = userRepository.count();
+        Report second = seed.apply();
+        assertThat(mediaRepository.count()).isEqualTo(media);
+        assertThat(propertyRepository.count()).isEqualTo(props);
+        assertThat(userRepository.count()).isEqualTo(users);
+        assertThat(
+                        passwordEncoder.matches(
+                                "Changed-by-the-company-1",
+                                userRepository
+                                        .findById(primary.getId())
+                                        .orElseThrow()
+                                        .getPasswordHash()))
+                .isTrue();
+        assertThat(second.details()).allSatisfy(d -> assertThat(d.imagesAdded()).isZero());
+    }
+
     @Test
     void loadsEveryCompanyOnTheListWithItsReservationAndBoothsAndIsRepeatable() {
         fixtures();
@@ -350,16 +464,26 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                             .getBasePrice();
             CompanyReport d = byKey.get(company.getKey());
             assertThat(d.amount()).isEqualByComparingTo(price);
-            assertThat(d.application()).isEqualTo("PENDING");
+            assertThat(d.application()).isEqualTo("APPROVED");
             Organization o =
                     organizations
                             .findByRegistrationNumber("CONFIRMED-" + company.getKey())
                             .orElseThrow();
             var apps = applicationRepository.findByOrganizationIdOrderByCreatedAtDesc(o.getId());
-            assertThat(apps).hasSize(1);
-            assertThat(apps.get(0).getAmount()).isEqualByComparingTo(price);
-            assertThat(apps.get(0).getSponsorship().getType()).isEqualTo(company.getSponsorTier());
-            assertThat(apps.get(0).getReservationId()).isNotNull();
+            var approved =
+                    apps.stream()
+                            .filter(
+                                    a ->
+                                            a.getStatus()
+                                                    == com.housingplatform.identity.domain
+                                                            .SponsorshipApplication
+                                                            .ApplicationStatus.APPROVED)
+                            .toList();
+            assertThat(approved).hasSize(1);
+            assertThat(approved.get(0).getAmount()).isEqualByComparingTo(price);
+            assertThat(approved.get(0).getSponsorship().getType())
+                    .isEqualTo(company.getSponsorTier());
+            assertThat(approved.get(0).getReservationId()).isNotNull();
         }
 
         Organization merit =
@@ -383,7 +507,7 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
         assertThat(blueNile.getName())
                 .isEqualTo("Power Blue Nile Cable and Wire Manufacturing PLC");
         assertThat(blueNile.getStatus()).isEqualTo(Organization.OrganizationStatus.APPROVED);
-        assertThat(byKey.get("blue-power-cable").listingsAdded()).isEqualTo(4);
+        assertThat(byKey.get("blue-power-cable").listingsAdded()).isEqualTo(5);
 
         // Real offers are listed with no invented price.
         Organization hast =
@@ -396,7 +520,7 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                             assertThat(l.getPriceModel().name()).isEqualTo("ON_REQUEST");
                             assertThat(l.getStatus().name()).isEqualTo("PUBLISHED");
                         });
-        assertThat(byKey.get("elfro").listingsAdded()).isEqualTo(4);
+        assertThat(byKey.get("elfro").listingsAdded()).isEqualTo(5);
         assertThat(byKey.get("midroc-construction").listingsAdded()).isEqualTo(2);
         assertThat(byKey.get("gemshu-beyene-construction").listingsAdded()).isEqualTo(2);
         // No project publishes floors, units, type and status together, so none is guessed.
@@ -472,7 +596,7 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                         d -> {
                             assertThat(d.reservation()).startsWith("RSV-");
                             assertThat(d.amount()).isPositive();
-                            assertThat(d.application()).isEqualTo("PENDING");
+                            assertThat(d.application()).isEqualTo("APPROVED");
                         });
         assertThat(organizations.count()).isEqualTo(orgsBefore);
 
