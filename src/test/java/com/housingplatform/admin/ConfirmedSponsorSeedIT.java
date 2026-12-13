@@ -33,6 +33,9 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
     @Autowired BoothRepository booths;
     @Autowired MarketListingRepository listings;
 
+    @Autowired
+    com.housingplatform.identity.repository.SponsorshipApplicationRepository applicationRepository;
+
     private void ensurePackage(Sponsorship.SponsorshipType type, String price) {
         boolean present =
                 packages.findAll().stream()
@@ -116,6 +119,30 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                         "gemshu-beyene-construction");
         // Every company has a reservation; none of the data is flagged as sample.
         assertThat(first.details()).allSatisfy(d -> assertThat(d.reservation()).startsWith("RSV-"));
+
+        // Each has a reservation and an application for the amount of its tier's package.
+        for (var company : seed.read().getCompanies()) {
+            BigDecimal price =
+                    packages.findAll().stream()
+                            .filter(p -> p.getType() == company.getSponsorTier())
+                            .filter(p -> p.getStatus() == Sponsorship.SponsorshipStatus.ACTIVE)
+                            .filter(p -> p.getPartnerRole() == Sponsorship.PartnerRole.SPONSOR)
+                            .findFirst()
+                            .orElseThrow()
+                            .getBasePrice();
+            CompanyReport d = byKey.get(company.getKey());
+            assertThat(d.amount()).isEqualByComparingTo(price);
+            assertThat(d.application()).isEqualTo("PENDING");
+            Organization o =
+                    organizations
+                            .findByRegistrationNumber("CONFIRMED-" + company.getKey())
+                            .orElseThrow();
+            var apps = applicationRepository.findByOrganizationIdOrderByCreatedAtDesc(o.getId());
+            assertThat(apps).hasSize(1);
+            assertThat(apps.get(0).getAmount()).isEqualByComparingTo(price);
+            assertThat(apps.get(0).getSponsorship().getType()).isEqualTo(company.getSponsorTier());
+            assertThat(apps.get(0).getReservationId()).isNotNull();
+        }
 
         Organization merit =
                 organizations.findByRegistrationNumber("CONFIRMED-merit-properties").orElseThrow();
@@ -223,7 +250,12 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
         assertThat(status.companies()).isEqualTo(8);
         assertThat(status.loaded()).isEqualTo(8);
         assertThat(status.details())
-                .allSatisfy(d -> assertThat(d.reservation()).startsWith("RSV-"));
+                .allSatisfy(
+                        d -> {
+                            assertThat(d.reservation()).startsWith("RSV-");
+                            assertThat(d.amount()).isPositive();
+                            assertThat(d.application()).isEqualTo("PENDING");
+                        });
         assertThat(organizations.count()).isEqualTo(orgsBefore);
 
         // Loading with approval publishes the one company that was held back as pending.

@@ -7,6 +7,7 @@ import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.OrganizationContact;
 import com.housingplatform.identity.domain.OrganizationPhone;
 import com.housingplatform.identity.domain.Sponsorship;
+import com.housingplatform.identity.domain.SponsorshipApplication;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.SponsorshipRepository;
 import com.housingplatform.market.domain.MarketCategory;
@@ -64,6 +65,8 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
     private final MarketCategoryService categories;
     private final ReservationOrganizationLinker linker;
     private final ReservationApplicationSync applications;
+    private final com.housingplatform.identity.repository.SponsorshipApplicationRepository
+            applicationRepository;
     private final ObjectMapper json = new ObjectMapper();
 
     // ---------------------------------------------------------------- loading
@@ -117,7 +120,16 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                 notes.add("Not loaded: the company on the list could not be identified yet");
                 details.add(
                         new CompanyReport(
-                                c.getKey(), c.getName(), "skipped", 0, 0, null, List.of(), notes));
+                                c.getKey(),
+                                c.getName(),
+                                "skipped",
+                                0,
+                                0,
+                                null,
+                                List.of(),
+                                notes,
+                                null,
+                                null));
                 continue;
             }
             require(c.getKey(), "key");
@@ -144,7 +156,9 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                             addedListings,
                             r == null ? null : r.getReference(),
                             held,
-                            notes));
+                            notes,
+                            r == null ? null : r.getAmount(),
+                            r == null ? null : applicationStatus(r, notes)));
         }
         log.info(
                 "Confirmed sponsors loaded: {} companies, {} organizations created",
@@ -186,7 +200,12 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                                                             .map(Booth::getCode)
                                                             .sorted()
                                                             .toList())
-                                    .orElse(List.of())));
+                                    .orElse(List.of()),
+                            r.map(SponsorshipReservation::getAmount).orElse(null),
+                            r.map(SponsorshipReservation::getAmountPaid).orElse(null),
+                            r.flatMap(this::application)
+                                    .map(a -> a.getStatus().name())
+                                    .orElse(null)));
         }
         return new SeedStatus(out.size(), loaded, out);
     }
@@ -206,6 +225,37 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                             + st.name().toLowerCase(Locale.ROOT)
                             + "; change that on the Organizations page first");
         }
+    }
+
+    private Optional<Sponsorship> tierPackage(Company c) {
+        return sponsorships.findAll().stream()
+                .filter(s -> s.getType() == c.getSponsorTier())
+                .filter(s -> s.getStatus() == Sponsorship.SponsorshipStatus.ACTIVE)
+                .filter(s -> s.getPartnerRole() == Sponsorship.PartnerRole.SPONSOR)
+                .findFirst();
+    }
+
+    /** The application that follows the reservation; a note says so when there is none. */
+    private String applicationStatus(SponsorshipReservation r, List<String> notes) {
+        Optional<SponsorshipApplication> app = application(r);
+        if (app.isEmpty()) {
+            notes.add(
+                    "No sponsorship application could be filed for reservation "
+                            + r.getReference());
+            return null;
+        }
+        return app.get().getStatus().name();
+    }
+
+    private Optional<SponsorshipApplication> application(SponsorshipReservation r) {
+        if (r.getOrganization() == null) return Optional.empty();
+        List<SponsorshipApplication> all =
+                applicationRepository.findByOrganizationIdOrderByCreatedAtDesc(
+                        r.getOrganization().getId());
+        return all.stream()
+                .filter(a -> r.getId().equals(a.getReservationId()))
+                .findFirst()
+                .or(() -> all.stream().findFirst());
     }
 
     private Optional<Organization> find(Company c) {
@@ -348,14 +398,46 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                 reservations.findByOrganizationIdOrderByCreatedAtDesc(org.getId()).stream()
                         .filter(r -> r.getStatus().open())
                         .findFirst();
-        if (open.isPresent()) return open.get();
+        if (open.isPresent()) {
+            SponsorshipReservation r = open.get();
+            // A reservation this load created follows the tier's package price; one the company
+            // made itself is theirs and is only reported.
+            Optional<Sponsorship> tier = tierPackage(c);
+            if (tier.isPresent() && tier.get().getBasePrice() != null) {
+                BigDecimal price = tier.get().getBasePrice();
+                boolean differs = r.getAmount() == null || r.getAmount().compareTo(price) != 0;
+                if (differs && SOURCE.equals(r.getSource())) {
+                    r.setSponsorship(tier.get());
+                    r.setPackageName(tier.get().getName());
+                    r.setPackageType(tier.get().getType().name());
+                    r.setAmount(price);
+                    r = reservations.save(r);
+                    notes.add(
+                            "Reservation amount set to the "
+                                    + c.getSponsorTier()
+                                    + " package price");
+                } else if (differs) {
+                    notes.add(
+                            "The company's own reservation "
+                                    + r.getReference()
+                                    + " is for "
+                                    + (r.getAmount() == null
+                                            ? "no amount"
+                                            : r.getAmount().toBigInteger() + " ETB")
+                                    + ", not the "
+                                    + c.getSponsorTier()
+                                    + " package price of "
+                                    + price.toBigInteger()
+                                    + " ETB; it was left as it is");
+                }
+            }
+            // Makes sure the application that follows the reservation exists.
+            applications.sync(r);
+            return r;
+        }
 
         Sponsorship pkg =
-                sponsorships.findAll().stream()
-                        .filter(s -> s.getType() == c.getSponsorTier())
-                        .filter(s -> s.getStatus() == Sponsorship.SponsorshipStatus.ACTIVE)
-                        .filter(s -> s.getPartnerRole() == Sponsorship.PartnerRole.SPONSOR)
-                        .findFirst()
+                tierPackage(c)
                         .orElseThrow(
                                 () ->
                                         new BusinessException(

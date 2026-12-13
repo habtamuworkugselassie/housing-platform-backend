@@ -98,7 +98,11 @@ public final class ConfirmedSponsorSeedDtos {
             int listingsAdded,
             String reservation,
             List<String> booths,
-            List<String> notes) {}
+            List<String> notes,
+            /** What the reservation is for, taken from the package of the company's tier. */
+            BigDecimal amount,
+            /** Status of the sponsorship application that follows the reservation, if any. */
+            String application) {}
 
     public record Report(int companies, int organizationsCreated, List<CompanyReport> details) {}
 
@@ -112,7 +116,10 @@ public final class ConfirmedSponsorSeedDtos {
             String tier,
             String reservation,
             String reservationStatus,
-            List<String> booths) {}
+            List<String> booths,
+            BigDecimal amount,
+            BigDecimal amountPaid,
+            String application) {}
 
     public record SeedStatus(int companies, int loaded, List<CompanyStatus> details) {}
 }
