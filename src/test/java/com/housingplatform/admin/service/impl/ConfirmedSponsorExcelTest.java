@@ -56,6 +56,28 @@ class ConfirmedSponsorExcelTest {
         }
     }
 
+    @Test
+    void theTemplateCarriesInstructionsAndDropdownsAndStillReadsBack() throws Exception {
+        byte[] xlsx =
+                ConfirmedSponsorExcel.write(
+                        json(), java.util.List.of("materials-cement", "services-design"));
+        try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
+            assertThat(wb.getSheetAt(0).getSheetName()).isEqualTo("Instructions");
+            assertThat(wb.getSheet("Instructions").getRow(0).getCell(0).getStringCellValue())
+                    .contains("How to use");
+            // type, status, sponsorTier, reservationStatus
+            assertThat(wb.getSheet("Companies").getDataValidations()).hasSize(4);
+            assertThat(wb.getSheet("Projects").getDataValidations()).hasSize(2);
+            assertThat(wb.getSheet("Offers").getDataValidations()).hasSize(1);
+            assertThat(wb.getSheet("Lists").getRow(1).getCell(0).getStringCellValue())
+                    .isEqualTo("materials-cement");
+            // The workbook opens on the sheet to fill in.
+            assertThat(wb.getActiveSheetIndex()).isEqualTo(wb.getSheetIndex("Companies"));
+        }
+        assertThat(ConfirmedSponsorExcel.read(new ByteArrayInputStream(xlsx)).getCompanies())
+                .hasSameSizeAs(json().getCompanies());
+    }
+
     private byte[] workbook(String[] head, String[]... rows) throws Exception {
         try (XSSFWorkbook wb = new XSSFWorkbook();
                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {

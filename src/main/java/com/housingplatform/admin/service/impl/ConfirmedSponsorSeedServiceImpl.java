@@ -104,8 +104,11 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
     }
 
     @Override
+    @Transactional(readOnly = true)
     public byte[] template() {
-        return ConfirmedSponsorExcel.write(read());
+        List<String> slugs = new ArrayList<>();
+        collectSlugs(categories.tree(false), slugs);
+        return ConfirmedSponsorExcel.write(read(), slugs);
     }
 
     @Override
@@ -211,6 +214,16 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                                     .orElse(null)));
         }
         return new SeedStatus(out.size(), loaded, out);
+    }
+
+    private static void collectSlugs(
+            List<com.housingplatform.market.dto.MarketDtos.CategoryResponse> nodes,
+            List<String> out) {
+        if (nodes == null) return;
+        for (var n : nodes) {
+            out.add(n.getSlug());
+            collectSlugs(n.getChildren(), out);
+        }
     }
 
     private void approve(Organization org, List<String> notes) {

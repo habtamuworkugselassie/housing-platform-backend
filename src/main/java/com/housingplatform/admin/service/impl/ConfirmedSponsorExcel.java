@@ -22,10 +22,13 @@ import java.util.Map;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.DataValidation;
+import org.apache.poi.ss.usermodel.DataValidationHelper;
 import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.util.CellRangeAddressList;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 /**
@@ -39,6 +42,15 @@ final class ConfirmedSponsorExcel {
     static final String COMPANIES = "Companies";
     static final String OFFERS = "Offers";
     static final String PROJECTS = "Projects";
+    static final String INSTRUCTIONS = "Instructions";
+    static final String LISTS = "Lists";
+
+    /** Dropdowns cover this many rows under the headings. */
+    private static final int LAST_ROW = 1000;
+
+    private static final String[] RESERVATION_STATUSES = {
+        "REQUESTED", "AGREEMENT_SENT", "SIGNED", "DEPOSIT_PAID", "PAID"
+    };
 
     static final List<String> COMPANY_COLUMNS =
             List.of(
@@ -287,7 +299,16 @@ final class ConfirmedSponsorExcel {
 
     // ---------------------------------------------------------------- writing
 
+    /** The list as a workbook, with an instructions sheet and dropdowns; no category list. */
     static byte[] write(SeedFile file) {
+        return write(file, List.of());
+    }
+
+    /**
+     * The list as a workbook to edit and upload. {@code categories} are the marketplace category
+     * slugs an offer may use: they fill the dropdown on the Offers sheet.
+     */
+    static byte[] write(SeedFile file, List<String> categories) {
         try (Workbook wb = new XSSFWorkbook();
                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             CellStyle bold = wb.createCellStyle();
@@ -295,6 +316,7 @@ final class ConfirmedSponsorExcel {
             f.setBold(true);
             bold.setFont(f);
 
+            instructions(wb, bold);
             Sheet cs = sheet(wb, COMPANIES, COMPANY_COLUMNS, bold);
             Sheet os = sheet(wb, OFFERS, OFFER_COLUMNS, bold);
             Sheet ps = sheet(wb, PROJECTS, PROJECT_COLUMNS, bold);
@@ -353,10 +375,192 @@ final class ConfirmedSponsorExcel {
                             p.getAmenities());
                 }
             }
+            dropdown(
+                    cs,
+                    COMPANY_COLUMNS.indexOf("type"),
+                    names(Organization.OrganizationType.values()));
+            dropdown(
+                    cs,
+                    COMPANY_COLUMNS.indexOf("status"),
+                    names(Organization.OrganizationStatus.values()));
+            dropdown(
+                    cs,
+                    COMPANY_COLUMNS.indexOf("sponsorTier"),
+                    names(Sponsorship.SponsorshipType.values()));
+            dropdown(cs, COMPANY_COLUMNS.indexOf("reservationStatus"), RESERVATION_STATUSES);
+            dropdown(
+                    ps,
+                    PROJECT_COLUMNS.indexOf("buildingType"),
+                    names(Building.BuildingType.values()));
+            dropdown(
+                    ps, PROJECT_COLUMNS.indexOf("status"), names(Building.BuildingStatus.values()));
+            if (!categories.isEmpty()) {
+                // Too many for an inline list: they live on their own sheet and the dropdown points
+                // there.
+                Sheet lists = wb.createSheet(LISTS);
+                lists.createRow(0).createCell(0).setCellValue("Offer categories");
+                lists.getRow(0).getCell(0).setCellStyle(bold);
+                for (int i = 0; i < categories.size(); i++) {
+                    lists.createRow(i + 1).createCell(0).setCellValue(categories.get(i));
+                }
+                lists.setColumnWidth(0, 40 * 256);
+                DataValidationHelper h = os.getDataValidationHelper();
+                DataValidation v =
+                        h.createValidation(
+                                h.createFormulaListConstraint(
+                                        LISTS + "!$A$2:$A$" + (categories.size() + 1)),
+                                new CellRangeAddressList(
+                                        1,
+                                        LAST_ROW,
+                                        OFFER_COLUMNS.indexOf("category"),
+                                        OFFER_COLUMNS.indexOf("category")));
+                v.setShowErrorBox(true);
+                os.addValidationData(v);
+            }
+            wb.setActiveSheet(wb.getSheetIndex(COMPANIES));
+            wb.setSelectedTab(wb.getSheetIndex(COMPANIES));
             wb.write(out);
             return out.toByteArray();
         } catch (IOException e) {
             throw new IllegalStateException("Could not write the workbook", e);
+        }
+    }
+
+    private static String[] names(Enum<?>[] values) {
+        return Arrays.stream(values).map(Enum::name).toArray(String[]::new);
+    }
+
+    /** A pick-list on every data row of a column; a value typed by hand is still accepted. */
+    private static void dropdown(Sheet s, int column, String[] values) {
+        DataValidationHelper h = s.getDataValidationHelper();
+        DataValidation v =
+                h.createValidation(
+                        h.createExplicitListConstraint(values),
+                        new CellRangeAddressList(1, LAST_ROW, column, column));
+        v.setShowErrorBox(true);
+        s.addValidationData(v);
+    }
+
+    private static void instructions(Workbook wb, CellStyle bold) {
+        Sheet s = wb.createSheet(INSTRUCTIONS);
+        s.setColumnWidth(0, 26 * 256);
+        s.setColumnWidth(1, 14 * 256);
+        s.setColumnWidth(2, 110 * 256);
+        String[][] lines = {
+            {"How to use this workbook", "", ""},
+            {
+                "",
+                "",
+                "Fill in the Companies sheet, one row per company. Offers and Projects are optional sheets; each of their rows names its company by key or exact name."
+            },
+            {
+                "",
+                "",
+                "Keep the heading row. The rows already there are the current list: edit them, add rows under them, or delete the ones you do not want loaded."
+            },
+            {
+                "",
+                "",
+                "Upload the file on the Seed data page. If any row is wrong nothing is loaded and the message names the sheet and row."
+            },
+            {
+                "",
+                "",
+                "Loading is safe to repeat: a company already on the platform is left as it is and only what is missing is added. No email is sent."
+            },
+            {"", "", ""},
+            {"Companies", "", ""},
+            {
+                "key",
+                "optional",
+                "Stable identifier, lower-case with dashes (merit-properties). Left empty, it is made from the name. Never change it once loaded."
+            },
+            {"name", "required", "The company's registered name."},
+            {
+                "type",
+                "required",
+                "Pick from the list: "
+                        + String.join(", ", names(Organization.OrganizationType.values()))
+                        + "."
+            },
+            {
+                "status",
+                "optional",
+                "APPROVED (public) when empty. PENDING_APPROVAL keeps the company unpublished while it holds its booth."
+            },
+            {
+                "sponsorTier",
+                "optional",
+                "The package the company confirmed: "
+                        + String.join(", ", names(Sponsorship.SponsorshipType.values()))
+                        + ". Without it no reservation or application is created."
+            },
+            {
+                "reservationStatus",
+                "optional",
+                "SIGNED when empty. One of " + String.join(", ", RESERVATION_STATUSES) + "."
+            },
+            {
+                "amount",
+                "optional",
+                "What the company agreed to pay, in ETB. Empty: the price of the tier's package is used."
+            },
+            {
+                "amountPaid",
+                "optional",
+                "What has been paid so far, in ETB. Ignored when reservationStatus is PAID (the full amount counts as paid)."
+            },
+            {
+                "booths",
+                "optional",
+                "Booth codes from the floor plan, separated by commas: C101, C102. A booth someone else holds is reported so it can be released."
+            },
+            {
+                "email",
+                "optional",
+                "Contact email. Without it the reservation has no contact email."
+            },
+            {"phones", "optional", "Written as +251…, separated by commas when there are several."},
+            {"website … youtubeUrl", "optional", "Full addresses starting with https://."},
+            {"address, city, country", "optional", "Country is Ethiopia when empty."},
+            {"description", "optional", "Shown on the company's public profile."},
+            {"", "", ""},
+            {
+                "Offers",
+                "",
+                "A product line or service; loaded as a marketplace listing with the price on request."
+            },
+            {"company", "required", "The company's key or exact name from the Companies sheet."},
+            {
+                "category",
+                "required",
+                "Pick from the list (the "
+                        + LISTS
+                        + " sheet holds the marketplace categories). The category must be open to the company's type."
+            },
+            {"title", "required", "Name of the product line or service."},
+            {"description, brand", "optional", ""},
+            {"", "", ""},
+            {"Projects", "", "A development of a real estate company; loaded as a building."},
+            {"company", "required", "The company's key or exact name from the Companies sheet."},
+            {"name", "required", "Name of the project."},
+            {
+                "buildingType",
+                "needed",
+                "Pick from the list. A project is loaded as a building only when buildingType, status, totalFloors and totalUnits are all filled in."
+            },
+            {"status", "needed", "Construction status; pick from the list."},
+            {"totalFloors, totalUnits", "needed", "Whole numbers."},
+            {
+                "address, city, description, amenities",
+                "optional",
+                "City is Addis Ababa when empty."
+            },
+        };
+        for (int i = 0; i < lines.length; i++) {
+            Row r = s.createRow(i);
+            for (int c = 0; c < 3; c++) r.createCell(c).setCellValue(lines[i][c]);
+            if (lines[i][1].isEmpty() && !lines[i][0].isEmpty()) r.getCell(0).setCellStyle(bold);
         }
     }
 
