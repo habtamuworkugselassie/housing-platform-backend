@@ -14,6 +14,7 @@ import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.market.domain.*;
 import com.housingplatform.market.dto.SampleDataSummary;
 import com.housingplatform.market.dto.SampleDeveloperSummary;
+import com.housingplatform.market.dto.SamplePreview;
 import com.housingplatform.market.repository.*;
 import com.housingplatform.market.service.MarketCategoryService;
 import com.housingplatform.market.service.MarketListingService;
@@ -1043,16 +1044,110 @@ public class MarketSampleDataServiceImpl implements MarketSampleDataService {
         return o;
     }
 
+    /**
+     * The sample organizations and tenders to delete, and what is kept because customers used it.
+     */
+    private record Plan(
+            List<Organization> remove, Set<UUID> keepTenders, List<SamplePreview.Kept> kept) {}
+
+    private boolean isSampleOrg(Organization o) {
+        return o != null
+                && o.getRegistrationNumber() != null
+                && o.getRegistrationNumber().startsWith(REG_PREFIX);
+    }
+
+    private Plan plan() {
+        UUID sampleBuyer = users.findByEmail(BUYER_EMAIL).map(User::getId).orElse(null);
+        List<Organization> all =
+                organizations.findAll().stream().filter(this::isSampleOrg).toList();
+        List<Organization> remove = new ArrayList<>();
+        List<SamplePreview.Kept> kept = new ArrayList<>();
+        Set<UUID> keepTenders = new HashSet<>();
+        for (Organization o : all) {
+            long realOrders =
+                    orders.findBySellerIdOrderByCreatedAtDesc(o.getId()).stream()
+                            .filter(
+                                    x ->
+                                            x.getProjectId() == null
+                                                    && !Objects.equals(
+                                                            x.getBuyerUserId(), sampleBuyer))
+                            .count();
+            long realQuotes =
+                    quoteRequests.findBySellerIdOrderByCreatedAtDesc(o.getId()).stream()
+                            .filter(q -> !Objects.equals(q.getBuyerUserId(), sampleBuyer))
+                            .count();
+            if (realOrders + realQuotes > 0) {
+                kept.add(
+                        new SamplePreview.Kept(
+                                "organization",
+                                o.getName(),
+                                realOrders
+                                        + " order(s) and "
+                                        + realQuotes
+                                        + " quote request(s) submitted by real customers"));
+            } else {
+                remove.add(o);
+            }
+        }
+        for (Tender t : tenders.findAll()) {
+            boolean sampleDev = isSampleOrg(t.getDeveloper());
+            boolean sampleNote =
+                    t.getHistory().stream().anyMatch(h -> "Published (sample)".equals(h.getNote()));
+            if (!sampleDev && !sampleNote) continue;
+            long realBids =
+                    bids.findByTenderIdOrderBySubmittedAtAsc(t.getId()).stream()
+                            .filter(b -> !isSampleOrg(b.getBidder()))
+                            .count();
+            if (realBids > 0) {
+                keepTenders.add(t.getId());
+                kept.add(
+                        new SamplePreview.Kept(
+                                "tender",
+                                t.getTitle(),
+                                realBids + " bid(s) submitted by real companies"));
+            }
+        }
+        // A tender that stays needs the sample developer that posted it.
+        for (Tender t : tenders.findAll()) {
+            if (keepTenders.contains(t.getId())
+                    && remove.removeIf(o -> o.getId().equals(t.getDeveloper().getId()))) {
+                kept.add(
+                        new SamplePreview.Kept(
+                                "organization",
+                                t.getDeveloper().getName(),
+                                "posted a tender that real companies have bid on"));
+            }
+        }
+        return new Plan(remove, keepTenders, kept);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SamplePreview preview() {
+        Plan plan = plan();
+        int lst = 0, tnd = 0, bd = 0, qr = 0, od = 0;
+        for (Organization o : plan.remove()) {
+            lst += listings.findByOrganizationIdOrderByUpdatedAtDesc(o.getId()).size();
+            qr += quoteRequests.findBySellerIdOrderByCreatedAtDesc(o.getId()).size();
+            od += orders.findBySellerIdOrderByCreatedAtDesc(o.getId()).size();
+        }
+        for (Tender t : tenders.findAll()) {
+            boolean sampleDev = isSampleOrg(t.getDeveloper());
+            boolean sampleNote =
+                    t.getHistory().stream().anyMatch(h -> "Published (sample)".equals(h.getNote()));
+            if ((!sampleDev && !sampleNote) || plan.keepTenders().contains(t.getId())) continue;
+            tnd++;
+            bd += bids.findByTenderIdOrderBySubmittedAtAsc(t.getId()).size();
+        }
+        return new SamplePreview(
+                new SampleDataSummary(plan.remove().size(), lst, qr, od, tnd, bd), plan.kept());
+    }
+
     @Override
     @Transactional
     public SampleDataSummary remove() {
-        List<Organization> sample =
-                organizations.findAll().stream()
-                        .filter(
-                                o ->
-                                        o.getRegistrationNumber() != null
-                                                && o.getRegistrationNumber().startsWith(REG_PREFIX))
-                        .toList();
+        Plan plan = plan();
+        List<Organization> sample = plan.remove();
         int lst = 0, tnd = 0, bd = 0, qr = 0, od = 0;
         // Developer demo: product orders tied to sample projects, then their bills and projects.
         for (ConstructionProject p : projects.findAll()) {
@@ -1072,12 +1167,10 @@ public class MarketSampleDataServiceImpl implements MarketSampleDataService {
         // a
         // pre-existing sample developer.
         for (Tender t : tenders.findAll()) {
-            boolean sampleDev =
-                    t.getDeveloper().getRegistrationNumber() != null
-                            && t.getDeveloper().getRegistrationNumber().startsWith(REG_PREFIX);
+            boolean sampleDev = isSampleOrg(t.getDeveloper());
             boolean sampleNote =
                     t.getHistory().stream().anyMatch(h -> "Published (sample)".equals(h.getNote()));
-            if (!sampleDev && !sampleNote) continue;
+            if ((!sampleDev && !sampleNote) || plan.keepTenders().contains(t.getId())) continue;
             bd += bids.findByTenderIdOrderBySubmittedAtAsc(t.getId()).size();
             bids.deleteAll(bids.findByTenderIdOrderBySubmittedAtAsc(t.getId()));
             questions.deleteAll(questions.findByTenderIdOrderByAskedAtAsc(t.getId()));

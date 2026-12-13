@@ -57,6 +57,12 @@ public final class ConfirmedSponsorSeedDtos {
         /** REQUESTED, AGREEMENT_SENT, SIGNED, DEPOSIT_PAID or PAID; SIGNED when absent. */
         private String reservationStatus;
 
+        /**
+         * What the company agreed to pay. When absent the price of the tier's package is used; when
+         * given, it is used for the reservation and its application as it is.
+         */
+        private BigDecimal amount;
+
         private BigDecimal amountPaid;
         private List<String> booths = new ArrayList<>();
         private List<Project> projects = new ArrayList<>();
@@ -98,7 +104,33 @@ public final class ConfirmedSponsorSeedDtos {
             int listingsAdded,
             String reservation,
             List<String> booths,
-            List<String> notes) {}
+            List<String> notes,
+            /** What the reservation is for, taken from the package of the company's tier. */
+            BigDecimal amount,
+            /** Status of the sponsorship application that follows the reservation, if any. */
+            String application,
+            /** Booths on the list that someone else holds: release them and load again. */
+            List<BlockedBooth> blockedBooths) {}
+
+    /** A booth the company should get but another reservation (or a block) occupies. */
+    public record BlockedBooth(String code, String status, String heldBy, String heldByCompany) {}
 
     public record Report(int companies, int organizationsCreated, List<CompanyReport> details) {}
+
+    /** One company of the file and whether it is already on the platform. */
+    public record CompanyStatus(
+            String key,
+            String name,
+            boolean seed,
+            boolean loaded,
+            String organizationStatus,
+            String tier,
+            String reservation,
+            String reservationStatus,
+            List<String> booths,
+            BigDecimal amount,
+            BigDecimal amountPaid,
+            String application) {}
+
+    public record SeedStatus(int companies, int loaded, List<CompanyStatus> details) {}
 }

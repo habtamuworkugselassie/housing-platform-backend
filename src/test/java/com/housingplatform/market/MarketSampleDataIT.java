@@ -35,6 +35,55 @@ class MarketSampleDataIT extends BaseIntegrationTest {
     @Autowired BillOfQuantitiesRepository boqs;
     @Autowired ProductOrderRepository orders;
 
+    @Autowired com.housingplatform.market.repository.QuoteRequestRepository quoteRequests;
+    @Autowired com.housingplatform.market.repository.MarketListingRepository marketListings;
+
+    @Test
+    void removingSampleDataKeepsWhatRealCustomersSubmittedAndRealOrganizations() {
+        // A real organization (even a pending one) is not sample data.
+        Organization pending =
+                organizations.save(
+                        Organization.builder()
+                                .name("Real Pending Builders")
+                                .registrationNumber("REAL-PENDING-1")
+                                .type(Organization.OrganizationType.CONTRACTOR)
+                                .status(Organization.OrganizationStatus.PENDING_APPROVAL)
+                                .build());
+        sample.seed();
+        // A real customer asks a sample seller for a quote.
+        var listing =
+                marketListings.findAll().stream()
+                        .filter(l -> l.getOrganization().getRegistrationNumber() != null)
+                        .filter(
+                                l ->
+                                        l.getOrganization()
+                                                .getRegistrationNumber()
+                                                .startsWith("SAMPLE-MKT-"))
+                        .findFirst()
+                        .orElseThrow();
+        String keptName = listing.getOrganization().getName();
+        quoteRequests.saveAndFlush(
+                com.housingplatform.market.domain.QuoteRequest.builder()
+                        .listing(listing)
+                        .seller(listing.getOrganization())
+                        .buyerUserId(java.util.UUID.randomUUID())
+                        .message("Real customer enquiry")
+                        .build());
+
+        var preview = sample.preview();
+        assertThat(preview.kept()).extracting(k -> k.name()).contains(keptName);
+
+        sample.remove();
+
+        assertThat(organizations.findById(pending.getId())).isPresent();
+        assertThat(quoteRequests.count()).isEqualTo(1);
+        assertThat(
+                        organizations.findAll().stream()
+                                .filter(o -> o.getName().equals(keptName))
+                                .count())
+                .isEqualTo(1);
+    }
+
     @Test
     void seedsListingsQuotesOrdersAndTendersThenRemovesThem() {
         long orgsBefore = organizations.count();
