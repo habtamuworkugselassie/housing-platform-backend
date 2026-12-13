@@ -366,14 +366,38 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                                 assertThat(m.getImageUrl())
                                         .startsWith("/api/v1/public/seed-media/merit-properties/"));
 
-        // The three apartment types are properties of the company, each with its floor plan.
+        // The company publishes no price: the three apartment types load with the placeholder
+        // price, each reported, and loading again adds no second copy.
+        assertThat(propertyRepository.findByRealEstateCompanyId(merit.getId()))
+                .hasSize(3)
+                .allSatisfy(u -> assertThat(u.getPriceETB()).isEqualByComparingTo("1"));
+        assertThat(
+                        first.details().stream()
+                                .filter(d -> d.key().equals("merit-properties"))
+                                .findFirst()
+                                .orElseThrow()
+                                .notes())
+                .filteredOn(n -> n.contains("placeholder price"))
+                .hasSize(3);
+        seed.apply();
+        assertThat(propertyRepository.findByRealEstateCompanyId(merit.getId())).hasSize(3);
+
+        // Once the list carries a price, it replaces the placeholder.
+        var priced = seed.read();
+        priced.getCompanies().stream()
+                .filter(c -> c.getKey().equals("merit-properties"))
+                .findFirst()
+                .orElseThrow()
+                .getProperties()
+                .forEach(u -> u.setPriceEtb(new BigDecimal("9500000")));
+        seed.apply(priced, false);
         var units = propertyRepository.findByRealEstateCompanyId(merit.getId());
         assertThat(units).hasSize(3);
         assertThat(units).extracting(u -> u.getBedrooms()).containsExactlyInAnyOrder(1, 2, 3);
         assertThat(units)
                 .allSatisfy(
                         u -> {
-                            assertThat(u.getPriceETB()).isNull(); // the company publishes no price
+                            assertThat(u.getPriceETB()).isEqualByComparingTo("9500000");
                             assertThat(
                                             mediaRepository.findByPropertyIdOrderByDisplayOrderAsc(
                                                     u.getId()))
@@ -427,6 +451,43 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                                         .getPasswordHash()))
                 .isTrue();
         assertThat(second.details()).allSatisfy(d -> assertThat(d.imagesAdded()).isZero());
+    }
+
+    @Test
+    void loadingOverCompaniesWhoseApplicationsAreStillWaitingApprovesThemInPlace() {
+        fixtures();
+        seed.apply();
+        // As an earlier load left them: the application filed but not yet approved.
+        var all =
+                applicationRepository.findAll().stream()
+                        .filter(a -> a.getReservationId() != null)
+                        .toList();
+        assertThat(all).isNotEmpty();
+        all.forEach(
+                a ->
+                        a.setStatus(
+                                com.housingplatform.identity.domain.SponsorshipApplication
+                                        .ApplicationStatus.PENDING));
+        applicationRepository.saveAllAndFlush(all);
+        int before = all.size();
+
+        Report again = seed.apply();
+
+        assertThat(again.details())
+                .allSatisfy(c -> assertThat(c.notes()).noneMatch(n -> n.contains("NOT approved")));
+        var after =
+                applicationRepository.findAll().stream()
+                        .filter(a -> a.getReservationId() != null)
+                        .toList();
+        assertThat(after).hasSize(before);
+        assertThat(after)
+                .allSatisfy(
+                        a ->
+                                assertThat(a.getStatus())
+                                        .isEqualTo(
+                                                com.housingplatform.identity.domain
+                                                        .SponsorshipApplication.ApplicationStatus
+                                                        .APPROVED));
     }
 
     @Test

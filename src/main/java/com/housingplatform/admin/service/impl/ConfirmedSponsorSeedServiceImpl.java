@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
@@ -78,6 +79,7 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
     private final com.housingplatform.identity.repository.SponsorshipApplicationRepository
             applicationRepository;
     private final BoothService boothService;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final com.housingplatform.identity.service.OrganizationAccountService accounts;
     private final com.housingplatform.identity.service.SponsorshipService sponsorshipService;
     private final MediaAttachmentRepository media;
@@ -383,6 +385,9 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
      * granted sponsors do; the application keeps the agreed amount and its link to the reservation.
      * Granting publishes the organization, so one the list holds back as pending is put back.
      */
+    /** Stands in for a price the company has not published; the database refuses zero. */
+    private static final BigDecimal PLACEHOLDER_PRICE = BigDecimal.ONE;
+
     private void grant(Company c, Organization org, SponsorshipReservation r, List<String> notes) {
         if (r.getSponsorship() == null) return;
         Organization.OrganizationStatus before = org.getStatus();
@@ -396,19 +401,59 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                         .filter(a -> r.getSponsorship().getId().equals(a.getSponsorship().getId()))
                         .isPresent();
         try {
-            var granted =
-                    sponsorshipService.grantFromReservation(
-                            org.getId(),
-                            r.getSponsorship().getId(),
-                            "Reservation " + r.getReference() + " (confirmed sponsor)");
-            if (granted != null && granted.getId() != null) {
+            // An application already waiting for this package (filed with the reservation, or by a
+            // load made before applications were approved) is approved as it stands. Only when
+            // there is none does the platform's grant file and approve a new one: asking it to
+            // replace a waiting application makes it write a second waiting row first, which the
+            // database's one-live-application-per-package rule refuses.
+            Optional<SponsorshipApplication> waiting =
+                    applicationRepository
+                            .findByOrganizationIdOrderByCreatedAtDesc(org.getId())
+                            .stream()
+                            .filter(
+                                    a ->
+                                            a.getStatus()
+                                                    == SponsorshipApplication.ApplicationStatus
+                                                            .PENDING)
+                            .filter(
+                                    a ->
+                                            a.getSponsorship() != null
+                                                    && r.getSponsorship()
+                                                            .getId()
+                                                            .equals(a.getSponsorship().getId()))
+                            .findFirst();
+            UUID applicationId;
+            if (already) {
+                applicationId = application(r).map(SponsorshipApplication::getId).orElse(null);
+            } else if (waiting.isPresent()) {
+                SponsorshipApplication w = waiting.get();
+                LocalDateTime now = LocalDateTime.now();
+                if (w.getOrganizationVerifiedAt() == null) w.setOrganizationVerifiedAt(now);
+                if (w.getUserVerifiedAt() == null) w.setUserVerifiedAt(now);
+                applicationRepository.saveAndFlush(w);
+                applicationId =
+                        sponsorshipService
+                                .approveApplication(
+                                        w.getId(),
+                                        "Reservation " + r.getReference() + " (confirmed sponsor)")
+                                .getId();
+            } else {
+                applicationId =
+                        sponsorshipService
+                                .grantFromReservation(
+                                        org.getId(),
+                                        r.getSponsorship().getId(),
+                                        "Reservation " + r.getReference() + " (confirmed sponsor)")
+                                .getId();
+            }
+            if (applicationId != null) {
                 applicationRepository
-                        .findById(granted.getId())
+                        .findById(applicationId)
                         .ifPresent(
                                 a -> {
                                     a.setAmount(r.getAmount());
                                     a.setReservationId(r.getId());
-                                    applicationRepository.save(a);
+                                    applicationRepository.saveAndFlush(a);
                                 });
             }
             if (!already) notes.add("Sponsorship application approved");
@@ -1031,6 +1076,57 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         }
     }
 
+    /**
+     * Stores a new property. The properties table still carries the single-currency "price" column
+     * of the first schema, mandatory there and unknown to the application, so a property saved the
+     * usual way is refused by the database. The load writes the row itself and fills that column
+     * with the ETB price; where the column does not exist it is simply left out.
+     */
+    private Property insertProperty(Property p) {
+        UUID id = UUID.randomUUID();
+        java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+        row.put("id", id);
+        row.put("title", p.getTitle());
+        row.put("description", p.getDescription());
+        row.put("type", p.getType().name());
+        row.put("status", p.getStatus().name());
+        row.put("verification_status", p.getVerificationStatus().name());
+        row.put("price_etb", p.getPriceETB());
+        row.put("address", p.getAddress());
+        row.put("city", p.getCity());
+        row.put("country", p.getCountry());
+        row.put("bedrooms", p.getBedrooms());
+        row.put("bathrooms", p.getBathrooms());
+        row.put("area", p.getArea());
+        row.put("floor_number", p.getFloorNumber());
+        row.put("total_floors", p.getTotalFloors());
+        row.put("real_estate_company_id", p.getRealEstateCompanyId());
+        row.put("building_id", p.getBuilding() == null ? null : p.getBuilding().getId());
+        row.put("construction_status", p.getConstructionStatus().name());
+        row.put("construction_percentage", p.getConstructionPercentage());
+        row.put("category", p.getCategory().name());
+        row.put("is_fully_furnished", Boolean.FALSE);
+        java.sql.Timestamp now = java.sql.Timestamp.valueOf(LocalDateTime.now());
+        row.put("created_at", now);
+        row.put("updated_at", now);
+        row.put("version", 0L);
+        Integer legacy =
+                jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM information_schema.columns WHERE LOWER(table_name) ="
+                                + " 'properties' AND LOWER(column_name) = 'price'",
+                        Integer.class);
+        // The old column is no longer read by anything: zero satisfies its not-null rule.
+        if (legacy != null && legacy > 0) row.put("price", BigDecimal.ZERO);
+        jdbc.update(
+                "INSERT INTO properties ("
+                        + String.join(", ", row.keySet())
+                        + ") VALUES ("
+                        + String.join(", ", java.util.Collections.nCopies(row.size(), "?"))
+                        + ")",
+                row.values().toArray());
+        return properties.findById(id).orElseThrow();
+    }
+
     private int attachListingImages(Company c, Offer offer, MarketListing l, List<String> notes) {
         if (offer.getImages().isEmpty()) return 0;
         List<MediaAttachment> have = media.findByListingIdOrderByDisplayOrderAsc(l.getId());
@@ -1072,6 +1168,22 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                     mine.stream()
                             .filter(x -> x.getTitle().equalsIgnoreCase(u.getTitle().trim()))
                             .findFirst();
+            boolean priced =
+                    (u.getPriceEtb() != null && u.getPriceEtb().signum() > 0)
+                            || existing.map(x -> x.getPriceETB() != null || x.getPriceUSD() != null)
+                                    .orElse(false);
+            if (!priced) {
+                // No price is published. The database refuses zero (one of the two prices must
+                // be above it), so the smallest amount stands in until the list carries the real
+                // one; loading again with priceEtb replaces it.
+                notes.add(
+                        "Property \""
+                                + u.getTitle()
+                                + "\" loaded with a placeholder price of ETB "
+                                + PLACEHOLDER_PRICE.toPlainString()
+                                + ": the company publishes no price for it. Add priceEtb to the"
+                                + " list and load again to replace it.");
+            }
             if (existing.isEmpty() && (u.getType() == null || u.getConstructionStatus() == null)) {
                 notes.add(
                         "Property \""
@@ -1105,7 +1217,9 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
             if (u.getBedrooms() != null) prop.setBedrooms(u.getBedrooms());
             if (u.getBathrooms() != null) prop.setBathrooms(u.getBathrooms());
             if (u.getArea() != null) prop.setArea(u.getArea());
-            if (u.getPriceEtb() != null) prop.setPriceETB(u.getPriceEtb());
+            if (u.getPriceEtb() != null && u.getPriceEtb().signum() > 0)
+                prop.setPriceETB(u.getPriceEtb());
+            else if (!priced) prop.setPriceETB(PLACEHOLDER_PRICE);
             if (u.getFloorNumber() != null) prop.setFloorNumber(u.getFloorNumber());
             if (u.getTotalFloors() != null) prop.setTotalFloors(u.getTotalFloors());
             if (u.getConstructionPercentage() != null)
@@ -1126,7 +1240,7 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                         .findFirst()
                         .ifPresent(prop::setBuilding);
             }
-            Property saved = properties.save(prop);
+            Property saved = existing.isPresent() ? properties.save(prop) : insertProperty(prop);
             if (existing.isEmpty()) {
                 mine.add(saved);
                 n++;
