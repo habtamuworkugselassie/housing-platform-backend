@@ -26,6 +26,12 @@ COPY --from=build /app/target/*.jar app.jar
 # Prod default upload dir: writable by spring so app.upload-dir=/var/lib/housing-platform/uploads works
 RUN mkdir -p /var/lib/housing-platform/uploads && chown -R spring:spring /var/lib/housing-platform
 
+# What this image is, for /api/v1/public/version. The deploy workflow passes them; a local build says "dev".
+ARG APP_VERSION=dev
+ARG GIT_SHA=unknown
+ARG BUILD_TIME=
+ENV APP_VERSION=${APP_VERSION} APP_COMMIT=${GIT_SHA} APP_BUILT_AT=${BUILD_TIME}
+
 USER spring:spring
 
 EXPOSE 8080
