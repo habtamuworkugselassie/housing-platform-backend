@@ -83,6 +83,7 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
     private final com.housingplatform.identity.service.OrganizationAccountService accounts;
     private final com.housingplatform.identity.service.SponsorshipService sponsorshipService;
     private final MediaAttachmentRepository media;
+    private final com.housingplatform.media.service.MediaStorageService storage;
     private final PropertyRepository properties;
     private final org.springframework.cache.CacheManager caches;
     private final ObjectMapper json = new ObjectMapper();
@@ -525,34 +526,58 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
      */
     private void placeholderDocuments(Organization org, List<String> notes) {
         Organization o = organizations.findById(org.getId()).orElse(org);
+        boolean[] needed = {
+            wantsPlaceholder(o.getBusinessRegistration()),
+            wantsPlaceholder(o.getLicense()),
+            wantsPlaceholder(o.getVatRegistration()),
+            wantsPlaceholder(o.getTinRegistration())
+        };
+        if (!needed[0] && !needed[1] && !needed[2] && !needed[3]) return;
+        // The placeholder page goes where the company's own upload of that document would go
+        // (organizations/{id}/documents/{type}); one left by an earlier load is moved there too.
+        java.util.function.Function<String, String> place =
+                type ->
+                        store(
+                                MEDIA_RESOURCES + "placeholder/document.png",
+                                "document.png",
+                                "organizations/" + o.getId() + "/documents/" + type,
+                                notes);
         int filled = 0;
-        if (blank(o.getBusinessRegistration())) {
-            o.setBusinessRegistration(PLACEHOLDER_DOCUMENT);
+        String url0 = needed[0] ? place.apply("BUSINESS_REGISTRATION") : null;
+        if (url0 != null) {
+            if (blank(o.getBusinessRegistration())) filled++;
+            o.setBusinessRegistration(url0);
             o.setBusinessRegistrationReviewStatus(OrganizationDocumentReviewStatus.APPROVED);
             o.setBusinessRegistrationReviewComment(PLACEHOLDER_COMMENT);
-            filled++;
         }
-        if (blank(o.getLicense())) {
-            o.setLicense(PLACEHOLDER_DOCUMENT);
+        String url1 = needed[1] ? place.apply("LICENSE") : null;
+        if (url1 != null) {
+            if (blank(o.getLicense())) filled++;
+            o.setLicense(url1);
             o.setLicenseReviewStatus(OrganizationDocumentReviewStatus.APPROVED);
             o.setLicenseReviewComment(PLACEHOLDER_COMMENT);
-            filled++;
         }
-        if (blank(o.getVatRegistration())) {
-            o.setVatRegistration(PLACEHOLDER_DOCUMENT);
+        String url2 = needed[2] ? place.apply("VAT_REGISTRATION") : null;
+        if (url2 != null) {
+            if (blank(o.getVatRegistration())) filled++;
+            o.setVatRegistration(url2);
             o.setVatRegistrationReviewStatus(OrganizationDocumentReviewStatus.APPROVED);
             o.setVatRegistrationReviewComment(PLACEHOLDER_COMMENT);
-            filled++;
         }
-        if (blank(o.getTinRegistration())) {
-            o.setTinRegistration(PLACEHOLDER_DOCUMENT);
+        String url3 = needed[3] ? place.apply("TIN_REGISTRATION") : null;
+        if (url3 != null) {
+            if (blank(o.getTinRegistration())) filled++;
+            o.setTinRegistration(url3);
             o.setTinRegistrationReviewStatus(OrganizationDocumentReviewStatus.APPROVED);
             o.setTinRegistrationReviewComment(PLACEHOLDER_COMMENT);
-            filled++;
         }
-        if (filled == 0) return;
         organizations.save(o);
-        notes.add(filled + " placeholder document(s) added and marked approved");
+        if (filled > 0) notes.add(filled + " placeholder document(s) added and marked approved");
+    }
+
+    /** Empty, or still pointing at the placeholder inside the application from an earlier load. */
+    private static boolean wantsPlaceholder(String v) {
+        return blank(v) || PLACEHOLDER_DOCUMENT.equals(v);
     }
 
     private static boolean blank(String v) {
@@ -1016,6 +1041,93 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         return MEDIA_URL + c.getKey() + "/" + file;
     }
 
+    /**
+     * Copies a bundled file into the uploads directory through the platform's own storage, so it
+     * sits where every uploaded picture sits (/api/v1/uploads/{folder}/{random name}) and is served
+     * the same way. Returns null, with a note, when it cannot be written.
+     */
+    private String store(String resource, String fileName, String folder, List<String> notes) {
+        try (java.io.InputStream in = new ClassPathResource(resource).getInputStream()) {
+            return storage.save(
+                    new BundledFile(fileName, contentType(fileName), in.readAllBytes()), folder);
+        } catch (java.io.IOException | RuntimeException e) {
+            notes.add("Picture \"" + fileName + "\" not loaded: " + e.getMessage());
+            return null;
+        }
+    }
+
+    private String store(Company c, Image image, String folder, List<String> notes) {
+        String file = image.getFile().trim();
+        return store(MEDIA_RESOURCES + c.getKey() + "/" + file, file, folder, notes);
+    }
+
+    /** The attachment that already holds this picture: same file name, or its first address. */
+    private static Optional<MediaAttachment> attached(
+            List<MediaAttachment> have, Image image, String firstUrl) {
+        String file = image.getFile().trim();
+        return have.stream()
+                .filter(m -> firstUrl.equals(m.getImageUrl()) || file.equals(m.getFileName()))
+                .findFirst();
+    }
+
+    /**
+     * A picture attached by an earlier load pointed into the application itself; it is copied to
+     * the uploads directory and the attachment follows. Returns true when it was moved.
+     */
+    private boolean relocate(
+            MediaAttachment m, Company c, Image image, String folder, List<String> notes) {
+        if (m.getImageUrl() == null || !m.getImageUrl().startsWith(MEDIA_URL)) return false;
+        String url = store(c, image, folder, notes);
+        if (url == null) return false;
+        m.setImageUrl(url);
+        media.save(m);
+        return true;
+    }
+
+    /** A bundled file in the shape the storage service takes uploads in. */
+    private record BundledFile(String name, String type, byte[] bytes)
+            implements org.springframework.web.multipart.MultipartFile {
+        @Override
+        public String getName() {
+            return "file";
+        }
+
+        @Override
+        public String getOriginalFilename() {
+            return name;
+        }
+
+        @Override
+        public String getContentType() {
+            return type;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return bytes.length == 0;
+        }
+
+        @Override
+        public long getSize() {
+            return bytes.length;
+        }
+
+        @Override
+        public byte[] getBytes() {
+            return bytes;
+        }
+
+        @Override
+        public java.io.InputStream getInputStream() {
+            return new java.io.ByteArrayInputStream(bytes);
+        }
+
+        @Override
+        public void transferTo(java.io.File dest) throws java.io.IOException {
+            java.nio.file.Files.write(dest.toPath(), bytes);
+        }
+    }
+
     private static String contentType(String file) {
         String f = file.toLowerCase(Locale.ROOT);
         if (f.endsWith(".png")) return "image/png";
@@ -1053,14 +1165,23 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                                 .max()
                                 .orElse(-1)
                         + 1;
+        int moved = 0;
         for (Image image : wanted) {
             boolean logo = image == c.getLogo();
-            String url = mediaUrl(c, image, notes);
-            if (url == null || have.stream().anyMatch(m -> url.equals(m.getImageUrl()))) continue;
+            String first = mediaUrl(c, image, notes);
+            if (first == null) continue;
+            String folder = "organizations/" + org.getId();
+            Optional<MediaAttachment> same = attached(have, image, first);
+            if (same.isPresent()) {
+                if (relocate(same.get(), c, image, folder, notes)) moved++;
+                continue;
+            }
             if (logo && hasLogo) {
                 notes.add("Logo not replaced: the organization already has one");
                 continue;
             }
+            String url = store(c, image, folder, notes);
+            if (url == null) continue;
             media.save(
                     picture(
                                     url,
@@ -1074,6 +1195,7 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                             .build());
             images[0]++;
         }
+        if (moved > 0) notes.add(moved + " picture(s) moved to the uploads folder");
     }
 
     /**
@@ -1132,8 +1254,16 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
         List<MediaAttachment> have = media.findByListingIdOrderByDisplayOrderAsc(l.getId());
         int added = 0;
         for (Image image : offer.getImages()) {
-            String url = mediaUrl(c, image, notes);
-            if (url == null || have.stream().anyMatch(m -> url.equals(m.getImageUrl()))) continue;
+            String first = mediaUrl(c, image, notes);
+            if (first == null) continue;
+            String folder = "listings/" + l.getId();
+            Optional<MediaAttachment> same = attached(have, image, first);
+            if (same.isPresent()) {
+                relocate(same.get(), c, image, folder, notes);
+                continue;
+            }
+            String url = store(c, image, folder, notes);
+            if (url == null) continue;
             media.save(
                     picture(
                                     url,
@@ -1249,9 +1379,16 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                     media.findByPropertyIdOrderByDisplayOrderAsc(saved.getId());
             int added = 0;
             for (Image image : u.getImages()) {
-                String url = mediaUrl(c, image, notes);
-                if (url == null || have.stream().anyMatch(m -> url.equals(m.getImageUrl())))
+                String first = mediaUrl(c, image, notes);
+                if (first == null) continue;
+                String folder = "properties/" + saved.getId();
+                Optional<MediaAttachment> same = attached(have, image, first);
+                if (same.isPresent()) {
+                    relocate(same.get(), c, image, folder, notes);
                     continue;
+                }
+                String url = store(c, image, folder, notes);
+                if (url == null) continue;
                 media.save(
                         picture(
                                         url,
