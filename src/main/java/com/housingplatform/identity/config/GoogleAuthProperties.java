@@ -12,12 +12,28 @@ import org.springframework.stereotype.Component;
 @Setter
 public class GoogleAuthProperties {
 
-    /** Web client id from Google Cloud Console; empty disables the endpoint. */
+    /** Web client id from Google Cloud Console (GOOGLE_OAUTH_CLIENT_ID). */
     private String clientId = "";
+
+    /**
+     * The client id used when {@link #clientId} is blank. The server's {@code .env} was copied from
+     * a template that carries {@code GOOGLE_OAUTH_CLIENT_ID=}, and an empty environment value
+     * replaces a {@code ${VAR:default}} default, so the production default lives in its own
+     * property.
+     */
+    private String defaultClientId = "";
 
     private String jwkSetUri = "https://www.googleapis.com/oauth2/v3/certs";
 
+    /** The client id tokens must be addressed to; empty when Google sign-in is off. */
+    public String getClientId() {
+        if (clientId != null && !clientId.isBlank()) {
+            return clientId.trim();
+        }
+        return defaultClientId == null ? "" : defaultClientId.trim();
+    }
+
     public boolean isConfigured() {
-        return clientId != null && !clientId.isBlank();
+        return !getClientId().isEmpty();
     }
 }
