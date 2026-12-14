@@ -79,8 +79,9 @@ springdoc:
 # "Continue with Google": the web client id of the Google Cloud project "Ethio Build Connect". The
 # website's button and the mobile app both ask Google for a sign-in addressed to this id, and the
 # backend accepts only those. It is public by nature (it is in every page that shows the button),
-# so it is here rather than in a secret; GOOGLE_OAUTH_CLIENT_ID overrides it, and an empty value
-# switches Google sign-in off.
+# so it is here rather than in a secret. GOOGLE_OAUTH_CLIENT_ID replaces it when it has a value; an
+# empty GOOGLE_OAUTH_CLIENT_ID (as in deploy/.env.example) leaves this one in use.
 google:
   oauth:
-    client-id: ${GOOGLE_OAUTH_CLIENT_ID:206754264893-5a744d6jfq3h6n6hhhs3ghtita301l0l.apps.googleusercontent.com}
+    client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
+    default-client-id: 206754264893-5a744d6jfq3h6n6hhhs3ghtita301l0l.apps.googleusercontent.com
