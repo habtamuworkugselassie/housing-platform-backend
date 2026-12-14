@@ -75,3 +75,12 @@ springdoc:
 
 # Actuator: health only (for the deploy gate and uptime checks). The previous config also exposed
 # info, metrics and prometheus publicly; scrape those from a private network or behind auth instead.
+
+# "Continue with Google": the web client id of the Google Cloud project "Ethio Build Connect". The
+# website's button and the mobile app both ask Google for a sign-in addressed to this id, and the
+# backend accepts only those. It is public by nature (it is in every page that shows the button),
+# so it is here rather than in a secret; GOOGLE_OAUTH_CLIENT_ID overrides it, and an empty value
+# switches Google sign-in off.
+google:
+  oauth:
+    client-id: ${GOOGLE_OAUTH_CLIENT_ID:206754264893-5a744d6jfq3h6n6hhhs3ghtita301l0l.apps.googleusercontent.com}
