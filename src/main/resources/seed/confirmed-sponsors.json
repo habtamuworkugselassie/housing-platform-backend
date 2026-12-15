@@ -59,7 +59,29 @@
           "totalUnits": 273,
           "buildingType": "MIXED_USE",
           "status": "PLANNED",
-          "amenities": "Escalator atrium, two central lobbies, male and female restrooms on every floor, road-side and corridor-side shopfronts"
+          "amenities": "Escalator atrium, two central lobbies, male and female restrooms on every floor, road-side and corridor-side shopfronts",
+          "images": [
+            {
+              "file": "piassa-shops-exterior.webp",
+              "caption": "Architectural render of Green Village Commercial Center, Piassa",
+              "sourceUrl": "https://www.meritproperties.et/images/piassa-shops/exterior.webp"
+            },
+            {
+              "file": "piassa-shops-facade.webp",
+              "caption": "Front facade on the main road, opposite Arada Park",
+              "sourceUrl": "https://www.meritproperties.et/images/piassa-shops/facade-front.webp"
+            },
+            {
+              "file": "piassa-shops-corridor.webp",
+              "caption": "Shop corridor with glass shopfronts",
+              "sourceUrl": "https://www.meritproperties.et/images/piassa-shops/interior-shop-corridor.webp"
+            },
+            {
+              "file": "piassa-shops-showroom.webp",
+              "caption": "Showroom space",
+              "sourceUrl": "https://www.meritproperties.et/images/piassa-shops/interior-showroom.webp"
+            }
+          ]
         }
       ],
       "logoSourceUrl": "https://www.meritproperties.et/images/logo.svg",

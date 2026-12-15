@@ -96,6 +96,31 @@ public class BuildingController {
         return ResponseEntity.ok(updated);
     }
 
+    @PostMapping(
+            value = "/{id}/images",
+            consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AuthPolicyScope(AuthPolicyScope.Policy.REALTOR_SECURED)
+    @AuthActionScope("buildings.update")
+    @Operation(
+            summary = "Upload building pictures/videos",
+            description =
+                    "Pictures or videos of the building itself; the first is the primary one.")
+    public ResponseEntity<BuildingResponse> uploadBuildingMedia(
+            @PathVariable UUID id,
+            @RequestParam("files") List<org.springframework.web.multipart.MultipartFile> files,
+            @RequestParam(required = false) List<String> captions) {
+        return ResponseEntity.ok(buildingService.uploadBuildingMedia(id, files, captions));
+    }
+
+    @DeleteMapping("/{id}/images/{imageId}")
+    @AuthPolicyScope(AuthPolicyScope.Policy.REALTOR_SECURED)
+    @AuthActionScope("buildings.update")
+    @Operation(summary = "Delete building picture", description = "Remove one picture or video.")
+    public ResponseEntity<BuildingResponse> deleteBuildingImage(
+            @PathVariable UUID id, @PathVariable UUID imageId) {
+        return ResponseEntity.ok(buildingService.deleteBuildingImage(id, imageId));
+    }
+
     @DeleteMapping("/{buildingId}/companies/{companyId}")
     @AuthPolicyScope(AuthPolicyScope.Policy.REALTOR_SECURED)
     @AuthActionScope("buildings.delete")

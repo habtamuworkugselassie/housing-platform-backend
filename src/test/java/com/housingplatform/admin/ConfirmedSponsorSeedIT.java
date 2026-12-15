@@ -340,6 +340,7 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
             files.addAll(company.getMedia());
             company.getOffers().forEach(o -> files.addAll(o.getImages()));
             company.getProperties().forEach(u -> files.addAll(u.getImages()));
+            company.getProjects().forEach(p -> files.addAll(p.getImages()));
             for (var f : files) {
                 assertThat(
                                 new org.springframework.core.io.ClassPathResource(
@@ -396,6 +397,22 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
         assertThat(organizations.findById(merit.getId()).orElseThrow().getLicense())
                 .startsWith("/api/v1/uploads/organizations/" + merit.getId() + "/");
 
+        // The Piassa Shops building carries its own pictures, and loading again adds no copy.
+        var shopsBuilding =
+                buildings.findByRealEstateCompanyId(merit.getId()).stream()
+                        .filter(b -> b.getName().startsWith("Merit Piassa Shops"))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(mediaRepository.findByBuildingIdOrderByDisplayOrderAsc(shopsBuilding.getId()))
+                .hasSize(4)
+                .allSatisfy(
+                        m ->
+                                assertThat(m.getImageUrl())
+                                        .startsWith(
+                                                "/api/v1/uploads/buildings/"
+                                                        + shopsBuilding.getId()
+                                                        + "/"));
+
         // The company publishes no price for its apartments: the three types load with the
         // placeholder price, each reported. The 35 Piassa shops of its price list load with
         // their prices, the floor plan of their level and a render. Loading again adds no copy.
@@ -441,6 +458,8 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                 .hasSize(3);
         seed.apply();
         assertThat(propertyRepository.findByRealEstateCompanyId(merit.getId())).hasSize(38);
+        assertThat(mediaRepository.findByBuildingIdOrderByDisplayOrderAsc(shopsBuilding.getId()))
+                .hasSize(4);
 
         // Once the list carries a price, it replaces the placeholder.
         var priced = seed.read();

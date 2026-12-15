@@ -82,6 +82,12 @@ public class Building extends BaseAuditEntity {
     @Builder.Default
     private List<Property> units = new ArrayList<>();
 
+    /** Pictures and videos of the building itself, in display order. */
+    @OneToMany(mappedBy = "building", cascade = CascadeType.ALL, orphanRemoval = true)
+    @jakarta.persistence.OrderBy("displayOrder ASC")
+    @Builder.Default
+    private List<com.housingplatform.media.domain.MediaAttachment> images = new ArrayList<>();
+
     public enum BuildingType {
         APARTMENT_COMPLEX,
         CONDOMINIUM,

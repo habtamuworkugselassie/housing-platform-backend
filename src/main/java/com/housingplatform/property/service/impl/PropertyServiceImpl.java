@@ -783,6 +783,8 @@ public class PropertyServiceImpl implements PropertyService {
             }
         }
 
+        if (agentId == null) requireOwnCompany(property, "update");
+
         if (files == null || files.isEmpty()) {
             throw new BusinessException("At least one file must be provided");
         }
@@ -893,6 +895,8 @@ public class PropertyServiceImpl implements PropertyService {
                         "Agent can only update properties they manage or if they are super agent of the organization");
             }
         }
+
+        if (agentId == null) requireOwnCompany(property, "update");
 
         boolean wasPrimary = image.getIsPrimary();
         mediaStorageService.deleteByUrl(image.getImageUrl());

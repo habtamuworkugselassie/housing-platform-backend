@@ -221,6 +221,7 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
 
             int addedBuildings = addBuildings(c, org, notes);
             int[] images = {0};
+            images[0] += attachBuildingImages(c, org, notes);
             int addedListings = addListings(c, org, notes, images);
             int addedProperties = addProperties(c, org, notes, images);
             attachOrganizationMedia(c, org, notes, images);
@@ -1325,6 +1326,53 @@ public class ConfirmedSponsorSeedServiceImpl implements ConfirmedSponsorSeedServ
                             .listing(l)
                             .build());
             added++;
+        }
+        return added;
+    }
+
+    /**
+     * Pictures of each project loaded as a building, stored in the uploads directory under
+     * buildings/{id} like any upload. A picture already attached is not attached again.
+     */
+    private int attachBuildingImages(Company c, Organization org, List<String> notes) {
+        int added = 0;
+        List<Building> mine = buildings.findByRealEstateCompanyId(org.getId());
+        for (Project p : c.getProjects()) {
+            if (p.getImages().isEmpty() || p.getName() == null) continue;
+            Optional<Building> building =
+                    mine.stream()
+                            .filter(
+                                    b ->
+                                            b.getName().equalsIgnoreCase(p.getName().trim())
+                                                    || CompanyNames.same(b.getName(), p.getName()))
+                            .findFirst();
+            if (building.isEmpty()) continue;
+            Building b = building.get();
+            List<MediaAttachment> have = media.findByBuildingIdOrderByDisplayOrderAsc(b.getId());
+            int here = 0;
+            for (Image image : p.getImages()) {
+                String first = mediaUrl(c, image, notes);
+                if (first == null) continue;
+                String folder = "buildings/" + b.getId();
+                Optional<MediaAttachment> same = attached(have, image, first);
+                if (same.isPresent()) {
+                    relocate(same.get(), c, image, folder, notes);
+                    continue;
+                }
+                String url = store(c, image, folder, notes);
+                if (url == null) continue;
+                media.save(
+                        picture(
+                                        url,
+                                        image,
+                                        MediaAttachment.MediaKind.IMAGE,
+                                        have.size() + here,
+                                        have.isEmpty() && here == 0)
+                                .building(b)
+                                .build());
+                here++;
+            }
+            added += here;
         }
         return added;
     }

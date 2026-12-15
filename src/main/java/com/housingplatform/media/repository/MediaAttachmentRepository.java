@@ -26,6 +26,10 @@ public interface MediaAttachmentRepository extends JpaRepository<MediaAttachment
 
     Optional<MediaAttachment> findByIdAndPropertyId(UUID id, UUID propertyId);
 
+    List<MediaAttachment> findByBuildingIdOrderByDisplayOrderAsc(UUID buildingId);
+
+    Optional<MediaAttachment> findByIdAndBuildingId(UUID id, UUID buildingId);
+
     Optional<MediaAttachment> findByIdAndOrganizationId(UUID id, UUID organizationId);
 
     void deleteByPropertyId(UUID propertyId);

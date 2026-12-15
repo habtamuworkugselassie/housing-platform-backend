@@ -49,6 +49,10 @@ public class BuildingResponse {
     private Boolean isSponsored;
     private String sponsorshipType;
     private List<PropertyResponse> units;
+
+    /** Pictures and videos of the building itself, primary first. */
+    private List<PropertyImageResponse> images;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
