@@ -40,6 +40,9 @@ public class BuildingServiceImpl implements BuildingService {
     private final BuildingMapper buildingMapper;
     private final PropertyMapper propertyMapper;
     private final PropertyService propertyService;
+    private final com.housingplatform.identity.repository.RealEstateAgentRepository agentRepository;
+    private final com.housingplatform.banking.repository.FinancingOfferRepository
+            financingOfferRepository;
 
     @Override
     public BuildingResponse createBuilding(UUID companyId, BuildingRequest request) {
@@ -143,10 +146,7 @@ public class BuildingServiceImpl implements BuildingService {
                         .findById(buildingId)
                         .orElseThrow(() -> new ResourceNotFoundException("Building", buildingId));
 
-        // Skip ownership check if admin
-        if (!UserContext.isAdmin() && !building.getRealEstateCompanyId().equals(companyId)) {
-            throw new BusinessException("Building does not belong to the specified company");
-        }
+        requireOwnCompany(building, companyId);
 
         buildingMapper.updateEntity(building, request);
         Building updated = buildingRepository.save(building);
@@ -166,33 +166,46 @@ public class BuildingServiceImpl implements BuildingService {
         return enrichBuildingResponse(updated, applicationMap);
     }
 
+    /**
+     * Deletes a building and its properties. Each property is deleted under the rules of a property
+     * delete, so one with purchase orders stops it and nothing is deleted. Bank financing offers
+     * made for the building go with it.
+     */
     @Override
     public void deleteBuilding(UUID companyId, UUID buildingId) {
         Building building =
                 buildingRepository
                         .findById(buildingId)
                         .orElseThrow(() -> new ResourceNotFoundException("Building", buildingId));
+        UUID agentId = requireOwnCompany(building, companyId);
 
-        // Skip ownership check if admin
-        if (!UserContext.isAdmin() && !building.getRealEstateCompanyId().equals(companyId)) {
+        for (UUID unit : propertyRepository.findIdsByBuildingId(buildingId)) {
+            propertyService.deleteProperty(unit, agentId);
+        }
+        financingOfferRepository.deleteAll(financingOfferRepository.findByBuildingId(buildingId));
+        buildingRepository.delete(building);
+    }
+
+    /**
+     * Returns the caller's agent id: null for an admin or the company's own account. An admin may
+     * change any building; anyone else must sign in for the company that owns it, or be one of its
+     * agents. The company in the address alone proves nothing.
+     */
+    private UUID requireOwnCompany(Building building, UUID companyId) {
+        if (UserContext.isAdmin()) return null;
+        UUID owner = building.getRealEstateCompanyId();
+        if (owner == null || !owner.equals(companyId)) {
             throw new BusinessException("Building does not belong to the specified company");
         }
-
-        // Check if building has units
-        long unitCount =
-                propertyRepository.findAll().stream()
-                        .filter(
-                                p ->
-                                        p.getBuilding() != null
-                                                && p.getBuilding().getId().equals(buildingId))
-                        .count();
-
-        if (unitCount > 0) {
-            throw new BusinessException(
-                    "Cannot delete building with existing units. Please remove all units first.");
-        }
-
-        buildingRepository.delete(building);
+        // A lookup that throws for "not an agent" would mark this transaction for rollback.
+        var agent =
+                agentRepository
+                        .findByUserId(UserContext.getCurrentUserId())
+                        .filter(a -> a.getOrganization() != null)
+                        .filter(a -> owner.equals(a.getOrganization().getId()));
+        if (agent.isPresent()) return agent.get().getId();
+        if (owner.equals(UserContext.getCurrentUserOrganizationId().orElse(null))) return null;
+        throw new BusinessException("You can only change buildings of your own company");
     }
 
     @Override

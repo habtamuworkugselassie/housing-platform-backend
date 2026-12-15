@@ -16,6 +16,7 @@ public interface BuildingService {
 
     BuildingResponse updateBuilding(UUID companyId, UUID buildingId, BuildingRequest request);
 
+    /** Deletes a building and its properties. */
     void deleteBuilding(UUID companyId, UUID buildingId);
 
     List<BuildingResponse> getAllBuildings(String city, String buildingType);

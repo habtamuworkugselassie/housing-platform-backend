@@ -11,6 +11,7 @@ import com.housingplatform.identity.domain.Sponsorship;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.SponsorshipRepository;
 import com.housingplatform.market.repository.MarketListingRepository;
+import com.housingplatform.property.domain.Property;
 import com.housingplatform.reservation.domain.Booth;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.repository.BoothRepository;
@@ -284,7 +285,8 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
 
         Organization org =
                 organizations.findByRegistrationNumber("CONFIRMED-merit-properties").orElseThrow();
-        assertThat(buildings.findByRealEstateCompanyId(org.getId())).hasSize(1);
+        // The Commercial Center, and the Piassa Shops whose details the list already has.
+        assertThat(buildings.findByRealEstateCompanyId(org.getId())).hasSize(2);
         var reservation = reservations.findByOrganizationIdOrderByCreatedAtDesc(org.getId()).get(0);
         assertThat(booths.findByReservationId(reservation.getId())).hasSize(6);
 
@@ -294,7 +296,10 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
         merit.setBooths(new java.util.ArrayList<>(List.of("C101", "C102")));
         Report again = seed.apply(file, false);
 
-        var building = buildings.findByRealEstateCompanyId(org.getId());
+        var building =
+                buildings.findByRealEstateCompanyId(org.getId()).stream()
+                        .filter(b -> b.getName().equals(project.getName()))
+                        .toList();
         assertThat(building).hasSize(1);
         assertThat(building.get(0).getTotalFloors()).isEqualTo(9);
         assertThat(building.get(0).getStatus())
@@ -391,11 +396,41 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
         assertThat(organizations.findById(merit.getId()).orElseThrow().getLicense())
                 .startsWith("/api/v1/uploads/organizations/" + merit.getId() + "/");
 
-        // The company publishes no price: the three apartment types load with the placeholder
-        // price, each reported, and loading again adds no second copy.
-        assertThat(propertyRepository.findByRealEstateCompanyId(merit.getId()))
+        // The company publishes no price for its apartments: the three types load with the
+        // placeholder price, each reported. The 35 Piassa shops of its price list load with
+        // their prices, the floor plan of their level and a render. Loading again adds no copy.
+        var loaded = propertyRepository.findByRealEstateCompanyId(merit.getId());
+        assertThat(loaded).hasSize(38);
+        var apartments =
+                loaded.stream()
+                        .filter(u -> u.getType() == Property.PropertyType.APARTMENT)
+                        .toList();
+        assertThat(apartments)
                 .hasSize(3)
                 .allSatisfy(u -> assertThat(u.getPriceETB()).isEqualByComparingTo("1"));
+        var shops = loaded.stream().filter(u -> u.getType() == Property.PropertyType.SHOP).toList();
+        assertThat(shops)
+                .hasSize(35)
+                .allSatisfy(
+                        u -> {
+                            assertThat(u.getPriceETB())
+                                    .isGreaterThanOrEqualTo(new BigDecimal("3000000"));
+                            assertThat(u.getBedrooms()).isNull();
+                            assertThat(u.getBuilding()).isNotNull();
+                            assertThat(
+                                            mediaRepository.findByPropertyIdOrderByDisplayOrderAsc(
+                                                    u.getId()))
+                                    .hasSize(2);
+                        });
+        assertThat(shops)
+                .filteredOn(u -> u.getTitle().startsWith("Ground-floor shop, 12 m²"))
+                .singleElement()
+                .satisfies(
+                        u -> {
+                            assertThat(u.getPriceETB()).isEqualByComparingTo("5400000");
+                            assertThat(u.getFloorNumber()).isZero();
+                            assertThat(u.getArea()).isEqualTo(12.0);
+                        });
         assertThat(
                         first.details().stream()
                                 .filter(d -> d.key().equals("merit-properties"))
@@ -405,7 +440,7 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                 .filteredOn(n -> n.contains("placeholder price"))
                 .hasSize(3);
         seed.apply();
-        assertThat(propertyRepository.findByRealEstateCompanyId(merit.getId())).hasSize(3);
+        assertThat(propertyRepository.findByRealEstateCompanyId(merit.getId())).hasSize(38);
 
         // Once the list carries a price, it replaces the placeholder.
         var priced = seed.read();
@@ -414,9 +449,14 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
                 .findFirst()
                 .orElseThrow()
                 .getProperties()
+                .stream()
+                .filter(u -> u.getType() == Property.PropertyType.APARTMENT)
                 .forEach(u -> u.setPriceEtb(new BigDecimal("9500000")));
         seed.apply(priced, false);
-        var units = propertyRepository.findByRealEstateCompanyId(merit.getId());
+        var units =
+                propertyRepository.findByRealEstateCompanyId(merit.getId()).stream()
+                        .filter(u -> u.getType() == Property.PropertyType.APARTMENT)
+                        .toList();
         assertThat(units).hasSize(3);
         assertThat(units).extracting(u -> u.getBedrooms()).containsExactlyInAnyOrder(1, 2, 3);
         assertThat(units)
@@ -622,8 +662,13 @@ class ConfirmedSponsorSeedIT extends BaseIntegrationTest {
         assertThat(byKey.get("elfro").listingsAdded()).isEqualTo(5);
         assertThat(byKey.get("midroc-construction").listingsAdded()).isEqualTo(2);
         assertThat(byKey.get("gemshu-beyene-construction").listingsAdded()).isEqualTo(2);
-        // No project publishes floors, units, type and status together, so none is guessed.
-        assertThat(first.details()).allSatisfy(d -> assertThat(d.buildingsAdded()).isZero());
+        // Only a project whose floors, units, type and status are all on the list becomes a
+        // building: Merit's Piassa Shops, from its floor plans. None is guessed.
+        assertThat(first.details())
+                .allSatisfy(
+                        d ->
+                                assertThat(d.buildingsAdded())
+                                        .isEqualTo(d.key().equals("merit-properties") ? 1 : 0));
 
         // Reservations never trigger the reminder jobs and owe the package price.
         SponsorshipReservation meritRes =

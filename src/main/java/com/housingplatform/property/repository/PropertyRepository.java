@@ -16,6 +16,12 @@ public interface PropertyRepository
 
     List<Property> findByRealEstateCompanyId(UUID companyId);
 
+    /** Ids of the units of a building. */
+    @org.springframework.data.jpa.repository.Query(
+            "select p.id from Property p where p.building.id = :buildingId")
+    List<UUID> findIdsByBuildingId(
+            @org.springframework.data.repository.query.Param("buildingId") UUID buildingId);
+
     List<Property> findByAgentId(UUID agentId);
 
     List<Property> findByStatus(Property.PropertyStatus status);

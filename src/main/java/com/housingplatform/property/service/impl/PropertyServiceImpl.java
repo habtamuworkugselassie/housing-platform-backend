@@ -63,6 +63,8 @@ public class PropertyServiceImpl implements PropertyService {
     private final MediaAttachmentRepository mediaAttachmentRepository;
     private final MediaStorageService mediaStorageService;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository
+            purchaseOrderRepository;
 
     private static final long MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
 
@@ -414,6 +416,8 @@ public class PropertyServiceImpl implements PropertyService {
             }
         }
 
+        if (agentId == null) requireOwnCompany(property, "update");
+
         propertyMapper.updateEntity(property, request);
         applyListingRules(property);
         Property updated = propertyRepository.save(property);
@@ -460,7 +464,18 @@ public class PropertyServiceImpl implements PropertyService {
             }
         }
 
+        if (agentId == null) requireOwnCompany(property, "delete");
+
+        if (!purchaseOrderRepository.findByPropertyIdOrderByCreatedAtDesc(id).isEmpty()) {
+            // An order is the buyer's record and is kept; so the property it is for stays too.
+            throw new BusinessException(
+                    "This property has purchase orders, which are kept as the buyers' records, so"
+                            + " it cannot be deleted. Set its status to Withdrawn to take it off the"
+                            + " market.");
+        }
+
         UUID propertyId = property.getId();
+        if (property.getBuilding() != null) property.getBuilding().getUnits().remove(property);
         propertyRepository.delete(property);
         eventPublisher.publishEvent(
                 new SupportRagIndexEvents.RagDeleteRagSourceEvent(
@@ -1016,6 +1031,20 @@ public class PropertyServiceImpl implements PropertyService {
         int r = replacement.getSponsorship().getType().tierRank();
         int e = existing.getSponsorship().getType().tierRank();
         return r < e ? replacement : existing;
+    }
+
+    /**
+     * A signed-in user who is not an agent (a company's own account) may change only the properties
+     * of the company they sign in for; an admin may change any. Without this a realtor account with
+     * no agent record skipped every check.
+     */
+    private static void requireOwnCompany(Property property, String action) {
+        if (UserContext.isAdmin()) return;
+        UUID company = UserContext.getCurrentUserOrganizationId().orElse(null);
+        if (!sameCompany(company, property.getRealEstateCompanyId())) {
+            throw new BusinessException(
+                    "You can only " + action + " properties of your own company");
+        }
     }
 
     /**

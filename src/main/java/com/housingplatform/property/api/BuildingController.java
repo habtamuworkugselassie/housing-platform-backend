@@ -101,7 +101,9 @@ public class BuildingController {
     @AuthActionScope("buildings.delete")
     @Operation(
             summary = "Delete building",
-            description = "Delete a building (only if it has no units)")
+            description =
+                    "Delete a building and its properties. Refused, deleting nothing, when one of"
+                            + " them has purchase orders.")
     public ResponseEntity<Void> deleteBuilding(
             @PathVariable UUID companyId, @PathVariable UUID buildingId) {
         buildingService.deleteBuilding(companyId, buildingId);
