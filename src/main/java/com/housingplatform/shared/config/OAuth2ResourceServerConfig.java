@@ -267,6 +267,13 @@ public class OAuth2ResourceServerConfig {
                                         // (UUID-based organization details)
                                         .requestMatchers(HttpMethod.GET, "/api/v1/organizations/*")
                                         .permitAll()
+                                        // A company's reviews are public, as a property's are;
+                                        // any signed-in account (a buyer too) may write one.
+                                        .requestMatchers(
+                                                HttpMethod.GET, "/api/v1/organizations/*/reviews")
+                                        .permitAll()
+                                        .requestMatchers("/api/v1/organizations/*/reviews")
+                                        .authenticated()
                                         .requestMatchers("/api/v1/organizations/**")
                                         .hasAnyAuthority(
                                                 "SCOPE_admin",
