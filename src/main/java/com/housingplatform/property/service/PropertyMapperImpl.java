@@ -3,6 +3,7 @@ package com.housingplatform.property.service;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.property.dto.PropertyRequest;
 import com.housingplatform.property.dto.PropertyResponse;
+import com.housingplatform.property.repository.PropertyTourSceneRepository;
 import com.housingplatform.property.repository.ReviewRepository;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component;
 public class PropertyMapperImpl implements PropertyMapper {
 
     @Autowired private ReviewRepository reviewRepository;
+    @Autowired private PropertyTourSceneRepository tourSceneRepository;
 
     @Override
     public Property toEntity(PropertyRequest request) {
@@ -94,7 +96,17 @@ public class PropertyMapperImpl implements PropertyMapper {
                         reviewRepository != null
                                 ? reviewRepository.getReviewCountForProperty(property.getId())
                                 : 0)
+                .hasVirtualTour(hasVirtualTour(property))
                 .build();
+    }
+
+    private boolean hasVirtualTour(Property property) {
+        if (property.getVirtualTourUrl() != null && !property.getVirtualTourUrl().isBlank()) {
+            return true;
+        }
+        return tourSceneRepository != null
+                && property.getId() != null
+                && tourSceneRepository.existsByPropertyId(property.getId());
     }
 
     @Override

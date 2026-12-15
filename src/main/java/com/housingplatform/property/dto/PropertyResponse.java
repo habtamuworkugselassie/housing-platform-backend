@@ -69,4 +69,7 @@ public class PropertyResponse {
     private LocalDateTime updatedAt;
     private Double averageRating;
     private Integer reviewCount;
+
+    /** True when the property has a 360-degree tour: an external link or at least one scene. */
+    private boolean hasVirtualTour;
 }

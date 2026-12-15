@@ -3,6 +3,7 @@ package com.housingplatform.property;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.housingplatform.property.service.impl.PropertyServiceImpl;
+import com.housingplatform.property.service.impl.PropertyTourServiceImpl;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
@@ -29,8 +30,26 @@ class PropertyListCacheEvictionTest {
                 "deletePropertyImage"
             })
     void everyChangeToAPropertyClearsTheCachedLists(String methodName) {
+        assertClearsCachedLists(PropertyServiceImpl.class, methodName);
+    }
+
+    /** A tour change flips hasVirtualTour on the cached property and on the cached lists. */
+    @ParameterizedTest
+    @ValueSource(strings = {"addScene", "updateScene", "deleteScene", "setExternalUrl"})
+    void everyChangeToATourClearsTheCachedPropertyAndLists(String methodName) {
+        assertClearsCachedLists(PropertyTourServiceImpl.class, methodName);
         Method method =
-                Arrays.stream(PropertyServiceImpl.class.getDeclaredMethods())
+                Arrays.stream(PropertyTourServiceImpl.class.getDeclaredMethods())
+                        .filter(m -> m.getName().equals(methodName))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(Arrays.stream(method.getAnnotation(Caching.class).evict()))
+                .anyMatch(e -> Arrays.asList(e.value()).contains("properties"));
+    }
+
+    private static void assertClearsCachedLists(Class<?> type, String methodName) {
+        Method method =
+                Arrays.stream(type.getDeclaredMethods())
                         .filter(m -> m.getName().equals(methodName))
                         .findFirst()
                         .orElseThrow();

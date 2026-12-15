@@ -85,6 +85,10 @@ public class Property extends BaseAuditEntity {
     @Builder.Default
     private Boolean isFullyFurnished = false;
 
+    /** External 360-degree tour link (an allowed host, https); null when there is none. */
+    @Column(name = "virtual_tour_url", length = 500)
+    private String virtualTourUrl;
+
     @OneToMany(mappedBy = "property", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<PropertyDocument> documents = new ArrayList<>();
