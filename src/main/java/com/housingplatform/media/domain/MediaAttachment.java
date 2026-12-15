@@ -38,6 +38,11 @@ public class MediaAttachment extends BaseEntity {
     @JoinColumn(name = "tender_id")
     private Tender tender;
 
+    /** A picture or video of a building itself (not of one of its units). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "building_id")
+    private com.housingplatform.property.domain.Building building;
+
     @Column(name = "image_url")
     private String imageUrl;
 

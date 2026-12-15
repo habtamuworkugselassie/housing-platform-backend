@@ -28,10 +28,10 @@ public class FavoritePropertyServiceImpl implements FavoritePropertyService {
     @Override
     @Transactional(readOnly = true)
     public List<PropertyResponse> getFavorites(UUID userId) {
-        return favoritePropertyRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
-                .map(FavoriteProperty::getProperty)
-                .map(propertyMapper::toResponseWithImages)
-                .toList();
+        return propertyMapper.toResponsesWithImages(
+                favoritePropertyRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                        .map(FavoriteProperty::getProperty)
+                        .toList());
     }
 
     @Override

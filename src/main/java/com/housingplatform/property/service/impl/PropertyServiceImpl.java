@@ -282,19 +282,27 @@ public class PropertyServiceImpl implements PropertyService {
 
         // Map to response and enrich with sponsorship info
         List<PropertyResponse> responses =
-                pagedProperties.stream()
-                        .map(
-                                property -> {
-                                    PropertyResponse response =
-                                            propertyMapper.toResponseWithImages(property);
-                                    enrichWithSponsorshipInfo(
-                                            response, property, organizationsMap, applicationMap);
-                                    return response;
-                                })
-                        .collect(Collectors.toList());
+                withSponsorship(pagedProperties, organizationsMap, applicationMap);
 
         return new org.springframework.data.domain.PageImpl<>(
                 responses, pageable, sortedProperties.size());
+    }
+
+    /**
+     * The responses of a list of properties, mapped together (their review figures and tour flags
+     * in two queries), each with its company and sponsorship.
+     */
+    private List<PropertyResponse> withSponsorship(
+            List<Property> properties,
+            Map<UUID, Organization> organizationsMap,
+            Map<UUID, SponsorshipApplication> applicationMap) {
+        List<PropertyResponse> responses =
+                new java.util.ArrayList<>(propertyMapper.toResponsesWithImages(properties));
+        for (int i = 0; i < responses.size(); i++) {
+            enrichWithSponsorshipInfo(
+                    responses.get(i), properties.get(i), organizationsMap, applicationMap);
+        }
+        return responses;
     }
 
     private void enrichWithSponsorshipInfo(
@@ -558,15 +566,7 @@ public class PropertyServiceImpl implements PropertyService {
                                         app -> app.getOrganization().getId(),
                                         Function.identity(),
                                         PropertyServiceImpl::pickHigherSponsorshipTier));
-        return properties.stream()
-                .map(
-                        p -> {
-                            PropertyResponse response = propertyMapper.toResponseWithImages(p);
-                            enrichWithSponsorshipInfo(
-                                    response, p, organizationsMap, applicationMap);
-                            return response;
-                        })
-                .collect(Collectors.toList());
+        return withSponsorship(properties, organizationsMap, applicationMap);
     }
 
     @Override
@@ -603,15 +603,7 @@ public class PropertyServiceImpl implements PropertyService {
                                         app -> app.getOrganization().getId(),
                                         Function.identity(),
                                         PropertyServiceImpl::pickHigherSponsorshipTier));
-        return properties.stream()
-                .map(
-                        p -> {
-                            PropertyResponse response = propertyMapper.toResponseWithImages(p);
-                            enrichWithSponsorshipInfo(
-                                    response, p, organizationsMap, applicationMap);
-                            return response;
-                        })
-                .collect(Collectors.toList());
+        return withSponsorship(properties, organizationsMap, applicationMap);
     }
 
     @Override
@@ -759,16 +751,7 @@ public class PropertyServiceImpl implements PropertyService {
                         .collect(Collectors.toList());
 
         // Map to response and enrich with company names and sponsorship info
-        return visibleProperties.stream()
-                .map(
-                        property -> {
-                            PropertyResponse response =
-                                    propertyMapper.toResponseWithImages(property);
-                            enrichWithSponsorshipInfo(
-                                    response, property, organizationsMap, applicationMap);
-                            return response;
-                        })
-                .collect(Collectors.toList());
+        return withSponsorship(visibleProperties, organizationsMap, applicationMap);
     }
 
     @Override
@@ -799,6 +782,8 @@ public class PropertyServiceImpl implements PropertyService {
                         "Agent can only update properties they manage or if they are super agent of the organization");
             }
         }
+
+        if (agentId == null) requireOwnCompany(property, "update");
 
         if (files == null || files.isEmpty()) {
             throw new BusinessException("At least one file must be provided");
@@ -910,6 +895,8 @@ public class PropertyServiceImpl implements PropertyService {
                         "Agent can only update properties they manage or if they are super agent of the organization");
             }
         }
+
+        if (agentId == null) requireOwnCompany(property, "update");
 
         boolean wasPrimary = image.getIsPrimary();
         mediaStorageService.deleteByUrl(image.getImageUrl());

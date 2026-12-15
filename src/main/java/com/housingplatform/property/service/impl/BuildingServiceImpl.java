@@ -43,6 +43,13 @@ public class BuildingServiceImpl implements BuildingService {
     private final com.housingplatform.identity.repository.RealEstateAgentRepository agentRepository;
     private final com.housingplatform.banking.repository.FinancingOfferRepository
             financingOfferRepository;
+    private final com.housingplatform.media.repository.MediaAttachmentRepository mediaRepository;
+    private final com.housingplatform.media.service.MediaStorageService mediaStorageService;
+    private final com.housingplatform.property.repository.PropertyTourSceneRepository
+            tourSceneRepository;
+
+    /** The same limit as the pictures and videos of a property. */
+    private static final long MAX_MEDIA_SIZE = 100L * 1024 * 1024;
 
     @Override
     public BuildingResponse createBuilding(UUID companyId, BuildingRequest request) {
@@ -164,6 +171,112 @@ public class BuildingServiceImpl implements BuildingService {
                                         BuildingServiceImpl::pickHigherSponsorshipTier));
 
         return enrichBuildingResponse(updated, applicationMap);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void checkCanChange(UUID buildingId) {
+        Building building =
+                buildingRepository
+                        .findById(buildingId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Building", buildingId));
+        requireOwnCompany(building, building.getRealEstateCompanyId());
+    }
+
+    /**
+     * Adds pictures or videos to a building, stored in the uploads directory like those of a
+     * property (/api/v1/uploads/buildings/{id}/...). The first one becomes the primary picture.
+     */
+    @Override
+    public BuildingResponse uploadBuildingMedia(
+            UUID buildingId,
+            List<org.springframework.web.multipart.MultipartFile> files,
+            List<String> captions) {
+        Building building =
+                buildingRepository
+                        .findById(buildingId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Building", buildingId));
+        requireOwnCompany(building, building.getRealEstateCompanyId());
+        if (files == null || files.stream().allMatch(f -> f == null || f.isEmpty())) {
+            throw new BusinessException("Choose at least one picture or video");
+        }
+        List<com.housingplatform.media.domain.MediaAttachment> existing =
+                mediaRepository.findByBuildingIdOrderByDisplayOrderAsc(buildingId);
+        int next =
+                existing.stream()
+                                .mapToInt(
+                                        com.housingplatform.media.domain.MediaAttachment
+                                                ::getDisplayOrder)
+                                .max()
+                                .orElse(-1)
+                        + 1;
+        boolean hasPrimary = existing.stream().anyMatch(m -> Boolean.TRUE.equals(m.getIsPrimary()));
+        for (int i = 0; i < files.size(); i++) {
+            var file = files.get(i);
+            if (file == null || file.isEmpty()) continue;
+            if (file.getSize() > MAX_MEDIA_SIZE) {
+                throw new BusinessException(
+                        "File " + file.getOriginalFilename() + " exceeds maximum size of 100MB");
+            }
+            String type = file.getContentType();
+            if (type == null || (!type.startsWith("image/") && !type.startsWith("video/"))) {
+                throw new BusinessException(
+                        "File " + file.getOriginalFilename() + " must be an image or video");
+            }
+            String url = mediaStorageService.save(file, "buildings/" + buildingId);
+            var saved =
+                    mediaRepository.save(
+                            com.housingplatform.media.domain.MediaAttachment.builder()
+                                    .building(building)
+                                    .imageUrl(url)
+                                    .contentType(type)
+                                    .fileName(file.getOriginalFilename())
+                                    .caption(
+                                            captions != null && i < captions.size()
+                                                    ? captions.get(i)
+                                                    : null)
+                                    .displayOrder(next++)
+                                    .isPrimary(!hasPrimary)
+                                    .mediaKind(
+                                            type.startsWith("video/")
+                                                    ? com.housingplatform.media.domain
+                                                            .MediaAttachment.MediaKind.VIDEO
+                                                    : com.housingplatform.media.domain
+                                                            .MediaAttachment.MediaKind.IMAGE)
+                                    .build());
+            building.getImages().add(saved);
+            hasPrimary = true;
+        }
+        return getBuildingById(buildingId);
+    }
+
+    @Override
+    public BuildingResponse deleteBuildingImage(UUID buildingId, UUID imageId) {
+        Building building =
+                buildingRepository
+                        .findById(buildingId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Building", buildingId));
+        requireOwnCompany(building, building.getRealEstateCompanyId());
+        var image =
+                mediaRepository
+                        .findByIdAndBuildingId(imageId, buildingId)
+                        .orElseThrow(
+                                () -> new ResourceNotFoundException("MediaAttachment", imageId));
+        boolean wasPrimary = Boolean.TRUE.equals(image.getIsPrimary());
+        building.getImages().remove(image);
+        mediaRepository.delete(image);
+        mediaRepository.flush();
+        mediaStorageService.deleteByUrl(image.getImageUrl());
+        if (wasPrimary) {
+            mediaRepository.findByBuildingIdOrderByDisplayOrderAsc(buildingId).stream()
+                    .findFirst()
+                    .ifPresent(
+                            m -> {
+                                m.setIsPrimary(true);
+                                mediaRepository.save(m);
+                            });
+        }
+        return getBuildingById(buildingId);
     }
 
     /**
@@ -428,14 +541,36 @@ public class BuildingServiceImpl implements BuildingService {
             response.setIsSponsored(false);
         }
 
-        // Get all units for this building
-        List<Property> units =
-                propertyRepository.findAll().stream()
-                        .filter(
-                                p ->
-                                        p.getBuilding() != null
-                                                && p.getBuilding().getId().equals(building.getId()))
-                        .collect(Collectors.toList());
+        response.setHasVirtualTour(
+                (building.getVirtualTourUrl() != null && !building.getVirtualTourUrl().isBlank())
+                        || tourSceneRepository.existsByBuildingId(building.getId()));
+
+        // The building's own pictures and videos, primary first.
+        response.setImages(
+                building.getImages().stream()
+                        .sorted(
+                                java.util.Comparator.comparing(
+                                                (com.housingplatform.media.domain.MediaAttachment
+                                                                m) ->
+                                                        !Boolean.TRUE.equals(m.getIsPrimary()))
+                                        .thenComparing(
+                                                com.housingplatform.media.domain.MediaAttachment
+                                                        ::getDisplayOrder))
+                        .map(
+                                m ->
+                                        com.housingplatform.property.dto.PropertyImageResponse
+                                                .builder()
+                                                .id(m.getId())
+                                                .imageUrl(m.getImageUrl())
+                                                .caption(m.getCaption())
+                                                .displayOrder(m.getDisplayOrder())
+                                                .isPrimary(m.getIsPrimary())
+                                                .build())
+                        .toList());
+
+        // The building's units. This used to read every property on the platform for each
+        // building of a list; the mapped collection loads only these, batched across a list.
+        List<Property> units = new java.util.ArrayList<>(building.getUnits());
 
         long availableUnits =
                 units.stream()

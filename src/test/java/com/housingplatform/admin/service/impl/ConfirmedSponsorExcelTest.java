@@ -50,7 +50,11 @@ class ConfirmedSponsorExcelTest {
                     .usingRecursiveComparison()
                     .ignoringFields("images")
                     .isEqualTo(a.getOffers());
-            assertThat(b.getProjects()).isEqualTo(a.getProjects());
+            // Likewise a project's text; the pictures of its building stay with the built-in list.
+            assertThat(b.getProjects())
+                    .usingRecursiveComparison()
+                    .ignoringFields("images")
+                    .isEqualTo(a.getProjects());
             // An absent status means approved, and the template writes that out.
             assertThat(b.getOrganizationStatus())
                     .isEqualTo(

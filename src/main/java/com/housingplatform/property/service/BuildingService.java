@@ -16,6 +16,21 @@ public interface BuildingService {
 
     BuildingResponse updateBuilding(UUID companyId, UUID buildingId, BuildingRequest request);
 
+    /** Adds pictures or videos to a building (its own, not its units'). */
+    BuildingResponse uploadBuildingMedia(
+            UUID buildingId,
+            java.util.List<org.springframework.web.multipart.MultipartFile> files,
+            java.util.List<String> captions);
+
+    /** Removes one picture or video of a building. */
+    BuildingResponse deleteBuildingImage(UUID buildingId, UUID imageId);
+
+    /**
+     * Refuses unless the caller may change this building: an admin, or the building's company (its
+     * own account or one of its agents).
+     */
+    void checkCanChange(UUID buildingId);
+
     /** Deletes a building and its properties. */
     void deleteBuilding(UUID companyId, UUID buildingId);
 

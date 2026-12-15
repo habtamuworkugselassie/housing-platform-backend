@@ -14,8 +14,20 @@ public interface PropertyMapper {
     PropertyResponse toResponse(Property property);
 
     default PropertyResponse toResponseWithImages(Property property) {
-        PropertyResponse response = toResponse(property);
+        return withImages(property, toResponse(property));
+    }
 
+    /**
+     * The same as {@link #toResponseWithImages} for each property of a list, in order. Their review
+     * figures and tour flags are read for the whole list at once, not one query per property.
+     */
+    default java.util.List<PropertyResponse> toResponsesWithImages(
+            java.util.List<Property> properties) {
+        return properties.stream().map(this::toResponseWithImages).toList();
+    }
+
+    /** Adds the building and the pictures of the property to its response. */
+    default PropertyResponse withImages(Property property, PropertyResponse response) {
         // Set building information
         if (property.getBuilding() != null) {
             response.setBuildingId(property.getBuilding().getId());

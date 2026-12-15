@@ -140,6 +140,9 @@ public final class ConfirmedSponsorSeedDtos {
         private Building.BuildingType buildingType;
         private Building.BuildingStatus status;
         private String amenities;
+
+        /** Pictures of the building itself, bundled under {@code seed/media/<key>/}. */
+        private List<Image> images = new ArrayList<>();
     }
 
     /** A product line or service the company offers; loaded as a marketplace listing. */
