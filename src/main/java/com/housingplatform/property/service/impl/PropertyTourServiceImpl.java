@@ -90,33 +90,8 @@ public class PropertyTourServiceImpl implements PropertyTourService {
         Property property = findProperty(propertyId);
         assertCanManage(property);
 
-        String cleanTitle = cleanTitle(title);
-        if (cleanTitle == null) {
-            throw new BusinessException(
-                    "Give the 360° photo a title, for example \"Living room\".");
-        }
-        if (file == null || file.isEmpty()) {
-            throw new BusinessException("Choose a 360° photo to upload.");
-        }
-        if (file.getSize() > MAX_SCENE_BYTES) {
-            throw new BusinessException("A 360° photo can be at most 25 MB.");
-        }
-        byte[] head = readHead(file);
-        ImageKind kind = ImageKind.sniff(head);
-        if (kind == null || !declaredAsImage(file)) {
-            throw new BusinessException("A 360° photo must be a JPG, PNG or WebP image.");
-        }
-        int[] size = readSize(file, kind, head);
-        if (size != null) {
-            double ratio = (double) size[0] / size[1];
-            if (ratio < 1.9 || ratio > 2.1) {
-                throw new BusinessException(NOT_PANORAMA_MESSAGE);
-            }
-        }
-        if (sceneRepository.countByPropertyId(propertyId) >= MAX_SCENES) {
-            throw new BusinessException(
-                    "A tour can have at most " + MAX_SCENES + " 360° photos. Delete one first.");
-        }
+        String cleanTitle = checkNewScene(file, title);
+        checkRoomForScene(sceneRepository.countByPropertyId(propertyId));
 
         int nextOrder =
                 sceneRepository.findByPropertyIdOrderBySortOrderAscCreatedAtAsc(propertyId).size();
@@ -144,26 +119,11 @@ public class PropertyTourServiceImpl implements PropertyTourService {
         Property property = findProperty(propertyId);
         assertCanManage(property);
         PropertyTourScene scene = findScene(propertyId, sceneId);
-        if (request == null) {
-            return toResponse(property);
-        }
-        if (request.getTitle() != null) {
-            String cleanTitle = cleanTitle(request.getTitle());
-            if (cleanTitle == null) {
-                throw new BusinessException("A 360° photo needs a title.");
-            }
-            scene.setTitle(cleanTitle);
-        }
-        if (request.getInitialYaw() != null) {
-            if (!Double.isFinite(request.getInitialYaw())) {
-                throw new BusinessException("The starting direction must be a number.");
-            }
-            scene.setInitialYaw(request.getInitialYaw());
-        }
-        sceneRepository.save(scene);
-        if (request.getSortOrder() != null) {
-            moveTo(propertyId, scene, request.getSortOrder());
-        }
+        applySceneUpdate(
+                scene,
+                request,
+                sceneRepository.findByPropertyIdOrderBySortOrderAscCreatedAtAsc(propertyId),
+                sceneRepository::save);
         return toResponse(property);
     }
 
@@ -182,7 +142,9 @@ public class PropertyTourServiceImpl implements PropertyTourService {
         String imageUrl = scene.getImageUrl();
         sceneRepository.delete(scene);
         sceneRepository.flush();
-        renumber(sceneRepository.findByPropertyIdOrderBySortOrderAscCreatedAtAsc(propertyId));
+        renumber(
+                sceneRepository.findByPropertyIdOrderBySortOrderAscCreatedAtAsc(propertyId),
+                sceneRepository::save);
         mediaStorageService.deleteByUrl(imageUrl);
         return toResponse(property);
     }
@@ -201,6 +163,108 @@ public class PropertyTourServiceImpl implements PropertyTourService {
         property.setVirtualTourUrl(validateExternalUrl(externalUrl));
         propertyRepository.save(property);
         return toResponse(property);
+    }
+
+    /**
+     * The checks every new 360° photo passes, for a property or a building: a title, a JPG, PNG or
+     * WebP image of at most 25 MB, twice as wide as it is high. Returns the cleaned title.
+     */
+    static String checkNewScene(MultipartFile file, String title) {
+        String cleanTitle = cleanTitle(title);
+        if (cleanTitle == null) {
+            throw new BusinessException(
+                    "Give the 360° photo a title, for example \"Living room\".");
+        }
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException("Choose a 360° photo to upload.");
+        }
+        if (file.getSize() > MAX_SCENE_BYTES) {
+            throw new BusinessException("A 360° photo can be at most 25 MB.");
+        }
+        byte[] head = readHead(file);
+        ImageKind kind = ImageKind.sniff(head);
+        if (kind == null || !declaredAsImage(file)) {
+            throw new BusinessException("A 360° photo must be a JPG, PNG or WebP image.");
+        }
+        int[] size = readSize(file, kind, head);
+        if (size != null) {
+            double ratio = (double) size[0] / size[1];
+            if (ratio < 1.9 || ratio > 2.1) {
+                throw new BusinessException(NOT_PANORAMA_MESSAGE);
+            }
+        }
+        return cleanTitle;
+    }
+
+    /** A tour holds at most {@link #MAX_SCENES} scenes. */
+    static void checkRoomForScene(long scenesSoFar) {
+        if (scenesSoFar >= MAX_SCENES) {
+            throw new BusinessException(
+                    "A tour can have at most " + MAX_SCENES + " 360° photos. Delete one first.");
+        }
+    }
+
+    /**
+     * Applies a rename, aim or move to a scene; {@code ordered} is its tour's scenes in order and
+     * {@code save} stores a changed scene.
+     */
+    static void applySceneUpdate(
+            PropertyTourScene scene,
+            PropertyTourSceneUpdateRequest request,
+            List<PropertyTourScene> ordered,
+            java.util.function.Consumer<PropertyTourScene> save) {
+        if (request == null) return;
+        if (request.getTitle() != null) {
+            String cleanTitle = cleanTitle(request.getTitle());
+            if (cleanTitle == null) {
+                throw new BusinessException("A 360° photo needs a title.");
+            }
+            scene.setTitle(cleanTitle);
+        }
+        if (request.getInitialYaw() != null) {
+            if (!Double.isFinite(request.getInitialYaw())) {
+                throw new BusinessException("The starting direction must be a number.");
+            }
+            scene.setInitialYaw(request.getInitialYaw());
+        }
+        save.accept(scene);
+        if (request.getSortOrder() != null) {
+            List<PropertyTourScene> scenes = new ArrayList<>(ordered);
+            scenes.removeIf(s -> Objects.equals(s.getId(), scene.getId()));
+            int target = Math.max(0, Math.min(request.getSortOrder(), scenes.size()));
+            scenes.add(target, scene);
+            renumber(scenes, save);
+        }
+    }
+
+    /** Numbers scenes 0, 1, 2 ... in the order given, saving those that change. */
+    static void renumber(
+            List<PropertyTourScene> scenes, java.util.function.Consumer<PropertyTourScene> save) {
+        for (int i = 0; i < scenes.size(); i++) {
+            if (scenes.get(i).getSortOrder() != i) {
+                scenes.get(i).setSortOrder(i);
+                save.accept(scenes.get(i));
+            }
+        }
+    }
+
+    /** A tour as the API returns it. */
+    static PropertyTourResponse tourOf(String externalUrl, List<PropertyTourScene> ordered) {
+        return PropertyTourResponse.builder()
+                .externalUrl(externalUrl == null || externalUrl.isBlank() ? null : externalUrl)
+                .scenes(
+                        ordered.stream()
+                                .map(
+                                        s ->
+                                                PropertyTourResponse.Scene.builder()
+                                                        .id(s.getId())
+                                                        .title(s.getTitle())
+                                                        .imageUrl(s.getImageUrl())
+                                                        .sortOrder(s.getSortOrder())
+                                                        .initialYaw(s.getInitialYaw())
+                                                        .build())
+                                .toList())
+                .build();
     }
 
     /**
@@ -272,46 +336,10 @@ public class PropertyTourServiceImpl implements PropertyTourService {
         }
     }
 
-    private void moveTo(UUID propertyId, PropertyTourScene scene, int position) {
-        List<PropertyTourScene> scenes =
-                new ArrayList<>(
-                        sceneRepository.findByPropertyIdOrderBySortOrderAscCreatedAtAsc(
-                                propertyId));
-        scenes.removeIf(s -> Objects.equals(s.getId(), scene.getId()));
-        int target = Math.max(0, Math.min(position, scenes.size()));
-        scenes.add(target, scene);
-        renumber(scenes);
-    }
-
-    private void renumber(List<PropertyTourScene> scenes) {
-        for (int i = 0; i < scenes.size(); i++) {
-            if (scenes.get(i).getSortOrder() != i) {
-                scenes.get(i).setSortOrder(i);
-                sceneRepository.save(scenes.get(i));
-            }
-        }
-    }
-
     private PropertyTourResponse toResponse(Property property) {
-        List<PropertyTourResponse.Scene> scenes =
-                sceneRepository
-                        .findByPropertyIdOrderBySortOrderAscCreatedAtAsc(property.getId())
-                        .stream()
-                        .map(
-                                s ->
-                                        PropertyTourResponse.Scene.builder()
-                                                .id(s.getId())
-                                                .title(s.getTitle())
-                                                .imageUrl(s.getImageUrl())
-                                                .sortOrder(s.getSortOrder())
-                                                .initialYaw(s.getInitialYaw())
-                                                .build())
-                        .toList();
-        String url = property.getVirtualTourUrl();
-        return PropertyTourResponse.builder()
-                .externalUrl(url == null || url.isBlank() ? null : url)
-                .scenes(scenes)
-                .build();
+        return tourOf(
+                property.getVirtualTourUrl(),
+                sceneRepository.findByPropertyIdOrderBySortOrderAscCreatedAtAsc(property.getId()));
     }
 
     private Property findProperty(UUID propertyId) {
@@ -326,7 +354,7 @@ public class PropertyTourServiceImpl implements PropertyTourService {
                 .orElseThrow(() -> new ResourceNotFoundException("PropertyTourScene", sceneId));
     }
 
-    private static String cleanTitle(String title) {
+    static String cleanTitle(String title) {
         if (title == null || title.isBlank()) {
             return null;
         }
@@ -344,7 +372,7 @@ public class PropertyTourServiceImpl implements PropertyTourService {
      * The type the client declared must not contradict an image: an image/* type, or a generic one
      * (some mobile uploads send application/octet-stream) with an image file name.
      */
-    private static boolean declaredAsImage(MultipartFile file) {
+    static boolean declaredAsImage(MultipartFile file) {
         String type = file.getContentType();
         String base = type == null ? "" : type.split(";")[0].trim().toLowerCase(Locale.ROOT);
         if (IMAGE_TYPES.contains(base) || "image/jpg".equals(base)) {
@@ -361,7 +389,7 @@ public class PropertyTourServiceImpl implements PropertyTourService {
                 name.substring(name.lastIndexOf('.')).toLowerCase(Locale.ROOT));
     }
 
-    private static byte[] readHead(MultipartFile file) {
+    static byte[] readHead(MultipartFile file) {
         try (InputStream in = file.getInputStream()) {
             return in.readNBytes(64);
         } catch (IOException e) {

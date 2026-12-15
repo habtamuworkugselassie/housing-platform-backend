@@ -45,6 +45,8 @@ public class BuildingServiceImpl implements BuildingService {
             financingOfferRepository;
     private final com.housingplatform.media.repository.MediaAttachmentRepository mediaRepository;
     private final com.housingplatform.media.service.MediaStorageService mediaStorageService;
+    private final com.housingplatform.property.repository.PropertyTourSceneRepository
+            tourSceneRepository;
 
     /** The same limit as the pictures and videos of a property. */
     private static final long MAX_MEDIA_SIZE = 100L * 1024 * 1024;
@@ -169,6 +171,16 @@ public class BuildingServiceImpl implements BuildingService {
                                         BuildingServiceImpl::pickHigherSponsorshipTier));
 
         return enrichBuildingResponse(updated, applicationMap);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void checkCanChange(UUID buildingId) {
+        Building building =
+                buildingRepository
+                        .findById(buildingId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Building", buildingId));
+        requireOwnCompany(building, building.getRealEstateCompanyId());
     }
 
     /**
@@ -528,6 +540,10 @@ public class BuildingServiceImpl implements BuildingService {
         } else {
             response.setIsSponsored(false);
         }
+
+        response.setHasVirtualTour(
+                (building.getVirtualTourUrl() != null && !building.getVirtualTourUrl().isBlank())
+                        || tourSceneRepository.existsByBuildingId(building.getId()));
 
         // The building's own pictures and videos, primary first.
         response.setImages(

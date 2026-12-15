@@ -25,6 +25,12 @@ public interface BuildingService {
     /** Removes one picture or video of a building. */
     BuildingResponse deleteBuildingImage(UUID buildingId, UUID imageId);
 
+    /**
+     * Refuses unless the caller may change this building: an admin, or the building's company (its
+     * own account or one of its agents).
+     */
+    void checkCanChange(UUID buildingId);
+
     /** Deletes a building and its properties. */
     void deleteBuilding(UUID companyId, UUID buildingId);
 

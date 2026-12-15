@@ -82,6 +82,10 @@ public class Building extends BaseAuditEntity {
     @Builder.Default
     private List<Property> units = new ArrayList<>();
 
+    /** External 360-degree tour link (an allowed host, https); null when there is none. */
+    @Column(name = "virtual_tour_url", length = 500)
+    private String virtualTourUrl;
+
     /** Pictures and videos of the building itself, in display order. */
     @OneToMany(mappedBy = "building", cascade = CascadeType.ALL, orphanRemoval = true)
     @jakarta.persistence.OrderBy("displayOrder ASC")

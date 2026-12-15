@@ -50,6 +50,9 @@ public class BuildingResponse {
     private String sponsorshipType;
     private List<PropertyResponse> units;
 
+    /** True when the building has a 360° tour (a link or uploaded scenes). */
+    private boolean hasVirtualTour;
+
     /** Pictures and videos of the building itself, primary first. */
     private List<PropertyImageResponse> images;
 

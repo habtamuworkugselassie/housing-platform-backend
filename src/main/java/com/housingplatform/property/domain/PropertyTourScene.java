@@ -15,8 +15,9 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 /**
- * One 360-degree panorama of a property's virtual tour (one per room). The image is an
- * equirectangular photo stored in the uploads folder; {@link #imageUrl} is its public path.
+ * One 360-degree panorama of a property's or a building's virtual tour (one per room or space). The
+ * image is an equirectangular photo stored in the uploads folder; {@link #imageUrl} is its public
+ * path.
  */
 @Entity
 @Table(name = "property_tour_scenes")
@@ -28,10 +29,17 @@ public class PropertyTourScene extends BaseEntity {
 
     public static final int TITLE_MAX_LENGTH = 80;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "property_id", nullable = false)
+    /** The property this scene is of; null for a scene of a building. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "property_id")
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Property property;
+
+    /** The building this scene is of; null for a scene of a property. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "building_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private Building building;
 
     @Column(nullable = false, length = TITLE_MAX_LENGTH)
     private String title;
