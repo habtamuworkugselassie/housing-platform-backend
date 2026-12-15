@@ -137,6 +137,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             case SUPPLIER -> List.of(PortalScope.SUPPLIER);
             case ADMIN -> List.of(PortalScope.ADMIN);
             case SUPER_ADMIN -> List.of(PortalScope.ADMIN, PortalScope.SUPER_ADMIN);
+            case FINANCE_ADMIN -> List.of(PortalScope.FINANCE);
         };
     }
 

@@ -4,6 +4,7 @@ import com.housingplatform.payment.domain.PaymentChannel;
 import com.housingplatform.payment.domain.PaymentProvider;
 import com.housingplatform.shared.domain.BaseAuditEntity;
 import com.housingplatform.shared.domain.Currency;
+import com.housingplatform.shared.domain.TransferRecipient;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -105,6 +106,18 @@ public class PurchaseBalancePayment extends BaseAuditEntity {
 
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
+
+    /** For a bank transfer: whose account the buyer sent it to. Null is the seller. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "paid_to", length = 16)
+    private TransferRecipient paidTo;
+
+    /** Whether the money went to the seller without passing through the platform. */
+    public boolean collectedBySeller() {
+        return channel == Channel.RECORDED
+                || (channel == Channel.BANK_TRANSFER
+                        && TransferRecipient.orDefault(paidTo) == TransferRecipient.SELLER);
+    }
 
     public enum Purpose {
         BALANCE,

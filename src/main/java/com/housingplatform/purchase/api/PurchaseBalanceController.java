@@ -9,6 +9,7 @@ import com.housingplatform.purchase.dto.BalanceScheduleRequest;
 import com.housingplatform.purchase.dto.DepositCheckoutResponse;
 import com.housingplatform.purchase.dto.PurchaseBalanceResponse;
 import com.housingplatform.purchase.service.PurchaseBalanceService;
+import com.housingplatform.shared.domain.TransferRecipient;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -70,8 +71,7 @@ public class PurchaseBalanceController {
 
     @PostMapping(value = "/transfers", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
-    @Operation(
-            summary = "Report a bank transfer with its receipt; the seller or an admin confirms it")
+    @Operation(summary = "Report a bank transfer with its receipt and say whose account it went to")
     public ResponseEntity<PurchaseBalanceResponse> reportTransfer(
             @PathVariable UUID orderId,
             @RequestParam BigDecimal amount,
@@ -79,10 +79,18 @@ public class PurchaseBalanceController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate paidOn,
             @RequestParam("slip") MultipartFile slip,
-            @RequestParam(required = false) PurchaseBalancePayment.Purpose purpose) {
+            @RequestParam(required = false) PurchaseBalancePayment.Purpose purpose,
+            @RequestParam(required = false) TransferRecipient paidTo) {
         return ResponseEntity.ok(
                 balance.reportTransfer(
-                        actors.current(), orderId, amount, reference, paidOn, slip, purpose));
+                        actors.current(),
+                        orderId,
+                        amount,
+                        reference,
+                        paidOn,
+                        slip,
+                        purpose,
+                        paidTo));
     }
 
     @GetMapping("/payments/{paymentId}/slip")
@@ -113,7 +121,12 @@ public class PurchaseBalanceController {
             @RequestBody BalanceReviewRequest request) {
         return ResponseEntity.ok(
                 balance.reviewTransfer(
-                        actors.current(), orderId, paymentId, request.approve(), request.note()));
+                        actors.current(),
+                        orderId,
+                        paymentId,
+                        request.approve(),
+                        request.note(),
+                        request.paidTo()));
     }
 
     @PostMapping("/payments")

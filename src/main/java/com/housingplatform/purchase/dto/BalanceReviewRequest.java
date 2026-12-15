@@ -1,5 +1,9 @@
 package com.housingplatform.purchase.dto;
 
-import org.springframework.web.bind.annotation.*;
+import com.housingplatform.shared.domain.TransferRecipient;
 
-public record BalanceReviewRequest(boolean approve, String note) {}
+/**
+ * @param paidTo set by an admin to correct whose account the transfer actually arrived in; left
+ *     out, what the buyer said stands
+ */
+public record BalanceReviewRequest(boolean approve, String note, TransferRecipient paidTo) {}

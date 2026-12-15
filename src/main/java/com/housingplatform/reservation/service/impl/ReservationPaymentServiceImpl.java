@@ -49,6 +49,16 @@ public class ReservationPaymentServiceImpl implements ReservationPaymentService 
     private final PaymentGateway gateway;
     private final BoothService boothService;
     private final ReservationMailService mail;
+
+    /** Optional so the service still builds in unit tests that do not exercise the ledger. */
+    private com.housingplatform.reservation.service.ReservationLedgerBook ledgerBook;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLedgerBook(
+            com.housingplatform.reservation.service.ReservationLedgerBook ledgerBook) {
+        this.ledgerBook = ledgerBook;
+    }
+
     private final org.springframework.context.ApplicationEventPublisher events;
 
     /** Share of the package price that locks the booths; the rest is due within 10 working days. */
@@ -239,6 +249,7 @@ public class ReservationPaymentServiceImpl implements ReservationPaymentService 
                 boothService.firmUp(r.getId());
             }
             r.setStatusChangedAt(now);
+            if (ledgerBook != null) ledgerBook.sync(r);
             String note =
                     "Online "
                             + p.getPurpose().name().toLowerCase(Locale.ROOT)

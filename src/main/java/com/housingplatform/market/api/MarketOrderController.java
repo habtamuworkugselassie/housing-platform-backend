@@ -8,6 +8,7 @@ import com.housingplatform.market.service.ProductOrderService;
 import com.housingplatform.payment.domain.PaymentChannel;
 import com.housingplatform.property.api.DocumentFileResponses;
 import com.housingplatform.purchase.dto.CancellationOutcome;
+import com.housingplatform.shared.domain.TransferRecipient;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -158,12 +159,13 @@ public class MarketOrderController {
     }
 
     @PostMapping(value = "/orders/{id}/slip", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Upload the bank transfer receipt")
+    @Operation(summary = "Upload the bank transfer receipt and say whose account it went to")
     public ResponseEntity<ProductOrderResponse> slip(
             @PathVariable UUID id,
             @RequestPart("file") MultipartFile file,
-            @RequestParam(required = false) String reference) {
-        return ResponseEntity.ok(orders.uploadSlip(id, file, reference));
+            @RequestParam(required = false) String reference,
+            @RequestParam(required = false) TransferRecipient paidTo) {
+        return ResponseEntity.ok(orders.uploadSlip(id, file, reference, paidTo));
     }
 
     @GetMapping("/orders/{id}/slip")

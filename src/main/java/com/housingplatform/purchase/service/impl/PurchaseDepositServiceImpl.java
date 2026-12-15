@@ -24,6 +24,7 @@ import com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository;
 import com.housingplatform.purchase.repository.PurchaseDepositRepository;
 import com.housingplatform.purchase.service.DepositPolicy;
 import com.housingplatform.purchase.service.PurchaseDepositService;
+import com.housingplatform.purchase.service.PurchaseLedgerBook;
 import com.housingplatform.purchase.service.PurchaseOrderAccess;
 import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
@@ -53,6 +54,21 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
     private final PaymentGateway gateway;
     private final PurchaseProviderProperties provider;
     private final ApplicationEventPublisher eventPublisher;
+
+    /** Optional so the service still builds in unit tests that do not exercise the ledger. */
+    private PurchaseLedgerBook ledgerBook;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLedgerBook(PurchaseLedgerBook ledgerBook) {
+        this.ledgerBook = ledgerBook;
+    }
+
+    /** Brings the ledger up to date with this order's money. */
+    private void post(PropertyPurchaseOrder order) {
+        if (ledgerBook != null) {
+            ledgerBook.sync(order);
+        }
+    }
 
     @Value("${app.frontend-base-url:http://localhost:5173}")
     private String frontendBaseUrl = "http://localhost:5173";
@@ -304,6 +320,7 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
         d.setWaivedByUserId(adminUserId);
         d.setWaiveReason(reason);
         depositRepository.save(d);
+        post(order);
         return toResponse(order);
     }
 
@@ -320,6 +337,7 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
         d.setRefundedAt(LocalDateTime.now());
         d.setWaivedByUserId(adminUserId);
         depositRepository.save(d);
+        post(order);
         return toResponse(order);
     }
 
@@ -387,6 +405,7 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
         d.setPaymentMethod(result.method() != null ? result.method() : result.type());
         d.setFailureReason(null);
         depositRepository.save(d);
+        post(order);
         eventPublisher.publishEvent(new PurchaseDepositPaidEvent(order.getId()));
     }
 

@@ -6,6 +6,7 @@ import com.housingplatform.construction.service.ConstructionAccessGuard;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.repository.UserRepository;
+import com.housingplatform.ledger.service.PayoutAccounts;
 import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.domain.ProductOrder;
@@ -20,6 +21,7 @@ import com.housingplatform.market.dto.MarketOrderDtos.*;
 import com.housingplatform.market.dto.ProjectLine;
 import com.housingplatform.market.repository.MarketListingRepository;
 import com.housingplatform.market.repository.ProductOrderRepository;
+import com.housingplatform.market.service.MarketLedgerBook;
 import com.housingplatform.market.service.MarketListingService;
 import com.housingplatform.market.service.MarketNotifier;
 import com.housingplatform.market.service.MarketQuoteService;
@@ -38,12 +40,14 @@ import com.housingplatform.property.service.impl.PropertyDocumentServiceImpl;
 import com.housingplatform.purchase.dto.CancellationOutcome;
 import com.housingplatform.purchase.dto.CancellationTerms;
 import com.housingplatform.purchase.dto.FeeQuote;
+import com.housingplatform.purchase.dto.PurchaseBalanceResponse.BankAccount;
 import com.housingplatform.purchase.service.OnlinePaymentLimits;
 import com.housingplatform.purchase.service.ProviderBankAccountSettings;
 import com.housingplatform.purchase.service.PurchaseFeeSettings;
 import com.housingplatform.purchase.service.SaleCancellationPolicy;
 import com.housingplatform.purchase.service.SaleCancellationSettings;
 import com.housingplatform.shared.domain.Currency;
+import com.housingplatform.shared.domain.TransferRecipient;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ForbiddenOperationException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
@@ -91,6 +95,52 @@ public class ProductOrderServiceImpl implements ProductOrderService {
     private final SiteStockService siteStock;
     private final MaterialOrderMirror materialMirror;
     private final ConstructionProjectRepository projects;
+
+    /** Optional so the service still builds in unit tests that do not exercise the ledger. */
+    private MarketLedgerBook ledgerBook;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLedgerBook(MarketLedgerBook ledgerBook) {
+        this.ledgerBook = ledgerBook;
+    }
+
+    /** Optional for the same reason: where the seller takes a transfer sent straight to them. */
+    private PayoutAccounts payoutAccounts;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPayoutAccounts(PayoutAccounts payoutAccounts) {
+        this.payoutAccounts = payoutAccounts;
+    }
+
+    private BankAccount sellerAccount(ProductOrder o) {
+        if (payoutAccounts == null || o.getSeller() == null) {
+            return null;
+        }
+        return payoutAccounts
+                .ofOrganization(o.getSeller().getId())
+                .map(
+                        a ->
+                                BankAccount.builder()
+                                        .bankName(a.bankName())
+                                        .accountName(a.accountName())
+                                        .accountNumber(a.accountNumber())
+                                        .branch(a.branch())
+                                        .build())
+                .orElse(null);
+    }
+
+    /** A transfer the buyer reported as sent to the platform: only the platform can confirm it. */
+    private static boolean sentToPlatform(ProductOrder o) {
+        return o.getPaymentMethod() == PaymentMethod.BANK_TRANSFER
+                && o.getPaidTo() == TransferRecipient.PLATFORM;
+    }
+
+    /** Brings the ledger up to date with this order's money. */
+    private void post(ProductOrder o) {
+        if (ledgerBook != null) {
+            ledgerBook.sync(o);
+        }
+    }
 
     /** Optional so the service still builds in unit tests that do not exercise cancellation. */
     private SaleCancellationSettings cancellationSettings;
@@ -419,6 +469,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
         owe(o, outcome.refundAmount(), outcome.retainedAmount());
         move(o, Status.CANCELLED, MarketQuoteService.trim(reason, 500));
         orders.save(o);
+        post(o);
         notifier.buyerUpdatedOrder(o, "cancelled by the buyer");
         return toResponse(o);
     }
@@ -486,6 +537,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
         ProductOrder o = loadOwn(id);
         o.setRefundAccount(MarketQuoteService.trim(account, 500));
         orders.save(o);
+        post(o);
         return toResponse(o);
     }
 
@@ -519,6 +571,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
         o.setReturnRequestedAt(LocalDateTime.now());
         record(o, o.getStatus(), "Return requested: " + MarketQuoteService.trim(reason, 500));
         orders.save(o);
+        post(o);
         notifier.buyerUpdatedOrder(o, "return requested by the buyer");
         return toResponse(o);
     }
@@ -537,6 +590,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
         o.setReturnDecidedAt(LocalDateTime.now());
         record(o, o.getStatus(), approve ? "Return approved" : "Return declined");
         orders.save(o);
+        post(o);
         notifier.orderStatusChanged(o, approve ? "Return approved" : "Return declined: " + note);
         return toResponse(o);
     }
@@ -553,6 +607,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
         owe(o, paidAmount(o), BigDecimal.ZERO);
         record(o, o.getStatus(), "Returned goods received");
         orders.save(o);
+        post(o);
         notifier.orderStatusChanged(o, "Returned goods received; your refund is being arranged");
         return toResponse(o);
     }
@@ -604,6 +659,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
         o.setDisputeResolvedAt(null);
         record(o, o.getStatus(), "Dispute opened");
         orders.save(o);
+        post(o);
         return toResponse(o);
     }
 
@@ -628,6 +684,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
         o.setDisputeResolvedAt(LocalDateTime.now());
         record(o, o.getStatus(), "Dispute resolved");
         orders.save(o);
+        post(o);
         notifier.orderStatusChanged(o, "Dispute resolved: " + resolution);
         return toResponse(o);
     }
@@ -644,6 +701,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
         o.setRefundedAt(LocalDateTime.now());
         record(o, o.getStatus(), "Refund sent");
         orders.save(o);
+        post(o);
         notifier.orderStatusChanged(o, "Your refund was sent");
         return toResponse(o);
     }
@@ -735,6 +793,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
         o.setPaymentStatus(PaymentStatus.PENDING);
         o.setPaymentAttempts(o.getPaymentAttempts() + 1);
         orders.save(o);
+        post(o);
         return checkoutResponse(o);
     }
 
@@ -751,7 +810,8 @@ public class ProductOrderServiceImpl implements ProductOrderService {
 
     @Override
     @Transactional
-    public ProductOrderResponse uploadSlip(UUID id, MultipartFile slip, String reference) {
+    public ProductOrderResponse uploadSlip(
+            UUID id, MultipartFile slip, String reference, TransferRecipient paidTo) {
         ProductOrder o = loadOwn(id);
         if (o.getStatus() != Status.ACCEPTED)
             throw new BusinessException("The seller has not accepted the order yet");
@@ -768,6 +828,12 @@ public class ProductOrderServiceImpl implements ProductOrderService {
                         slip.getContentType(), slip.getOriginalFilename());
         if (!SLIP_TYPES.contains(type))
             throw new BusinessException("Upload the receipt as PDF, JPEG or PNG");
+        TransferRecipient to = TransferRecipient.orDefault(paidTo);
+        if (to == TransferRecipient.PLATFORM && bankAccount.get() == null)
+            throw new BusinessException(
+                    "Ethio Build Connect has no bank account set up for transfers yet. Send the"
+                            + " money to the seller");
+        o.setPaidTo(to);
         if (o.getSlipUrl() != null) storage.deleteByUrl(o.getSlipUrl());
         o.setSlipUrl(storage.save(slip, "private/order-slips/" + o.getId()));
         o.setSlipFileName(safeName(slip.getOriginalFilename()));
@@ -775,7 +841,13 @@ public class ProductOrderServiceImpl implements ProductOrderService {
         o.setPaymentReference(MarketQuoteService.trim(reference, 255));
         o.setPaymentStatus(PaymentStatus.SUBMITTED);
         orders.save(o);
-        notifier.buyerUpdatedOrder(o, "transfer receipt uploaded, please confirm the payment");
+        post(o);
+        notifier.buyerUpdatedOrder(
+                o,
+                to == TransferRecipient.PLATFORM
+                        ? "transfer receipt uploaded; it was sent to Ethio Build Connect, who"
+                                + " will confirm the payment"
+                        : "transfer receipt uploaded, please confirm the payment");
         return toResponse(o);
     }
 
@@ -813,6 +885,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
             move(o, Status.DELIVERED, note);
         }
         orders.save(o);
+        post(o);
         siteStock.receive(o);
         notifier.buyerUpdatedOrder(o, "delivery confirmed by the buyer");
         return toResponse(o);
@@ -855,6 +928,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
             o.setPaymentStatus(PaymentStatus.PENDING);
         move(o, Status.ACCEPTED, note);
         orders.save(o);
+        post(o);
         notifier.orderStatusChanged(o, note);
         return toResponse(o);
     }
@@ -876,12 +950,14 @@ public class ProductOrderServiceImpl implements ProductOrderService {
             owe(o, o.getTotal(), BigDecimal.ZERO);
             move(o, Status.CANCELLED, reason);
             orders.save(o);
+            post(o);
             notifier.orderStatusChanged(o, reason);
             return toResponse(o);
         }
         o.setRejectReason(MarketQuoteService.trim(reason, 500));
         move(o, Status.REJECTED, reason);
         orders.save(o);
+        post(o);
         notifier.orderStatusChanged(o, reason);
         return toResponse(o);
     }
@@ -889,12 +965,19 @@ public class ProductOrderServiceImpl implements ProductOrderService {
     /** Seller (or admin) confirms a bank transfer or cash on delivery. */
     @Override
     @Transactional
-    public ProductOrderResponse confirmPayment(UUID id, String reference, boolean admin) {
+    public ProductOrderResponse confirmPayment(
+            UUID id, String reference, boolean admin, TransferRecipient arrivedAt) {
         ProductOrder o = admin ? load(id) : loadForSeller(id);
         if (o.getPaymentStatus() == PaymentStatus.PAID)
             throw new BusinessException("The order is already paid");
         if (o.getPaymentMethod() == PaymentMethod.ONLINE && !admin)
             throw new BusinessException("Online payments are confirmed by the provider");
+        if (admin && arrivedAt != null && o.getPaymentMethod() == PaymentMethod.BANK_TRANSFER)
+            o.setPaidTo(arrivedAt);
+        if (!admin && sentToPlatform(o))
+            throw new BusinessException(
+                    "This transfer was sent to Ethio Build Connect's account, so Ethio Build"
+                            + " Connect confirms it");
         if (!o.isOpen() || o.getStatus() == Status.PLACED)
             throw new BusinessException("Accept the order before confirming its payment");
         o.setPaymentStatus(PaymentStatus.PAID);
@@ -910,6 +993,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
             record(o, o.getStatus(), "Payment confirmed");
         }
         orders.save(o);
+        post(o);
         notifier.orderStatusChanged(o, null);
         return toResponse(o);
     }
@@ -925,6 +1009,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
         o.setDispatchedAt(LocalDateTime.now());
         move(o, Status.DISPATCHED, note);
         orders.save(o);
+        post(o);
         notifier.orderStatusChanged(o, note);
         return toResponse(o);
     }
@@ -967,6 +1052,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
         owe(o, paidAmount(o), BigDecimal.ZERO);
         move(o, Status.CANCELLED, reason);
         orders.save(o);
+        post(o);
         notifier.orderStatusChanged(o, reason);
         return toResponse(o);
     }
@@ -1005,11 +1091,13 @@ public class ProductOrderServiceImpl implements ProductOrderService {
             if (o.getStatus() == Status.ACCEPTED) move(o, Status.PAID, "Paid online");
             else record(o, o.getStatus(), "Paid online");
             orders.save(o);
+            post(o);
             notifier.orderStatusChanged(o, null);
         } else if (result.isFailed()) {
             o.setPaymentStatus(PaymentStatus.FAILED);
             o.setCheckoutUrl(null);
             orders.save(o);
+            post(o);
         }
     }
 
@@ -1205,6 +1293,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
             if (o.getReturnStatus() == ProductOrder.ReturnStatus.APPROVED)
                 actions.add("confirmReturnReceived");
             if (o.getPaymentMethod() != PaymentMethod.ONLINE
+                    && !sentToPlatform(o)
                     && o.getPaymentStatus() != PaymentStatus.PAID
                     && (o.getStatus() == Status.ACCEPTED || o.getStatus() == Status.DELIVERED))
                 actions.add("confirmPayment");
@@ -1276,6 +1365,15 @@ public class ProductOrderServiceImpl implements ProductOrderService {
                 .bankAccount(
                         payable && o.getPaymentMethod() == PaymentMethod.BANK_TRANSFER
                                 ? bankAccount.get()
+                                : null)
+                .sellerBankAccount(
+                        payable && o.getPaymentMethod() == PaymentMethod.BANK_TRANSFER
+                                ? sellerAccount(o)
+                                : null)
+                .paidTo(
+                        o.getPaymentMethod() == PaymentMethod.BANK_TRANSFER
+                                        && o.getSlipUrl() != null
+                                ? TransferRecipient.orDefault(o.getPaidTo())
                                 : null)
                 .transferReference(o.getOrderNumber())
                 .paymentReference(o.getPaymentReference())

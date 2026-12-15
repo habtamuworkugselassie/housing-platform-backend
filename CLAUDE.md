@@ -11,6 +11,22 @@ Spring Boot 3.2, PostgreSQL with Flyway. Deployed to production on every merge t
 - **The frontend's nginx serves `/api/v1/uploads/` from disk.** Files the application stores belong
   there, through `MediaStorageService`, at `/api/v1/uploads/{organizations|listings|properties}/{id}/{uuid}.ext`.
 
+## Money and the ledger
+
+Read `docs/LEDGER.md` before touching anything that is paid, refunded, waived or settled.
+
+- **Every change to money's state is reported to the ledger** through the module's ledger book
+  (`*LedgerBookImpl`), with the operation it belongs to, a purpose, and links to the records it
+  concerns (property, listing, tender). A new status goes into `LedgerCoverageTest`.
+- The ledger is append-only and independent: no update, no delete, no import of another module.
+  Other modules use only `ledger.service.Ledger`, `LedgerBookSource`, `LedgerJournalService` and
+  `ledger.dto`.
+- Money entered by hand goes through a finance entry that a second person approves.
+- A bank transfer is taken as sent to the seller unless the buyer says it went to the platform's
+  account (`TransferRecipient`). Only an admin confirms one sent to the platform.
+- What a seller is owed is read from the ledger (`PayoutLimits`), never typed, and a payout cannot
+  exceed it.
+
 ## Seed data (the confirmed sponsors list)
 
 The owner's rules for `ConfirmedSponsorSeedServiceImpl` and `seed/confirmed-sponsors.json`:

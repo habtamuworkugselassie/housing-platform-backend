@@ -11,6 +11,7 @@ import com.housingplatform.purchase.domain.PurchaseDeposit;
 import com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository;
 import com.housingplatform.purchase.repository.PurchaseBalancePaymentRepository;
 import com.housingplatform.purchase.repository.PurchaseDepositRepository;
+import com.housingplatform.purchase.service.PurchaseLedgerBook;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import java.util.ArrayList;
@@ -30,6 +31,21 @@ public class SalesAdminServiceImpl implements SalesAdminService {
     private final PurchaseBalancePaymentRepository balancePayments;
     private final PropertyPurchaseOrderRepository propertyOrders;
     private final ProductOrderService productOrders;
+
+    /** Optional so the service still builds in unit tests that do not exercise the ledger. */
+    private PurchaseLedgerBook ledgerBook;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLedgerBook(PurchaseLedgerBook ledgerBook) {
+        this.ledgerBook = ledgerBook;
+    }
+
+    /** Brings the ledger up to date with this order's money. */
+    private void post(PropertyPurchaseOrder order) {
+        if (ledgerBook != null) {
+            ledgerBook.sync(order);
+        }
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -101,6 +117,7 @@ public class SalesAdminServiceImpl implements SalesAdminService {
             p.setNote("Refunded: " + reference.trim());
         }
         balancePayments.save(p);
+        post(p.getPurchaseOrder());
     }
 
     @Override

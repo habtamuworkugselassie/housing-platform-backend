@@ -3,6 +3,7 @@ package com.housingplatform.purchase.dto;
 import com.housingplatform.payment.domain.PaymentChannel;
 import com.housingplatform.purchase.domain.PurchaseBalancePayment;
 import com.housingplatform.shared.domain.Currency;
+import com.housingplatform.shared.domain.TransferRecipient;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -47,6 +48,9 @@ public class PurchaseBalanceResponse {
 
     /** Where to send a bank transfer, and the reference to quote; null until an admin sets it. */
     private BankAccount bankAccount;
+
+    /** The seller's own account, for a transfer sent straight to them; null until they give one. */
+    private BankAccount sellerBankAccount;
 
     private String transferReference;
     private List<Instalment> instalments;
@@ -99,6 +103,10 @@ public class PurchaseBalanceResponse {
     public static class Payment {
         private UUID id;
         private PurchaseBalancePayment.Channel channel;
+
+        /** For a bank transfer: whose account it was sent to. */
+        private TransferRecipient paidTo;
+
         private PurchaseBalancePayment.Purpose purpose;
         private PurchaseBalancePayment.Status status;
         private BigDecimal amount;

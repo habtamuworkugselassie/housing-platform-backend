@@ -62,6 +62,14 @@ public class TenderServiceImpl implements TenderService {
     private final TenderMatcher matcher;
     private final MarketNotifier notifier;
 
+    /** Optional so the service still builds in unit tests that do not exercise the ledger. */
+    private com.housingplatform.market.service.TenderLedgerBook ledgerBook;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLedgerBook(com.housingplatform.market.service.TenderLedgerBook ledgerBook) {
+        this.ledgerBook = ledgerBook;
+    }
+
     // ------------------------------------------------------------------ public board
 
     @Override
@@ -575,6 +583,7 @@ public class TenderServiceImpl implements TenderService {
         TenderService.record(
                 t, Tender.Status.AWARDED, "Awarded to " + winner.getBidder().getName());
         tenders.save(t);
+        if (ledgerBook != null) ledgerBook.sync(t);
         notifier.bidOutcome(t, winner.getBidder(), TenderBid.Status.AWARDED, null);
         for (TenderBid b : bids.findByTenderIdOrderBySubmittedAtAsc(t.getId())) {
             if (b == winner || !b.isLive()) continue;

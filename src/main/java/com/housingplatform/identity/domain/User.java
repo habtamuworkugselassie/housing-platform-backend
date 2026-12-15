@@ -85,11 +85,13 @@ public class User extends BaseAuditEntity {
         SUPPLIER,
         ADMIN,
         /** Platform owner tier: manages admins and sponsor-company credentials. */
-        SUPER_ADMIN;
+        SUPER_ADMIN,
+        /** Reads the ledger and the money screens; not a platform admin otherwise. */
+        FINANCE_ADMIN;
 
         /** Roles that may only be granted by a {@link #SUPER_ADMIN}. */
         public boolean isPrivileged() {
-            return this == ADMIN || this == SUPER_ADMIN;
+            return this == ADMIN || this == SUPER_ADMIN || this == FINANCE_ADMIN;
         }
     }
 }

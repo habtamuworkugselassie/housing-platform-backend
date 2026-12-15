@@ -38,6 +38,12 @@ public @interface AuthPolicyScope {
          * scope bypass in {@link com.housingplatform.shared.security.ScopeAuthorizationFilter} is
          * disabled for endpoints carrying this policy.
          */
-        SUPER_ADMIN_SECURED
+        SUPER_ADMIN_SECURED,
+
+        /**
+         * The books: a finance admin or a super admin. Like super admin, not opened by the blanket
+         * {@code admin} scope: a platform admin who is neither does not read the ledger.
+         */
+        FINANCE_SECURED
     }
 }

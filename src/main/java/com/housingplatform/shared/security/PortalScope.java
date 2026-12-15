@@ -12,6 +12,7 @@ public class PortalScope {
     public static final String SUPPLIER = "supplier";
     public static final String ADMIN = "admin";
     public static final String SUPER_ADMIN = "super_admin";
+    public static final String FINANCE = "finance";
 
     private PortalScope() {
         // Utility class

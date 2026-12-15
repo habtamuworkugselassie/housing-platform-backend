@@ -230,6 +230,11 @@ public class ScopeAuthorizationFilter extends OncePerRequestFilter {
         if (PortalScope.SUPER_ADMIN.equals(requiredScope)) {
             return tokenScopes.contains(PortalScope.SUPER_ADMIN);
         }
+        // The books are for finance and the owner, not for every admin.
+        if (PortalScope.FINANCE.equals(requiredScope)) {
+            return tokenScopes.contains(PortalScope.FINANCE)
+                    || tokenScopes.contains(PortalScope.SUPER_ADMIN);
+        }
         return tokenScopes.contains(requiredScope) || tokenScopes.contains(PortalScope.ADMIN);
     }
 
@@ -263,6 +268,7 @@ public class ScopeAuthorizationFilter extends OncePerRequestFilter {
             case SUPPLIER_SECURED -> PortalScope.SUPPLIER;
             case ADMIN_SECURED -> PortalScope.ADMIN;
             case SUPER_ADMIN_SECURED -> PortalScope.SUPER_ADMIN;
+            case FINANCE_SECURED -> PortalScope.FINANCE;
         };
     }
 }

@@ -2,6 +2,7 @@ package com.housingplatform.purchase.service.impl;
 
 import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.repository.UserRepository;
+import com.housingplatform.ledger.service.PayoutAccounts;
 import com.housingplatform.media.service.MediaStorageService;
 import com.housingplatform.payment.domain.PaymentChannel;
 import com.housingplatform.payment.dto.CheckoutRequest;
@@ -24,6 +25,7 @@ import com.housingplatform.purchase.domain.PurchaseOrderFinancing;
 import com.housingplatform.purchase.dto.DepositCheckoutResponse;
 import com.housingplatform.purchase.dto.InstalmentLine;
 import com.housingplatform.purchase.dto.PurchaseBalanceResponse;
+import com.housingplatform.purchase.dto.PurchaseBalanceResponse.BankAccount;
 import com.housingplatform.purchase.dto.PurchaseOrderActor;
 import com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository;
 import com.housingplatform.purchase.repository.PurchaseBalanceInstalmentRepository;
@@ -31,8 +33,10 @@ import com.housingplatform.purchase.repository.PurchaseBalancePaymentRepository;
 import com.housingplatform.purchase.service.OnlinePaymentLimits;
 import com.housingplatform.purchase.service.ProviderBankAccountSettings;
 import com.housingplatform.purchase.service.PurchaseBalanceService;
+import com.housingplatform.purchase.service.PurchaseLedgerBook;
 import com.housingplatform.purchase.service.PurchaseOrderAccess;
 import com.housingplatform.shared.domain.Currency;
+import com.housingplatform.shared.domain.TransferRecipient;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ForbiddenOperationException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
@@ -83,6 +87,46 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
     private final ProviderBankAccountSettings bankAccount;
     private final MediaStorageService storage;
     private final OnlinePaymentLimits onlineLimits;
+
+    /** Optional so the service still builds in unit tests that do not exercise the ledger. */
+    private PurchaseLedgerBook ledgerBook;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLedgerBook(PurchaseLedgerBook ledgerBook) {
+        this.ledgerBook = ledgerBook;
+    }
+
+    /** Optional for the same reason: where the seller takes a transfer sent straight to them. */
+    private PayoutAccounts payoutAccounts;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPayoutAccounts(PayoutAccounts payoutAccounts) {
+        this.payoutAccounts = payoutAccounts;
+    }
+
+    private BankAccount sellerAccount(PropertyPurchaseOrder order) {
+        if (payoutAccounts == null) {
+            return null;
+        }
+        return payoutAccounts
+                .ofOrganization(order.getRealEstateCompanyId())
+                .map(
+                        a ->
+                                BankAccount.builder()
+                                        .bankName(a.bankName())
+                                        .accountName(a.accountName())
+                                        .accountNumber(a.accountNumber())
+                                        .branch(a.branch())
+                                        .build())
+                .orElse(null);
+    }
+
+    /** Brings the ledger up to date with this order's money. */
+    private void post(PropertyPurchaseOrder order) {
+        if (ledgerBook != null) {
+            ledgerBook.sync(order);
+        }
+    }
 
     @Value("${app.frontend-base-url:http://localhost:5173}")
     private String frontendBaseUrl = "http://localhost:5173";
@@ -153,11 +197,32 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
 
     @Override
     public PurchaseBalanceResponse reviewTransfer(
-            PurchaseOrderActor seller, UUID orderId, UUID paymentId, boolean approve, String note) {
+            PurchaseOrderActor seller,
+            UUID orderId,
+            UUID paymentId,
+            boolean approve,
+            String note,
+            TransferRecipient arrivedAt) {
         PropertyPurchaseOrder order = loadManaged(seller, orderId);
         PurchaseBalancePayment p = requirePayment(order, paymentId);
         if (p.getStatus() != Status.SUBMITTED) {
             throw new BusinessException("This transfer has already been reviewed");
+        }
+        if (arrivedAt != null && arrivedAt != TransferRecipient.orDefault(p.getPaidTo())) {
+            if (!seller.admin()) {
+                throw new BusinessException(
+                        "Only Ethio Build Connect can change where a transfer was sent");
+            }
+            if (p.getPurpose() == Purpose.FEES && arrivedAt == TransferRecipient.SELLER) {
+                throw new BusinessException(
+                        "The service fee is Ethio Build Connect's: it cannot go to the seller");
+            }
+            p.setPaidTo(arrivedAt);
+        }
+        if (!seller.admin() && !p.collectedBySeller()) {
+            throw new BusinessException(
+                    "This transfer was sent to Ethio Build Connect's account, so Ethio Build"
+                            + " Connect confirms it");
         }
         if (!approve && (note == null || note.isBlank())) {
             throw new BusinessException("Say why the transfer is rejected so the buyer can fix it");
@@ -174,6 +239,7 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
         p.setReviewedByUserId(seller.userId());
         p.setReviewedAt(LocalDateTime.now());
         paymentRepository.save(p);
+        post(order);
         return toResponse(order);
     }
 
@@ -210,6 +276,7 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
                         .reviewedAt(LocalDateTime.now())
                         .paidAt(LocalDateTime.now())
                         .build());
+        post(order);
         return toResponse(order);
     }
 
@@ -311,10 +378,21 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
             String reference,
             LocalDate paidOn,
             MultipartFile slip,
-            Purpose purpose) {
+            Purpose purpose,
+            TransferRecipient paidTo) {
         PropertyPurchaseOrder order = loadOwn(buyer, orderId);
         requirePayable(order);
         Purpose what = purpose != null ? purpose : Purpose.BALANCE;
+        // The service fee is the platform's own money: it cannot be sent to the seller.
+        TransferRecipient to =
+                what == Purpose.FEES
+                        ? TransferRecipient.PLATFORM
+                        : TransferRecipient.orDefault(paidTo);
+        if (to == TransferRecipient.PLATFORM && bankAccount.get() == null) {
+            throw new BusinessException(
+                    "Ethio Build Connect has no bank account set up for transfers yet. Send the"
+                            + " money to the seller, or pay online");
+        }
         BigDecimal value = positive(amount);
         requireWithinRemaining(order, value, null, what);
         if (reference == null || reference.isBlank()) {
@@ -337,6 +415,7 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
                 PurchaseBalancePayment.builder()
                         .purchaseOrder(order)
                         .channel(Channel.BANK_TRANSFER)
+                        .paidTo(to)
                         .purpose(what)
                         .status(Status.SUBMITTED)
                         .amount(value)
@@ -546,6 +625,7 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
                 p.setPaymentMethod(r.method());
             }
             paymentRepository.save(p);
+            post(p.getPurchaseOrder());
         } else if (r.isFailed()) {
             p.setStatus(Status.FAILED);
             p.setNote("The payment was not completed at the provider");
@@ -622,6 +702,7 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
                 .onlineMaxPerPayment(onlineLimits.maxFor(order.getCurrency()))
                 .paymentMethods(gateway.channels(order.getCurrency().getCode()))
                 .bankAccount(bankAccount.get())
+                .sellerBankAccount(sellerAccount(order))
                 .transferReference(order.getOrderNumber() + "-BAL")
                 .instalments(instalments)
                 .fees(feesOf(order, payments))
@@ -677,6 +758,10 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
         return PurchaseBalanceResponse.Payment.builder()
                 .id(p.getId())
                 .channel(p.getChannel())
+                .paidTo(
+                        p.getChannel() == Channel.BANK_TRANSFER
+                                ? TransferRecipient.orDefault(p.getPaidTo())
+                                : null)
                 .purpose(p.getPurpose())
                 .status(p.getStatus())
                 .amount(p.getAmount())
