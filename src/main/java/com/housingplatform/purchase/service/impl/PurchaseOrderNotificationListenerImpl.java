@@ -132,17 +132,14 @@ public class PurchaseOrderNotificationListenerImpl implements PurchaseOrderNotif
                                                     && order.getCancelledBy() != null
                                             ? cancellationNotice(order)
                                             : "Status changed from "
-                                                    + event.fromStatus()
+                                                    + describe(event.fromStatus())
                                                     + " to "
-                                                    + event.toStatus()
+                                                    + describe(event.toStatus())
                                                     + ".";
                             notify(Set.of(order.getBuyerId()), title, body, order);
                             contactNotifier.notifyBuyer(order, title, body);
-                            if (event.toStatus() == PurchaseOrderStatus.CANCELLED
-                                    || event.toStatus() == PurchaseOrderStatus.AWAITING_PAYMENT
-                                    || event.toStatus() == PurchaseOrderStatus.AWAITING_FINANCING) {
-                                notifySeller(order, title, body);
-                            }
+                            // The seller hears about every change, in the app and by email.
+                            notifySeller(order, title, body);
                             if (order.getFinancing() != null
                                     && (event.toStatus() == PurchaseOrderStatus.CANCELLED
                                             || event.toStatus() == PurchaseOrderStatus.REJECTED

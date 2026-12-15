@@ -100,4 +100,23 @@ class MarketNotifierQuoteMailTest {
 
         verify(mailer, never()).sendLater(any());
     }
+
+    @Test
+    void acceptingAQuoteEmailsTheSellerAndConfirmsTheOrderToTheBuyer() {
+        when(mailer.configured()).thenReturn(true);
+        when(users.findByOrganizationId(any())).thenReturn(List.of());
+        when(users.findById(buyer.getId())).thenReturn(Optional.of(buyer));
+        com.housingplatform.market.domain.ProductOrder order =
+                new com.housingplatform.market.domain.ProductOrder();
+        order.setId(UUID.randomUUID());
+        order.setOrderNumber("PO-2026-0101");
+
+        notifier.quoteAccepted(request, order);
+
+        ArgumentCaptor<BrandedMail> sent = ArgumentCaptor.forClass(BrandedMail.class);
+        verify(mailer, times(2)).sendLater(sent.capture());
+        assertThat(sent.getAllValues().get(0).getTo()).containsExactly("sales@abay.example");
+        assertThat(sent.getAllValues().get(1).getTo()).containsExactly("sara@example.com");
+        assertThat(sent.getAllValues().get(1).getSubject()).startsWith("Order PO-2026-0101 placed");
+    }
 }

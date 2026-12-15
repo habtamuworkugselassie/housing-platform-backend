@@ -101,6 +101,23 @@ public class MarketNotifierImpl implements MarketNotifier {
         notifyOrganization(r.getSeller(), title, body, "/seller/orders/" + order.getId());
         mailOrganization(
                 r.getSeller(), title, body, "Open the order", "/seller/orders/" + order.getId());
+        // Accepting a quote places an order: the buyer gets the same confirmation as any order.
+        String bTitle = "Order " + order.getOrderNumber() + " placed";
+        String bBody =
+                "You accepted the quote from "
+                        + r.getSeller().getName()
+                        + " for \""
+                        + r.getListing().getTitle()
+                        + "\". Order "
+                        + order.getOrderNumber()
+                        + " was sent to them; you will be notified when they confirm it.";
+        notifyUser(r.getBuyerUserId(), bTitle, bBody, "/my/orders/" + order.getId());
+        mailUser(
+                r.getBuyerUserId(),
+                bTitle,
+                bBody,
+                "Track the order",
+                "/my/orders/" + order.getId());
     }
 
     // ------------------------------------------------------------------ orders
