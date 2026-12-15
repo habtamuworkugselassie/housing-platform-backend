@@ -107,7 +107,9 @@ public class Property extends BaseAuditEntity {
         VILLA,
         CONDOMINIUM,
         TOWNHOUSE,
-        LAND
+        LAND,
+        /** A shop or commercial unit: area, floor and price, no bedrooms or bathrooms. */
+        SHOP
     }
 
     public enum PropertyStatus {
