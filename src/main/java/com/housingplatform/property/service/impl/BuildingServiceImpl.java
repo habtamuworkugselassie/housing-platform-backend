@@ -428,14 +428,9 @@ public class BuildingServiceImpl implements BuildingService {
             response.setIsSponsored(false);
         }
 
-        // Get all units for this building
-        List<Property> units =
-                propertyRepository.findAll().stream()
-                        .filter(
-                                p ->
-                                        p.getBuilding() != null
-                                                && p.getBuilding().getId().equals(building.getId()))
-                        .collect(Collectors.toList());
+        // The building's units. This used to read every property on the platform for each
+        // building of a list; the mapped collection loads only these, batched across a list.
+        List<Property> units = new java.util.ArrayList<>(building.getUnits());
 
         long availableUnits =
                 units.stream()

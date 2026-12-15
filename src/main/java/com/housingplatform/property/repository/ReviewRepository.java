@@ -24,6 +24,17 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
     Integer getReviewCountForProperty(
             @org.springframework.data.repository.query.Param("propertyId") UUID propertyId);
 
+    /**
+     * Average rating and number of reviews of each of these properties, in one query: rows of
+     * (property id, average, count). A property without reviews has no row.
+     */
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT r.property.id, AVG(r.rating), COUNT(r) FROM Review r"
+                    + " WHERE r.property.id IN :propertyIds GROUP BY r.property.id")
+    java.util.List<Object[]> getRatingStatsForProperties(
+            @org.springframework.data.repository.query.Param("propertyIds")
+                    java.util.Collection<UUID> propertyIds);
+
     @org.springframework.data.jpa.repository.Query(
             "SELECT AVG(r.rating) FROM Review r WHERE r.organization.id = :organizationId")
     Double getAverageRatingForOrganization(

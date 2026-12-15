@@ -17,4 +17,10 @@ public interface PropertyTourSceneRepository extends JpaRepository<PropertyTourS
     long countByPropertyId(UUID propertyId);
 
     boolean existsByPropertyId(UUID propertyId);
+
+    /** Which of these properties have at least one tour scene, in one query. */
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT DISTINCT s.property.id FROM PropertyTourScene s WHERE s.property.id IN :ids")
+    java.util.List<UUID> findPropertyIdsWithScenes(
+            @org.springframework.data.repository.query.Param("ids") java.util.Collection<UUID> ids);
 }

@@ -48,8 +48,43 @@ public class PropertyMapperImpl implements PropertyMapper {
                 .build();
     }
 
+    /** Review figures and tour flags of a list of properties, read in two queries. */
+    private record ListFigures(
+            java.util.Map<UUID, Double> averages,
+            java.util.Map<UUID, Integer> counts,
+            java.util.Set<UUID> withScenes) {}
+
+    @Override
+    public java.util.List<PropertyResponse> toResponsesWithImages(
+            java.util.List<Property> properties) {
+        if (properties == null || properties.isEmpty()) return java.util.List.of();
+        java.util.List<UUID> ids =
+                properties.stream()
+                        .map(Property::getId)
+                        .filter(java.util.Objects::nonNull)
+                        .toList();
+        java.util.Map<UUID, Double> averages = new java.util.HashMap<>();
+        java.util.Map<UUID, Integer> counts = new java.util.HashMap<>();
+        java.util.Set<UUID> withScenes = new java.util.HashSet<>();
+        if (!ids.isEmpty()) {
+            for (Object[] row : reviewRepository.getRatingStatsForProperties(ids)) {
+                averages.put(
+                        (UUID) row[0], row[1] == null ? null : ((Number) row[1]).doubleValue());
+                counts.put((UUID) row[0], ((Number) row[2]).intValue());
+            }
+            withScenes.addAll(tourSceneRepository.findPropertyIdsWithScenes(ids));
+        }
+        ListFigures figures = new ListFigures(averages, counts, withScenes);
+        return properties.stream().map(p -> withImages(p, toResponse(p, figures))).toList();
+    }
+
     @Override
     public PropertyResponse toResponse(Property property) {
+        return toResponse(property, null);
+    }
+
+    /** With {@code figures} the review figures and tour flag come from them, not a query. */
+    private PropertyResponse toResponse(Property property, ListFigures figures) {
         if (property == null) {
             return null;
         }
@@ -89,19 +124,33 @@ public class PropertyMapperImpl implements PropertyMapper {
                 .createdAt(property.getCreatedAt())
                 .updatedAt(property.getUpdatedAt())
                 .averageRating(
-                        reviewRepository != null
-                                ? reviewRepository.getAverageRatingForProperty(property.getId())
-                                : null)
+                        figures != null
+                                ? figures.averages().get(property.getId())
+                                : reviewRepository != null
+                                        ? reviewRepository.getAverageRatingForProperty(
+                                                property.getId())
+                                        : null)
                 .reviewCount(
-                        reviewRepository != null
-                                ? reviewRepository.getReviewCountForProperty(property.getId())
-                                : 0)
-                .hasVirtualTour(hasVirtualTour(property))
+                        figures != null
+                                ? figures.counts().getOrDefault(property.getId(), 0)
+                                : reviewRepository != null
+                                        ? reviewRepository.getReviewCountForProperty(
+                                                property.getId())
+                                        : 0)
+                .hasVirtualTour(
+                        figures != null
+                                ? hasTourLink(property)
+                                        || figures.withScenes().contains(property.getId())
+                                : hasVirtualTour(property))
                 .build();
     }
 
+    private static boolean hasTourLink(Property property) {
+        return property.getVirtualTourUrl() != null && !property.getVirtualTourUrl().isBlank();
+    }
+
     private boolean hasVirtualTour(Property property) {
-        if (property.getVirtualTourUrl() != null && !property.getVirtualTourUrl().isBlank()) {
+        if (hasTourLink(property)) {
             return true;
         }
         return tourSceneRepository != null
