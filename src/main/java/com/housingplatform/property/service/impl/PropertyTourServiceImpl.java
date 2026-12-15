@@ -257,7 +257,11 @@ public class PropertyTourServiceImpl implements PropertyTourService {
             throw new ForbiddenOperationException(
                     "Only the property's company can change its 360° tour.");
         }
-        boolean managesIt = agent.getId() != null && agent.getId().equals(property.getAgentId());
+        // Same rule as editing the property: theirs, or an unassigned property of their company.
+        boolean managesIt =
+                agent.getId() != null
+                        && PropertyServiceImpl.managesProperty(
+                                property, agent.getId(), agent.getOrganizationId());
         boolean isSuperAgentOfCompany =
                 Boolean.TRUE.equals(agent.getIsSuperAgent())
                         && agent.getOrganizationId() != null

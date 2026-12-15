@@ -390,16 +390,17 @@ public class PropertyServiceImpl implements PropertyService {
             // Check if agent is super agent of the organization that owns the property
             boolean isSuperAgent =
                     Boolean.TRUE.equals(agent.getIsSuperAgent())
-                            && agent.getOrganizationId().equals(property.getRealEstateCompanyId());
+                            && sameCompany(
+                                    agent.getOrganizationId(), property.getRealEstateCompanyId());
 
             // Allow if: agent owns the property OR agent is super agent of the organization
-            if (!property.getAgentId().equals(agentId) && !isSuperAgent) {
+            if (!managesProperty(property, agentId, agent.getOrganizationId()) && !isSuperAgent) {
                 throw new BusinessException(
                         "Agent can only update properties they manage or if they are super agent of the organization");
             }
 
             // Validate the property belongs to the agent's organization
-            if (!agent.getOrganizationId().equals(property.getRealEstateCompanyId())) {
+            if (!sameCompany(agent.getOrganizationId(), property.getRealEstateCompanyId())) {
                 throw new BusinessException("Property does not belong to your organization");
             }
 
@@ -442,16 +443,17 @@ public class PropertyServiceImpl implements PropertyService {
             // Check if agent is super agent of the organization that owns the property
             boolean isSuperAgent =
                     Boolean.TRUE.equals(agent.getIsSuperAgent())
-                            && agent.getOrganizationId().equals(property.getRealEstateCompanyId());
+                            && sameCompany(
+                                    agent.getOrganizationId(), property.getRealEstateCompanyId());
 
             // Allow if: agent owns the property OR agent is super agent of the organization
-            if (!property.getAgentId().equals(agentId) && !isSuperAgent) {
+            if (!managesProperty(property, agentId, agent.getOrganizationId()) && !isSuperAgent) {
                 throw new BusinessException(
                         "Agent can only delete properties they manage or if they are super agent of the organization");
             }
 
             // Validate the property belongs to the agent's organization
-            if (!agent.getOrganizationId().equals(property.getRealEstateCompanyId())) {
+            if (!sameCompany(agent.getOrganizationId(), property.getRealEstateCompanyId())) {
                 throw new BusinessException("Property does not belong to your organization");
             }
         }
@@ -772,9 +774,10 @@ public class PropertyServiceImpl implements PropertyService {
             AgentResponse agent = agentService.getAgentById(agentId);
             boolean isSuperAgent =
                     Boolean.TRUE.equals(agent.getIsSuperAgent())
-                            && agent.getOrganizationId().equals(property.getRealEstateCompanyId());
+                            && sameCompany(
+                                    agent.getOrganizationId(), property.getRealEstateCompanyId());
 
-            if (!property.getAgentId().equals(agentId) && !isSuperAgent) {
+            if (!managesProperty(property, agentId, agent.getOrganizationId()) && !isSuperAgent) {
                 throw new BusinessException(
                         "Agent can only update properties they manage or if they are super agent of the organization");
             }
@@ -882,9 +885,10 @@ public class PropertyServiceImpl implements PropertyService {
             AgentResponse agent = agentService.getAgentById(agentId);
             boolean isSuperAgent =
                     Boolean.TRUE.equals(agent.getIsSuperAgent())
-                            && agent.getOrganizationId().equals(property.getRealEstateCompanyId());
+                            && sameCompany(
+                                    agent.getOrganizationId(), property.getRealEstateCompanyId());
 
-            if (!property.getAgentId().equals(agentId) && !isSuperAgent) {
+            if (!managesProperty(property, agentId, agent.getOrganizationId()) && !isSuperAgent) {
                 throw new BusinessException(
                         "Agent can only update properties they manage or if they are super agent of the organization");
             }
@@ -1010,5 +1014,25 @@ public class PropertyServiceImpl implements PropertyService {
         int r = replacement.getSponsorship().getType().tierRank();
         int e = existing.getSponsorship().getType().tierRank();
         return r < e ? replacement : existing;
+    }
+
+    /**
+     * Null-safe: an agent with no company, or a property with no company, is never "the same
+     * company".
+     */
+    private static boolean sameCompany(UUID agentCompanyId, UUID propertyCompanyId) {
+        return agentCompanyId != null && agentCompanyId.equals(propertyCompanyId);
+    }
+
+    /**
+     * The agent manages the property: it is theirs, or it has no managing agent (seeded and
+     * imported properties) and belongs to the agent's company. A property with no agent used to
+     * throw a NullPointerException here and fail every edit with a server error.
+     */
+    static boolean managesProperty(Property property, UUID agentId, UUID agentCompanyId) {
+        if (property.getAgentId() == null) {
+            return sameCompany(agentCompanyId, property.getRealEstateCompanyId());
+        }
+        return property.getAgentId().equals(agentId);
     }
 }

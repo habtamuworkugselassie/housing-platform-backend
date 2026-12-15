@@ -662,9 +662,21 @@ public class TenderServiceImpl implements TenderService {
 
     // ------------------------------------------------------------------ scheduler hooks
 
+    /**
+     * The tender as this transaction knows it. The scheduler loads tenders outside any transaction,
+     * so their lazy history could not be read ("could not initialize proxy - no Session") and a
+     * tender past its deadline was never closed. Merging (save) returns the managed copy, keeps
+     * what the caller changed, and leaves an unloaded history alone; inside a transaction it is the
+     * same object. A copy gone stale fails on its version and the next tick tries again.
+     */
+    private Tender attached(Tender t) {
+        return t.getId() == null ? t : tenders.save(t);
+    }
+
     @Override
     @Transactional
-    public void closeSubmissions(Tender t) {
+    public void closeSubmissions(Tender given) {
+        Tender t = attached(given);
         if (t.getStatus() != Tender.Status.OPEN) return;
         t.setStatus(Tender.Status.CLOSED);
         TenderService.record(t, Tender.Status.CLOSED, "Submission deadline reached");
@@ -675,7 +687,8 @@ public class TenderServiceImpl implements TenderService {
 
     @Override
     @Transactional
-    public void openBids(Tender t) {
+    public void openBids(Tender given) {
+        Tender t = attached(given);
         if (t.isOpened()
                 || t.getStatus() == Tender.Status.CANCELLED
                 || t.getStatus() == Tender.Status.AWARDED) return;

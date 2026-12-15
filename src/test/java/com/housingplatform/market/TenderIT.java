@@ -38,6 +38,8 @@ class TenderIT extends BaseIntegrationTest {
     @Autowired MarketCategoryService categories;
     @Autowired MarketListingService listings;
     @Autowired TenderService tenders;
+    @Autowired jakarta.persistence.EntityManager entityManager;
+    @Autowired com.housingplatform.market.repository.TenderRepository tenderRepository;
     @Autowired TenderBidService bids;
     @Autowired OrganizationRepository organizations;
     @Autowired SponsorshipRepository sponsorships;
@@ -308,6 +310,28 @@ class TenderIT extends BaseIntegrationTest {
         a.setBidId(bidId);
         a.setReason("Lowest price with the strongest references");
         return a;
+    }
+
+    @Test
+    void theSchedulerClosesATenderItLoadedOutsideATransaction() {
+        actAs(developer);
+        TenderResponse t =
+                tenders.publish(
+                        tenders.create(
+                                        tender(
+                                                "Scheduler closes this",
+                                                LocalDateTime.now().plusDays(14)))
+                                .getId());
+        entityManager.flush();
+        entityManager.clear();
+        // As the scheduler has it: loaded, then detached, its history never read.
+        Tender detached = tenderRepository.findById(t.getId()).orElseThrow();
+        entityManager.detach(detached);
+        detached.setOpeningAt(LocalDateTime.now().plusDays(1));
+
+        tenders.closeSubmissions(detached);
+
+        assertThat(tenders.load(t.getId()).getStatus()).isEqualTo(Tender.Status.CLOSED);
     }
 
     @Test
