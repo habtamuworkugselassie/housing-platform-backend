@@ -68,6 +68,22 @@ public class ReservationServiceImpl implements ReservationService {
     private final ExhibitionInterestRepository interests;
     private final ReservationApplicationSync applications;
 
+    /** Optional so the service still builds in unit tests that do not exercise the ledger. */
+    private com.housingplatform.reservation.service.ReservationLedgerBook ledgerBook;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLedgerBook(
+            com.housingplatform.reservation.service.ReservationLedgerBook ledgerBook) {
+        this.ledgerBook = ledgerBook;
+    }
+
+    /** Brings the ledger up to date with this reservation's money. */
+    private void postLedger(SponsorshipReservation r) {
+        if (ledgerBook != null) {
+            ledgerBook.sync(r);
+        }
+    }
+
     @org.springframework.beans.factory.annotation.Value("${app.reservation.payment-due-days:10}")
     private int paymentDueDays = 10;
 
@@ -479,6 +495,7 @@ public class ReservationServiceImpl implements ReservationService {
         if (u.getBoothPreference() != null)
             r.setBoothPreference(blankToNull(u.getBoothPreference()));
         SponsorshipReservation saved = repository.save(r);
+        postLedger(saved);
         if (saved.getStatus() == Status.PAID) boothService.sell(saved.getId());
         if (saved.getStatus() == Status.CANCELLED) boothService.release(saved.getId());
         applications.sync(saved);
@@ -535,6 +552,7 @@ public class ReservationServiceImpl implements ReservationService {
         r.setLastReminderAt(LocalDateTime.now());
         r.setReminderCount(r.getReminderCount() + 1);
         SponsorshipReservation saved = repository.save(r);
+        postLedger(saved);
         afterCommit(() -> mail.sendReminder(saved));
         return row(saved);
     }
@@ -557,6 +575,7 @@ public class ReservationServiceImpl implements ReservationService {
             r.setLastReminderAt(LocalDateTime.now());
             r.setReminderCount(r.getReminderCount() + 1);
             SponsorshipReservation saved = repository.save(r);
+            postLedger(saved);
             afterCommit(() -> mail.sendReminder(saved));
             sent++;
         }
@@ -583,6 +602,7 @@ public class ReservationServiceImpl implements ReservationService {
             r.setLastPaymentReminderAt(now);
             r.setPaymentReminderCount(r.getPaymentReminderCount() + 1);
             SponsorshipReservation saved = repository.save(r);
+            postLedger(saved);
             afterCommit(() -> mail.sendPaymentDue(saved));
             sent++;
         }

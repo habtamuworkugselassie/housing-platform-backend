@@ -268,6 +268,73 @@ class PurchaseBalanceServiceImplTest {
     }
 
     @Test
+    void aTransferIsTakenAsSentToTheSellerAndOneSentToThePlatformIsConfirmedByThePlatform() {
+        var slip =
+                new MockMultipartFile("slip", "receipt.pdf", "application/pdf", "%PDF".getBytes());
+        PurchaseOrderActor admin = new PurchaseOrderActor(UUID.randomUUID(), null, null, true);
+        com.housingplatform.shared.domain.TransferRecipient platform =
+                com.housingplatform.shared.domain.TransferRecipient.PLATFORM;
+
+        // Nothing said: the seller's.
+        var first =
+                service.reportTransfer(
+                        buyer, order.getId(), new BigDecimal("1000"), "FT-1", null, slip);
+        assertThat(first.getPayments().get(0).getPaidTo())
+                .isEqualTo(com.housingplatform.shared.domain.TransferRecipient.SELLER);
+        assertThat(payments.get(0).collectedBySeller()).isTrue();
+
+        // The platform has no account to send to: refused, with what to do instead.
+        when(bank.get()).thenReturn(null);
+        assertThatThrownBy(
+                        () ->
+                                service.reportTransfer(
+                                        buyer,
+                                        order.getId(),
+                                        new BigDecimal("2000"),
+                                        "FT-2",
+                                        null,
+                                        slip,
+                                        PurchaseBalancePayment.Purpose.BALANCE,
+                                        platform))
+                .hasMessageContaining("no bank account");
+
+        when(bank.get())
+                .thenReturn(
+                        com.housingplatform.purchase.dto.PurchaseBalanceResponse.BankAccount
+                                .builder()
+                                .bankName("CBE")
+                                .accountNumber("1000")
+                                .build());
+        service.reportTransfer(
+                buyer,
+                order.getId(),
+                new BigDecimal("2000"),
+                "FT-2",
+                null,
+                slip,
+                PurchaseBalancePayment.Purpose.BALANCE,
+                platform);
+        UUID toPlatform = payments.get(1).getId();
+        assertThat(payments.get(1).collectedBySeller()).isFalse();
+        // The seller cannot see the platform's account, so cannot confirm what arrived in it.
+        assertThatThrownBy(
+                        () -> service.reviewTransfer(seller, order.getId(), toPlatform, true, null))
+                .hasMessageContaining("Ethio Build Connect confirms it");
+        service.reviewTransfer(admin, order.getId(), toPlatform, true, null);
+        assertThat(payments.get(1).getStatus()).isEqualTo(Status.PAID);
+
+        // Only the platform corrects where a transfer arrived.
+        UUID unsaid = payments.get(0).getId();
+        assertThatThrownBy(
+                        () ->
+                                service.reviewTransfer(
+                                        seller, order.getId(), unsaid, true, null, platform))
+                .hasMessageContaining("Only Ethio Build Connect");
+        service.reviewTransfer(admin, order.getId(), unsaid, true, null, platform);
+        assertThat(payments.get(0).getPaidTo()).isEqualTo(platform);
+    }
+
+    @Test
     void theScheduleMustAddUpAndLocksOncePaid() {
         assertThatThrownBy(
                         () ->

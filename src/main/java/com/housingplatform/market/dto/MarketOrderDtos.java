@@ -6,6 +6,7 @@ import com.housingplatform.market.domain.QuoteRequest;
 import com.housingplatform.market.dto.MarketDtos.SellerSummary;
 import com.housingplatform.payment.domain.PaymentChannel;
 import com.housingplatform.purchase.dto.PurchaseBalanceResponse.BankAccount;
+import com.housingplatform.shared.domain.TransferRecipient;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
@@ -180,6 +181,9 @@ public final class MarketOrderDtos {
     @Data
     public static class ConfirmPaymentRequest {
         private String reference;
+
+        /** An admin's correction of whose account a bank transfer actually arrived in. */
+        private TransferRecipient paidTo;
     }
 
     /** What a project has received from, or is waiting for from, its suppliers for one product. */
@@ -261,6 +265,13 @@ public final class MarketOrderDtos {
         private BigDecimal onlineMaxPerPayment;
         private List<PaymentChannel> onlineMethods;
         private BankAccount bankAccount;
+
+        /** The seller's own account, for a transfer sent straight to them. */
+        private BankAccount sellerBankAccount;
+
+        /** For a bank transfer already reported: whose account it was sent to. */
+        private TransferRecipient paidTo;
+
         private String transferReference;
         private String paymentReference;
         private LocalDateTime paidAt;

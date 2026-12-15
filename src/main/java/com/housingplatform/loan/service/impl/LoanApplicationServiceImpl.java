@@ -31,6 +31,14 @@ public class LoanApplicationServiceImpl implements LoanApplicationService {
     private final LoanApplicationMapper loanApplicationMapper;
     private final ApplicationEventPublisher eventPublisher;
 
+    /** Optional so the service still builds in unit tests that do not exercise the ledger. */
+    private com.housingplatform.loan.service.LoanLedgerBook ledgerBook;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLedgerBook(com.housingplatform.loan.service.LoanLedgerBook ledgerBook) {
+        this.ledgerBook = ledgerBook;
+    }
+
     @Override
     public LoanApplicationResponse createLoanApplication(
             UUID buyerId, LoanApplicationRequest request) {
@@ -163,6 +171,7 @@ public class LoanApplicationServiceImpl implements LoanApplicationService {
         application.getStatusHistory().add(history);
 
         LoanApplication saved = loanApplicationRepository.save(application);
+        if (ledgerBook != null) ledgerBook.sync(application);
         publishStatusChange(saved, history);
         return loanApplicationMapper.toResponse(saved);
     }

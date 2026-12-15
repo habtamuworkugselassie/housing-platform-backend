@@ -41,7 +41,11 @@ public class AdminMarketOrderController {
     public ResponseEntity<ProductOrderResponse> confirmPayment(
             @PathVariable UUID id, @RequestBody(required = false) ConfirmPaymentRequest body) {
         return ResponseEntity.ok(
-                orders.confirmPayment(id, body == null ? null : body.getReference(), true));
+                orders.confirmPayment(
+                        id,
+                        body == null ? null : body.getReference(),
+                        true,
+                        body == null ? null : body.getPaidTo()));
     }
 
     @PostMapping("/{id}/cancel")

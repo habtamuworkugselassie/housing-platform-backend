@@ -10,6 +10,7 @@ import com.housingplatform.payment.domain.PaymentChannel;
 import com.housingplatform.payment.service.PaymentReferenceOwner;
 import com.housingplatform.property.dto.DocumentFile;
 import com.housingplatform.purchase.dto.CancellationOutcome;
+import com.housingplatform.shared.domain.TransferRecipient;
 import java.math.BigDecimal;
 import java.util.*;
 import org.springframework.data.domain.Page;
@@ -88,7 +89,15 @@ public interface ProductOrderService extends PaymentReferenceOwner {
     /** Called when the buyer returns from Chapa: asks the provider and applies the outcome. */
     ProductOrderResponse confirmOnline(UUID id);
 
-    ProductOrderResponse uploadSlip(UUID id, MultipartFile slip, String reference);
+    default ProductOrderResponse uploadSlip(UUID id, MultipartFile slip, String reference) {
+        return uploadSlip(id, slip, reference, null);
+    }
+
+    /**
+     * @param paidTo whose account the buyer sent the money to; the seller when not said
+     */
+    ProductOrderResponse uploadSlip(
+            UUID id, MultipartFile slip, String reference, TransferRecipient paidTo);
 
     DocumentFile slip(UUID id);
 
@@ -103,7 +112,16 @@ public interface ProductOrderService extends PaymentReferenceOwner {
     ProductOrderResponse reject(UUID id, String reason);
 
     /** Seller (or admin) confirms a bank transfer or cash on delivery. */
-    ProductOrderResponse confirmPayment(UUID id, String reference, boolean admin);
+    default ProductOrderResponse confirmPayment(UUID id, String reference, boolean admin) {
+        return confirmPayment(id, reference, admin, null);
+    }
+
+    /**
+     * @param arrivedAt an admin's correction of whose account a bank transfer actually arrived in;
+     *     null leaves what the buyer said
+     */
+    ProductOrderResponse confirmPayment(
+            UUID id, String reference, boolean admin, TransferRecipient arrivedAt);
 
     ProductOrderResponse dispatch(UUID id, String note);
 

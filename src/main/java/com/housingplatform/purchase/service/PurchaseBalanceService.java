@@ -9,6 +9,7 @@ import com.housingplatform.purchase.dto.DepositCheckoutResponse;
 import com.housingplatform.purchase.dto.InstalmentLine;
 import com.housingplatform.purchase.dto.PurchaseBalanceResponse;
 import com.housingplatform.purchase.dto.PurchaseOrderActor;
+import com.housingplatform.shared.domain.TransferRecipient;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -34,8 +35,22 @@ public interface PurchaseBalanceService extends PaymentReferenceOwner {
             PurchaseOrderActor seller, UUID orderId, List<InstalmentLine> lines);
 
     /** Confirms or rejects a reported bank transfer. */
+    default PurchaseBalanceResponse reviewTransfer(
+            PurchaseOrderActor seller, UUID orderId, UUID paymentId, boolean approve, String note) {
+        return reviewTransfer(seller, orderId, paymentId, approve, note, null);
+    }
+
+    /**
+     * @param arrivedAt an admin's correction of whose account the money actually arrived in; null
+     *     leaves what the buyer said
+     */
     PurchaseBalanceResponse reviewTransfer(
-            PurchaseOrderActor seller, UUID orderId, UUID paymentId, boolean approve, String note);
+            PurchaseOrderActor seller,
+            UUID orderId,
+            UUID paymentId,
+            boolean approve,
+            String note,
+            TransferRecipient arrivedAt);
 
     /** Records money received outside the platform (cheque, direct transfer). */
     default PurchaseBalanceResponse record(
@@ -85,6 +100,21 @@ public interface PurchaseBalanceService extends PaymentReferenceOwner {
         return reportTransfer(buyer, orderId, amount, reference, paidOn, slip, Purpose.BALANCE);
     }
 
+    default PurchaseBalanceResponse reportTransfer(
+            PurchaseOrderActor buyer,
+            UUID orderId,
+            BigDecimal amount,
+            String reference,
+            LocalDate paidOn,
+            MultipartFile slip,
+            Purpose purpose) {
+        return reportTransfer(buyer, orderId, amount, reference, paidOn, slip, purpose, null);
+    }
+
+    /**
+     * @param paidTo whose account the buyer sent the money to; the seller when not said. The
+     *     platform's own fees always go to the platform.
+     */
     PurchaseBalanceResponse reportTransfer(
             PurchaseOrderActor buyer,
             UUID orderId,
@@ -92,7 +122,8 @@ public interface PurchaseBalanceService extends PaymentReferenceOwner {
             String reference,
             LocalDate paidOn,
             MultipartFile slip,
-            Purpose purpose);
+            Purpose purpose,
+            TransferRecipient paidTo);
 
     DocumentFile slip(PurchaseOrderActor actor, UUID orderId, UUID paymentId) throws IOException;
 

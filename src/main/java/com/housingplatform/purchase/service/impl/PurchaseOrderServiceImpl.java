@@ -39,6 +39,7 @@ import com.housingplatform.purchase.service.PurchaseAgreementService;
 import com.housingplatform.purchase.service.PurchaseBalanceService;
 import com.housingplatform.purchase.service.PurchaseDepositService;
 import com.housingplatform.purchase.service.PurchaseFeeSettings;
+import com.housingplatform.purchase.service.PurchaseLedgerBook;
 import com.housingplatform.purchase.service.PurchaseOrderAccess;
 import com.housingplatform.purchase.service.PurchaseOrderMapper;
 import com.housingplatform.purchase.service.PurchaseOrderService;
@@ -137,6 +138,21 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     private final PurchaseFeeSettings feeSettings;
     private final ApplicationEventPublisher eventPublisher;
     private final CacheManager cacheManager;
+
+    /** Optional so the service still builds in unit tests that do not exercise the ledger. */
+    private PurchaseLedgerBook ledgerBook;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLedgerBook(PurchaseLedgerBook ledgerBook) {
+        this.ledgerBook = ledgerBook;
+    }
+
+    /** Brings the ledger up to date with this order's money. */
+    private void post(PropertyPurchaseOrder order) {
+        if (ledgerBook != null) {
+            ledgerBook.sync(order);
+        }
+    }
 
     /** Optional so the service still builds in unit tests that do not exercise cancellation. */
     private SaleCancellationSettings cancellationSettings;
@@ -738,6 +754,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         String actor = seller.userId().toString();
         transition(order, PurchaseOrderStatus.COMPLETED, actor, blankToNull(paymentReference));
         PropertyPurchaseOrder saved = orderRepository.save(order);
+        post(saved);
 
         updatePropertyStatus(order.getPropertyId(), Property.PropertyStatus.SOLD);
         for (PropertyPurchaseOrder other :
@@ -879,6 +896,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             depositService.onOrderClosed(order, closing, depositOutcome);
         }
         balanceService.onOrderClosed(order);
+        post(order);
         if (hadReservation) {
             releaseReservationIfUnused(order.getPropertyId(), order.getId());
         }

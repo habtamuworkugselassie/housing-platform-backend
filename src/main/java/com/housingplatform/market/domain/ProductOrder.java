@@ -3,6 +3,7 @@ package com.housingplatform.market.domain;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.payment.domain.PaymentProvider;
 import com.housingplatform.shared.domain.BaseAuditEntity;
+import com.housingplatform.shared.domain.TransferRecipient;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -183,6 +184,18 @@ public class ProductOrder extends BaseAuditEntity {
 
     @Column(name = "payment_reference")
     private String paymentReference;
+
+    /** For a bank transfer: whose account the buyer sent it to. Null is the seller. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "paid_to", length = 16)
+    private TransferRecipient paidTo;
+
+    /** Whether the buyer's money went to the seller without passing through the platform. */
+    public boolean collectedBySeller() {
+        return paymentMethod == PaymentMethod.ON_DELIVERY
+                || (paymentMethod == PaymentMethod.BANK_TRANSFER
+                        && TransferRecipient.orDefault(paidTo) == TransferRecipient.SELLER);
+    }
 
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
