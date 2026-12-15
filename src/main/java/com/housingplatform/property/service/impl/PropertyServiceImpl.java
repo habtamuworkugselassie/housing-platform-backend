@@ -92,6 +92,7 @@ public class PropertyServiceImpl implements PropertyService {
         Property property = propertyMapper.toEntity(request);
 
         property.setAgentId(agentId);
+        applyListingRules(property);
         property.setStatus(Property.PropertyStatus.AVAILABLE);
         property.setVerificationStatus(Property.VerificationStatus.PENDING);
 
@@ -414,6 +415,7 @@ public class PropertyServiceImpl implements PropertyService {
         }
 
         propertyMapper.updateEntity(property, request);
+        applyListingRules(property);
         Property updated = propertyRepository.save(property);
         PropertyResponse response = propertyMapper.toResponseWithImages(updated);
         enrichSingleResponse(response, updated);
@@ -1034,5 +1036,28 @@ public class PropertyServiceImpl implements PropertyService {
             return sameCompany(agentCompanyId, property.getRealEstateCompanyId());
         }
         return property.getAgentId().equals(agentId);
+    }
+
+    /**
+     * Rules every saved property follows.
+     *
+     * <ul>
+     *   <li>No price in either currency means "Price on request", stored as ETB 1, the smallest
+     *       price the database check allows and what the site shows as "Price on request" (the form
+     *       calls the price optional; without this the insert failed with a server error).
+     *   <li>A shop has no bedrooms or bathrooms and is not "furnished".
+     * </ul>
+     */
+    static void applyListingRules(Property property) {
+        boolean hasEtb = property.getPriceETB() != null && property.getPriceETB().signum() > 0;
+        boolean hasUsd = property.getPriceUSD() != null && property.getPriceUSD().signum() > 0;
+        if (!hasEtb && !hasUsd) {
+            property.setPriceETB(java.math.BigDecimal.ONE);
+        }
+        if (property.getType() == Property.PropertyType.SHOP) {
+            property.setBedrooms(null);
+            property.setBathrooms(null);
+            property.setIsFullyFurnished(false);
+        }
     }
 }
