@@ -1,6 +1,7 @@
 package com.housingplatform.purchase.service.impl;
 
 import com.housingplatform.identity.domain.User;
+import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.RealEstateAgentRepository;
 import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.notification.domain.Notification;
@@ -14,11 +15,14 @@ import com.housingplatform.purchase.dto.PurchaseOrderEvents.PurchaseOrderStatusC
 import com.housingplatform.purchase.repository.PropertyPurchaseOrderRepository;
 import com.housingplatform.purchase.service.PurchaseOrderContactNotifier;
 import com.housingplatform.purchase.service.PurchaseOrderNotificationListener;
+import com.housingplatform.shared.mail.BrandedMail;
+import com.housingplatform.shared.mail.BrandedMailSender;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -37,6 +41,11 @@ public class PurchaseOrderNotificationListenerImpl implements PurchaseOrderNotif
     private final UserRepository userRepository;
     private final RealEstateAgentRepository agentRepository;
     private final PurchaseOrderContactNotifier contactNotifier;
+    private final OrganizationRepository organizationRepository;
+    private final BrandedMailSender mailer;
+
+    @Value("${app.frontend-base-url:http://localhost:5173}")
+    private String frontendBaseUrl;
 
     @Override
     @Async
@@ -52,7 +61,7 @@ public class PurchaseOrderNotificationListenerImpl implements PurchaseOrderNotif
                                     order.isFinanced()
                                             ? "A buyer placed a bank-financed purchase order on your listing."
                                             : "A buyer placed a cash purchase order on your listing.";
-                            notify(sellerUsers(order), title, body, order);
+                            notifySeller(order, title, body);
                             if (order.isFinanced()) {
                                 notify(
                                         bankUsers(order),
@@ -123,17 +132,14 @@ public class PurchaseOrderNotificationListenerImpl implements PurchaseOrderNotif
                                                     && order.getCancelledBy() != null
                                             ? cancellationNotice(order)
                                             : "Status changed from "
-                                                    + event.fromStatus()
+                                                    + describe(event.fromStatus())
                                                     + " to "
-                                                    + event.toStatus()
+                                                    + describe(event.toStatus())
                                                     + ".";
                             notify(Set.of(order.getBuyerId()), title, body, order);
                             contactNotifier.notifyBuyer(order, title, body);
-                            if (event.toStatus() == PurchaseOrderStatus.CANCELLED
-                                    || event.toStatus() == PurchaseOrderStatus.AWAITING_PAYMENT
-                                    || event.toStatus() == PurchaseOrderStatus.AWAITING_FINANCING) {
-                                notify(sellerUsers(order), title, body, order);
-                            }
+                            // The seller hears about every change, in the app and by email.
+                            notifySeller(order, title, body);
                             if (order.getFinancing() != null
                                     && (event.toStatus() == PurchaseOrderStatus.CANCELLED
                                             || event.toStatus() == PurchaseOrderStatus.REJECTED
@@ -190,12 +196,57 @@ public class PurchaseOrderNotificationListenerImpl implements PurchaseOrderNotif
                             String thanks = "Thank you, your reservation deposit was received.";
                             notify(Set.of(order.getBuyerId()), title, thanks, order);
                             contactNotifier.notifyBuyer(order, title, thanks);
-                            notify(
-                                    sellerUsers(order),
-                                    title,
-                                    "The buyer's reservation deposit has been paid.",
-                                    order);
+                            notifySeller(
+                                    order, title, "The buyer's reservation deposit has been paid.");
                         });
+    }
+
+    /**
+     * The seller hears in the app and by email: the listing's agent, the company's contact email
+     * and its users. Banks are told in the app only.
+     */
+    private void notifySeller(PropertyPurchaseOrder order, String title, String body) {
+        notify(sellerUsers(order), title, body, order);
+        Set<String> to = new LinkedHashSet<>();
+        if (order.getAgentId() != null) {
+            agentRepository
+                    .findById(order.getAgentId())
+                    .map(a -> a.getUser())
+                    .map(User::getEmail)
+                    .ifPresent(to::add);
+        }
+        if (order.getRealEstateCompanyId() != null) {
+            organizationRepository
+                    .findById(order.getRealEstateCompanyId())
+                    .map(o -> o.getContact() == null ? null : o.getContact().getEmail())
+                    .ifPresent(to::add);
+            userRepository.findByOrganizationId(order.getRealEstateCompanyId()).stream()
+                    .map(User::getEmail)
+                    .forEach(to::add);
+        }
+        to.removeIf(e -> e == null || e.isBlank());
+        if (to.isEmpty() || !mailer.configured()) return;
+        try {
+            BrandedMail m =
+                    BrandedMail.create()
+                            .subject(title + " - Ethio Build Connect")
+                            .title(title)
+                            .greeting("Hello,")
+                            .paragraph(body)
+                            .cta(
+                                    "Open the order",
+                                    frontendBaseUrl.replaceAll("/$", "")
+                                            + "/seller/purchase-orders/"
+                                            + order.getId())
+                            .closing("Ethio Build Connect");
+            to.forEach(m::to);
+            mailer.sendLater(m);
+        } catch (RuntimeException e) {
+            log.warn(
+                    "Could not email the seller of purchase order {}: {}",
+                    order.getOrderNumber(),
+                    e.getMessage());
+        }
     }
 
     private Set<UUID> sellerUsers(PropertyPurchaseOrder order) {

@@ -54,6 +54,16 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + ". Reply from your seller console.";
         notifyOrganization(r.getSeller(), title, body, "/seller/quotes");
         mailOrganization(r.getSeller(), title, body, "Open the request", "/seller/quotes");
+        // The requester gets a receipt too, as an enquiry does.
+        String bTitle = "Quote request sent: " + r.getListing().getTitle();
+        String bBody =
+                "Your request for a price on \""
+                        + r.getListing().getTitle()
+                        + "\" was sent to "
+                        + r.getSeller().getName()
+                        + ". You will hear from us when they reply.";
+        notifyUser(r.getBuyerUserId(), bTitle, bBody, "/my/quotes/" + r.getId());
+        mailUser(r.getBuyerUserId(), bTitle, bBody, "View the request", "/my/quotes/" + r.getId());
     }
 
     @Override
@@ -76,6 +86,7 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + " could not quote this request"
                         + (r.getDeclineReason() != null ? ": " + r.getDeclineReason() : ".");
         notifyUser(r.getBuyerUserId(), title, body, "/my/quotes/" + r.getId());
+        mailUser(r.getBuyerUserId(), title, body, "View the request", "/my/quotes/" + r.getId());
     }
 
     @Override
@@ -90,6 +101,23 @@ public class MarketNotifierImpl implements MarketNotifier {
         notifyOrganization(r.getSeller(), title, body, "/seller/orders/" + order.getId());
         mailOrganization(
                 r.getSeller(), title, body, "Open the order", "/seller/orders/" + order.getId());
+        // Accepting a quote places an order: the buyer gets the same confirmation as any order.
+        String bTitle = "Order " + order.getOrderNumber() + " placed";
+        String bBody =
+                "You accepted the quote from "
+                        + r.getSeller().getName()
+                        + " for \""
+                        + r.getListing().getTitle()
+                        + "\". Order "
+                        + order.getOrderNumber()
+                        + " was sent to them; you will be notified when they confirm it.";
+        notifyUser(r.getBuyerUserId(), bTitle, bBody, "/my/orders/" + order.getId());
+        mailUser(
+                r.getBuyerUserId(),
+                bTitle,
+                bBody,
+                "Track the order",
+                "/my/orders/" + order.getId());
     }
 
     // ------------------------------------------------------------------ orders
@@ -294,7 +322,10 @@ public class MarketNotifierImpl implements MarketNotifier {
 
     private void mailUser(UUID userId, String title, String body, String cta, String path) {
         if (userId == null) return;
+        // An account without an email gets the in-app notice only (Set.of(null) would throw and
+        // fail the order or quote).
         users.findById(userId)
+                .filter(u -> u.getEmail() != null && !u.getEmail().isBlank())
                 .ifPresent(
                         u -> send(Set.of(u.getEmail()), u.getFirstName(), title, body, cta, path));
     }
