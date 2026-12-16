@@ -7,6 +7,7 @@ import com.housingplatform.property.domain.Property;
 import com.housingplatform.shared.dto.SeoEntry;
 import com.housingplatform.shared.dto.StaticRoute;
 import com.housingplatform.shared.seo.SeoCatalog;
+import com.housingplatform.shared.seo.SeoPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
@@ -49,10 +50,13 @@ public class SitemapController {
     private static final Logger log = LoggerFactory.getLogger(SitemapController.class);
 
     private final JdbcTemplate jdbcTemplate;
+    private final com.housingplatform.shared.seo.SeoService seoService;
     private static final String BASE_URL = "https://ethiobuildconnect.et";
 
-    public SitemapController(JdbcTemplate jdbcTemplate) {
+    public SitemapController(
+            JdbcTemplate jdbcTemplate, com.housingplatform.shared.seo.SeoService seoService) {
         this.jdbcTemplate = jdbcTemplate;
+        this.seoService = seoService;
     }
 
     /** URL prefix Amharic is served under. Mirrors src/i18n/localeRoutes.js in the frontend. */
@@ -102,6 +106,8 @@ public class SitemapController {
             String key = e.getKey();
             if (key.equals("marketplace"))
                 continue; // the hub redirects people into the boards below
+            // A page that asks not to be indexed (a list with nothing on it yet) is not listed.
+            if (!seoService.resolve("/" + key).map(SeoPage::isIndexable).orElse(true)) continue;
             String lastmod =
                     key.startsWith("directory")
                             ? newestOrganization

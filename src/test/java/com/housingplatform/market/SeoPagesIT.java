@@ -83,6 +83,7 @@ class SeoPagesIT extends BaseIntegrationTest {
 
     @Test
     void fixedPagesHaveOwnMetadataAndOnlyTranslatedOnesHaveAmharic() {
+        contractor();
         SeoPage en = seo.resolve("/directory/contractors").orElseThrow();
         assertThat(en.getTitle()).contains("Contractors Directory");
         assertThat(en.getCanonical())
@@ -232,6 +233,7 @@ class SeoPagesIT extends BaseIntegrationTest {
     /** Every page the sitemap lists must resolve to metadata whose canonical is that very URL. */
     @Test
     void everySitemapUrlHasItsOwnIndexablePage() {
+        contractor();
         String xml = sitemap.getSitemap();
         java.util.regex.Matcher m =
                 java.util.regex.Pattern.compile("<loc>([^<]+)</loc>").matcher(xml);
@@ -254,7 +256,7 @@ class SeoPagesIT extends BaseIntegrationTest {
             assertThat(titles.add(page.getTitle())).as("duplicate title for " + path).isTrue();
             checked++;
         }
-        assertThat(checked).isGreaterThan(10);
+        assertThat(checked).isGreaterThan(3);
         // Amharic is listed only for pages that have Amharic text.
         assertThat(xml)
                 .contains("/am/directory/contractors")
@@ -319,5 +321,37 @@ class SeoPagesIT extends BaseIntegrationTest {
                 .contains("\"merchantReturnDays\":7")
                 .contains("FreeReturn")
                 .contains("Returns: accepted within 7 days (free return)");
+    }
+
+    @Test
+    void anEmptyListPageAsksNotToBeIndexedAndLeavesTheSitemapUntilItListsSomething() {
+        SeoPage empty = seo.resolve("/directory/insurance").orElseThrow();
+        assertThat(empty.getStatus()).isEqualTo(200);
+        assertThat(empty.isIndexable()).isFalse();
+        assertThat(sitemap.getSitemap()).doesNotContain("/directory/insurance<");
+
+        organizations.saveAndFlush(
+                Organization.builder()
+                        .name("Nyala Insurance")
+                        .registrationNumber("R-" + UUID.randomUUID())
+                        .type(Organization.OrganizationType.INSURANCE)
+                        .status(Organization.OrganizationStatus.APPROVED)
+                        .build());
+        assertThat(seo.resolve("/directory/insurance").orElseThrow().isIndexable()).isTrue();
+        assertThat(sitemap.getSitemap()).contains("/directory/insurance<");
+
+        // A page that is not a list stays indexable whatever the data.
+        assertThat(seo.resolve("/directory").orElseThrow().isIndexable()).isTrue();
+    }
+
+    /** One approved contractor, so the contractors directory has something to list. */
+    private void contractor() {
+        organizations.saveAndFlush(
+                Organization.builder()
+                        .name("Abay Contractors " + UUID.randomUUID())
+                        .registrationNumber("R-" + UUID.randomUUID())
+                        .type(Organization.OrganizationType.CONTRACTOR)
+                        .status(Organization.OrganizationStatus.APPROVED)
+                        .build());
     }
 }

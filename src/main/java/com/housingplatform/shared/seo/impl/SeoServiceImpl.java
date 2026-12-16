@@ -113,6 +113,9 @@ public class SeoServiceImpl implements SeoService {
         String heading = title.replaceFirst(" - Ethio Build Connect.*$", "");
         String canonical = BASE_URL + canonicalPath;
         List<IndexItem> items = translated ? itemsFor(key) : List.of();
+        // A list page with nothing on it is a heading and a sentence: Google files it as "Crawled
+        // - currently not indexed". It asks not to be indexed until it lists something.
+        boolean emptyList = isListPage(key) && items.isEmpty();
         List<SeoLink> links = new ArrayList<>();
         for (IndexItem it : items)
             links.add(new SeoLink(it.label(), BASE_URL + (am ? "/am" : "") + it.path()));
@@ -125,7 +128,7 @@ public class SeoServiceImpl implements SeoService {
                 .title(title)
                 .description(description)
                 .canonical(canonical)
-                .indexable(translated)
+                .indexable(translated && !emptyList)
                 .alternates(translated ? alternates : Map.of())
                 .heading(heading)
                 .intro(description)
@@ -149,6 +152,20 @@ public class SeoServiceImpl implements SeoService {
                     "directory/suppliers", List.of(OrganizationType.SUPPLIER),
                     "directory/finishing-work", List.of(OrganizationType.FINISHING_CONTRACTOR),
                     "directory/media", List.of(OrganizationType.MEDIA_COMPANY));
+
+    /** A page whose content is a list of records (directory, marketplace boards, listings). */
+    static boolean isListPage(String key) {
+        return DIRECTORY.containsKey(key)
+                || switch (key) {
+                    case "marketplace/products",
+                            "marketplace/services",
+                            "marketplace/tenders",
+                            "real-estate",
+                            "properties",
+                            "buildings" -> true;
+                    default -> false;
+                };
+    }
 
     /** The records a list page shows, so a crawler can follow links to them. */
     private List<IndexItem> itemsFor(String key) {
@@ -263,7 +280,8 @@ public class SeoServiceImpl implements SeoService {
                                     svc ? "/marketplace/services" : "/marketplace/products",
                                     l.getTitle(),
                                     url));
-            ld.add(SeoJsonLd.listing(l, url, desc, images));
+            String product = SeoJsonLd.listing(l, url, desc, images);
+            if (product != null) ld.add(product);
             return recordPage(
                     "marketplace/listings/" + slug,
                     l.getTitle() + " | Ethio Build Connect",

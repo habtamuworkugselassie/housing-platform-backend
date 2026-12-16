@@ -36,6 +36,7 @@ class SitemapControllerTest {
     private static final LocalDateTime UPDATED = LocalDateTime.of(2026, 3, 14, 9, 30);
 
     @Mock private JdbcTemplate jdbcTemplate;
+    @Mock private com.housingplatform.shared.seo.SeoService seoService;
 
     @InjectMocks private SitemapController controller;
 
