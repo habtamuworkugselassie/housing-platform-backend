@@ -113,12 +113,16 @@ public class SeoServiceImpl implements SeoService {
         String heading = title.replaceFirst(" - Ethio Build Connect.*$", "");
         String canonical = BASE_URL + canonicalPath;
         List<IndexItem> items = translated ? itemsFor(key) : List.of();
+        // Summaries are in English: the Amharic edition lists the names only.
+        if (am) items = items.stream().map(it -> new IndexItem(it.label(), it.path())).toList();
         // A list page with nothing on it is a heading and a sentence: Google files it as "Crawled
         // - currently not indexed". It asks not to be indexed until it lists something.
         boolean emptyList = isListPage(key) && items.isEmpty();
         List<SeoLink> links = new ArrayList<>();
         for (IndexItem it : items)
-            links.add(new SeoLink(it.label(), BASE_URL + (am ? "/am" : "") + it.path()));
+            links.add(
+                    new SeoLink(
+                            it.label(), BASE_URL + (am ? "/am" : "") + it.path(), it.summary()));
         links.add(new SeoLink("Ethio Build Connect", BASE_URL + (am ? "/am" : "/")));
         List<String> ld = new ArrayList<>();
         ld.add(SeoJsonLd.breadcrumbs(sectionTrail(key, heading, canonical)));

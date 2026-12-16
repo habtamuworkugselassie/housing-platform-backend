@@ -111,6 +111,9 @@ class SeoPagesIT extends BaseIntegrationTest {
                 organizations.saveAndFlush(
                         Organization.builder()
                                 .name("Habesha Steel")
+                                .city("Adama")
+                                .description(
+                                        "Rebar and steel profiles for builders. Delivery across Oromia.")
                                 .registrationNumber("R-" + UUID.randomUUID())
                                 .type(Organization.OrganizationType.SUPPLIER)
                                 .status(Organization.OrganizationStatus.APPROVED)
@@ -144,7 +147,12 @@ class SeoPagesIT extends BaseIntegrationTest {
                 SeoHtmlRenderer.render(seo.resolve("/directory/suppliers").orElseThrow());
         assertThat(suppliers)
                 .contains("Habesha Steel")
-                .contains("/organizations/" + organizations.findAll().get(0).getId());
+                .contains("/organizations/" + seller.getId())
+                // A line about each company, in the links and in the ItemList.
+                .contains("</a> - Supplier in Adama · Rebar and steel profiles for builders.</li>")
+                .contains(
+                        "\"description\":\"Supplier in Adama · Rebar and steel profiles for builders.\"")
+                .doesNotContain("Delivery across Oromia");
 
         String detail =
                 SeoHtmlRenderer.render(

@@ -35,12 +35,99 @@ public class PublicIndexImpl implements PublicIndex {
         int i = 1;
         for (Organization.OrganizationType t : types) args[i++] = t.name();
         args[i] = LIMIT;
-        return query(
-                "SELECT id::varchar AS k, name AS label FROM organizations WHERE status = ? AND type IN ("
-                        + in
-                        + ") ORDER BY updated_at DESC LIMIT ?",
-                "/organizations/",
-                args);
+        try {
+            List<Map<String, Object>> rows =
+                    jdbc.queryForList(
+                            "SELECT id::varchar AS k, name AS label, type, city, description,"
+                                    + " business_registration, license, vat_registration, tin_registration,"
+                                    + " business_registration_number, license_number, vat_number, tin_number"
+                                    + " FROM organizations WHERE status = ? AND type IN ("
+                                    + in
+                                    + ") ORDER BY updated_at DESC LIMIT ?",
+                            args);
+            return rows.stream()
+                    .filter(r -> r.get("label") != null)
+                    .map(
+                            r ->
+                                    new IndexItem(
+                                            String.valueOf(r.get("label")),
+                                            "/organizations/" + r.get("k"),
+                                            companySummary(r)))
+                    .toList();
+        } catch (Exception e) {
+            log.error("SEO list query failed (/organizations/): {}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    private static final String[] DOCUMENTS = {
+        "business_registration",
+        "license",
+        "vat_registration",
+        "tin_registration",
+        "business_registration_number",
+        "license_number",
+        "vat_number",
+        "tin_number"
+    };
+
+    /**
+     * One line about a company for the list page: what it is, where, whether it is verified, and
+     * the first sentence of its description. "Verified" means what the directory badge means: every
+     * document and registration number is in ({@link Organization#getVerificationLevel()} FULL).
+     */
+    static String companySummary(Map<String, Object> r) {
+        StringBuilder b = new StringBuilder(typeLabel(text(r.get("type"))));
+        String city = text(r.get("city"));
+        if (city != null) b.append(" in ").append(city);
+        boolean verified = true;
+        for (String c : DOCUMENTS) verified &= text(r.get(c)) != null;
+        if (verified) b.append(" · Verified");
+        String about = firstSentence(text(r.get("description")));
+        if (about != null) b.append(" · ").append(about);
+        return b.toString();
+    }
+
+    static String typeLabel(String type) {
+        if (type == null) return "Company";
+        return switch (type) {
+            case "REAL_ESTATE_COMPANY" -> "Real estate company";
+            case "DEVELOPER" -> "Developer";
+            case "BANK" -> "Bank";
+            case "INSURANCE" -> "Insurance company";
+            case "SUPPLIER" -> "Supplier";
+            case "CONTRACTOR" -> "Contractor";
+            case "CONSULTANT_ARCHITECT" -> "Consultant and architect";
+            case "FINISHING_CONTRACTOR" -> "Finishing contractor";
+            case "MEDIA_COMPANY" -> "Media company";
+            default -> "Company";
+        };
+    }
+
+    /** The first sentence, cut at a word to at most 160 characters. */
+    static String firstSentence(String s) {
+        if (s == null) return null;
+        String t = s.replaceAll("\\s+", " ").trim();
+        int end = -1;
+        for (int i = 0; i < t.length() - 1; i++) {
+            char c = t.charAt(i);
+            if ((c == '.' || c == '!' || c == '?' || c == '\u1362') && t.charAt(i + 1) == ' ') {
+                end = i + 1;
+                break;
+            }
+        }
+        if (end > 0) t = t.substring(0, end);
+        if (t.length() > 160) {
+            int cut = t.lastIndexOf(' ', 157);
+            t = t.substring(0, cut > 80 ? cut : 157).replaceAll("[,;:\\s]+$", "") + "…";
+        }
+        return t.isEmpty() ? null : t;
+    }
+
+    private static String text(Object o) {
+        if (o == null) return null;
+        String s = String.valueOf(o).trim();
+        return s.isEmpty() ? null : s;
     }
 
     @Override
