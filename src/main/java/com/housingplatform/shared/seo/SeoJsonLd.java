@@ -76,6 +76,7 @@ public final class SeoJsonLd {
                 li.put("position", i++);
                 li.put("name", it.label());
                 li.put("url", SeoService.BASE_URL + it.path());
+                if (it.summary() != null) li.put("description", it.summary());
                 els.add(li);
             }
             list.put("itemListElement", els);

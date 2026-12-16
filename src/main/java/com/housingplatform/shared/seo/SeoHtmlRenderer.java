@@ -67,12 +67,15 @@ public final class SeoHtmlRenderer {
         }
         if (!p.getLinks().isEmpty()) {
             b.append("<ul>\n");
-            for (SeoLink l : p.getLinks())
+            for (SeoLink l : p.getLinks()) {
                 b.append("<li><a href=\"")
                         .append(esc(l.url()))
                         .append("\">")
                         .append(esc(l.label()))
-                        .append("</a></li>\n");
+                        .append("</a>");
+                if (l.summary() != null) b.append(" - ").append(esc(l.summary()));
+                b.append("</li>\n");
+            }
             b.append("</ul>\n");
         }
         if (p.getImageUrl() != null)
