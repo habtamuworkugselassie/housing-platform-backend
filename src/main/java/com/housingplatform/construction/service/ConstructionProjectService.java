@@ -13,6 +13,10 @@ public interface ConstructionProjectService {
 
     ConstructionProjectResponse getProjectById(UUID id);
 
+    /** Every company's projects, optionally of one status: for platform admins. */
+    Page<ConstructionProjectResponse> getAllProjects(
+            ConstructionProject.ProjectStatus status, Pageable pageable);
+
     Page<ConstructionProjectResponse> getProjectsByCompany(
             UUID companyId, ConstructionProject.ProjectStatus status, Pageable pageable);
 

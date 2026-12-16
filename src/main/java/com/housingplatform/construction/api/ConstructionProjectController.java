@@ -63,13 +63,19 @@ public class ConstructionProjectController {
             @RequestParam(required = false) ConstructionProject.ProjectStatus status,
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "20") Integer size) {
+        Pageable pageable = PageRequest.of(page, size);
+        // A platform admin (or super admin) belongs to no company and sees every company's
+        // projects; this used to fail for them with "User must be associated with an
+        // organization", and the admin portal's Construction page stayed empty.
+        if (isPlatformAdmin()) {
+            return ResponseEntity.ok(projectService.getAllProjects(status, pageable));
+        }
         UUID companyId =
                 UserContext.getCurrentUserOrganizationId()
                         .orElseThrow(
                                 () ->
                                         new IllegalStateException(
                                                 "User must be associated with an organization"));
-        Pageable pageable = PageRequest.of(page, size);
         Page<ConstructionProjectResponse> projects =
                 projectService.getProjectsByCompany(companyId, status, pageable);
         return ResponseEntity.ok(projects);
@@ -116,13 +122,8 @@ public class ConstructionProjectController {
     @Operation(summary = "Update project", description = "Update construction project information")
     public ResponseEntity<ConstructionProjectResponse> updateProject(
             @PathVariable UUID id, @Valid @RequestBody ConstructionProjectRequest request) {
-        UUID companyId =
-                UserContext.getCurrentUserOrganizationId()
-                        .orElseThrow(
-                                () ->
-                                        new IllegalStateException(
-                                                "User must be associated with an organization"));
-        ConstructionProjectResponse updated = projectService.updateProject(companyId, id, request);
+        ConstructionProjectResponse updated =
+                projectService.updateProject(companyOrAdmin(), id, request);
         return ResponseEntity.ok(updated);
     }
 
@@ -152,13 +153,25 @@ public class ConstructionProjectController {
     @AuthActionScope("construction.projects.delete")
     @Operation(summary = "Delete project", description = "Delete a construction project")
     public ResponseEntity<Void> deleteProject(@PathVariable UUID id) {
-        UUID companyId =
-                UserContext.getCurrentUserOrganizationId()
-                        .orElseThrow(
-                                () ->
-                                        new IllegalStateException(
-                                                "User must be associated with an organization"));
-        projectService.deleteProject(companyId, id);
+        projectService.deleteProject(companyOrAdmin(), id);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * The caller's company; null for a platform admin or super admin, who belongs to none and may
+     * edit or delete any company's project (the service checks the owner for everyone else).
+     */
+    private static UUID companyOrAdmin() {
+        if (isPlatformAdmin()) return null;
+        return UserContext.getCurrentUserOrganizationId()
+                .orElseThrow(
+                        () ->
+                                new IllegalStateException(
+                                        "User must be associated with an organization"));
+    }
+
+    /** An admin or a super admin, as the construction access guard counts them. */
+    private static boolean isPlatformAdmin() {
+        return UserContext.isAdmin() || UserContext.isSuperAdmin();
     }
 }

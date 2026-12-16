@@ -84,9 +84,17 @@ public final class SeoJsonLd {
         return write(m);
     }
 
+    /**
+     * The Product (or Service) markup of a listing; null for a product with neither a price nor
+     * reviews ("price on request"). Google requires a Product to carry offers, a review or an
+     * aggregateRating, and reports every one without as an error in Product snippets.
+     */
     public static String listing(
             ListingResponse l, String url, String description, List<String> images) {
         boolean service = l.getKind() != null && l.getKind().name().equals("SERVICE");
+        boolean priced = l.getUnitPrice() != null || l.getPriceFrom() != null;
+        boolean rated = l.getRatingAvg() != null && l.getRatingCount() > 0;
+        if (!service && !priced && !rated) return null;
         Map<String, Object> m = node(service ? "Service" : "Product");
         m.put("name", l.getTitle());
         if (description != null) m.put("description", description);
@@ -235,7 +243,8 @@ public final class SeoJsonLd {
         m.put("url", url);
         if (description != null) m.put("description", description);
         if (image != null) m.put("image", image);
-        if (p.getPriceETB() != null) {
+        // ETB 1 is how the platform stores "price on request": not a price to publish.
+        if (p.getPriceETB() != null && p.getPriceETB().compareTo(java.math.BigDecimal.ONE) > 0) {
             Map<String, Object> offer =
                     typed("Offer", "price", p.getPriceETB().stripTrailingZeros().toPlainString());
             offer.put("priceCurrency", "ETB");

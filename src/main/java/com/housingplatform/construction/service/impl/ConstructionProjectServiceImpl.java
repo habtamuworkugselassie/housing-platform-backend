@@ -65,6 +65,17 @@ public class ConstructionProjectServiceImpl implements ConstructionProjectServic
 
     @Override
     @Transactional(readOnly = true)
+    public Page<ConstructionProjectResponse> getAllProjects(
+            ConstructionProject.ProjectStatus status, Pageable pageable) {
+        Page<ConstructionProject> projects =
+                status != null
+                        ? projectRepository.findByStatus(status, pageable)
+                        : projectRepository.findAll(pageable);
+        return projects.map(this::enrichProjectResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<ConstructionProjectResponse> getProjectsByCompany(
             UUID companyId, ConstructionProject.ProjectStatus status, Pageable pageable) {
         Page<ConstructionProject> projects;
