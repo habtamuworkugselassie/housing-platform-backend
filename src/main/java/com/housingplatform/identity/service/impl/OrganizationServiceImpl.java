@@ -270,6 +270,16 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     @Override
     @Transactional(readOnly = true)
+    public OrganizationResponse getOrganizationBySlug(String slug) {
+        Organization organization =
+                organizationRepository
+                        .findBySlug(slug)
+                        .orElseThrow(() -> new ResourceNotFoundException("Organization", slug));
+        return getOrganizationById(organization.getId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public OrganizationResponse getOrganizationByIdUnrestricted(UUID id) {
         Organization organization =
                 organizationRepository

@@ -21,6 +21,9 @@ public interface OrganizationService {
 
     OrganizationResponse getOrganizationById(UUID id);
 
+    /** The company whose public address ends in {@code slug}, with the same visibility as by id. */
+    OrganizationResponse getOrganizationBySlug(String slug);
+
     /**
      * Load organization without marketplace visibility checks (e.g. internal enrichment). Prefer
      * {@link #getOrganizationById(UUID)} for API responses.

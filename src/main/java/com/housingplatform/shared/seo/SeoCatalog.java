@@ -74,13 +74,6 @@ public final class SeoCatalog {
                 "በኢትዮጵያ የማጠናቀቂያ ሥራ ተቋራጮች እና የውስጥ ማስዋቢያ ባለሙያዎች ማውጫ።");
         put(
                 m,
-                "marketplace",
-                "Ethiopia Construction Marketplace: Products, Services, Real Estate - Ethio Build Connect",
-                "Browse construction materials, equipment and professional services from verified Ethiopian suppliers, contractors and architects, beside the real estate marketplace.",
-                "የግንባታ ገበያ፡ ምርቶች፣ አገልግሎቶች እና ጨረታዎች",
-                "ከተረጋገጡ የኢትዮጵያ አቅራቢዎች፣ ኮንትራክተሮች እና አርኪቴክቶች የግንባታ ቁሳቁሶችን፣ መሣሪያዎችን እና የሙያ አገልግሎቶችን ያግኙ።");
-        put(
-                m,
                 "marketplace/products",
                 "Construction Materials and Products in Ethiopia - Ethio Build Connect",
                 "Compare cement, steel, tiles, paint, plumbing and electrical products from verified suppliers in Addis Ababa and across Ethiopia. Prices, specifications and delivery areas.",
@@ -102,25 +95,11 @@ public final class SeoCatalog {
                 "ከኢትዮጵያ የሪል እስቴት ገንቢዎች ለግንባታ፣ ለማጠናቀቂያ፣ ለኤሌክትሮ-መካኒካል እና ለዲዛይን ሥራዎች የወጡ ክፍት ጨረታዎች። የተረጋገጡ ኮንትራክተሮች እና አርኪቴክቶች በመስመር ላይ ይጫረታሉ።");
         put(
                 m,
-                "real-estate",
-                "Addis Ababa Real Estate Listings - Ethio Build Connect",
-                "Browse Ethiopia property listings including houses, apartments, and betoch in Addis Ababa.",
-                "በኢትዮጵያ ቀጣዩን ቤትዎን ይፈልጉ",
-                "በአዲስ አበባ እና በሌሎች ከተማዎች ፈቃድ ካላቸው የሪል እስቴት ኩባንያዎች፣ ባንኮች እና ግንበኞች የተረጋገጡ ዝርዝሮችን ይፈልጉ።");
-        put(
-                m,
-                "properties",
-                "Property Listings Ethiopia - Houses, Betoch and Apartments",
-                "Explore verified property listings in Ethiopia, including Addis Ababa houses and apartments.",
+                "marketplace/properties",
+                "Properties and Buildings for Sale in Ethiopia - Ethio Build Connect",
+                "Apartments, houses, shops and buildings from verified developers in Addis Ababa and across Ethiopia. Prices, floor plans and 360° tours.",
                 "ንብረቶች እና ሕንፃዎች",
                 "በአዲስ አበባ እና በሌሎች ከተማዎች ፈቃድ ካላቸው የሪል እስቴት ኩባንያዎች፣ ባንኮች እና ግንበኞች የተረጋገጡ ዝርዝሮችን ይፈልጉ።");
-        put(
-                m,
-                "buildings",
-                "Residential and Commercial Buildings in Ethiopia - Ethio Build Connect",
-                "Browse buildings, developments, and multi-unit projects listed on Ethio Build Connect in Ethiopia.",
-                "ሕንፃዎች",
-                "በኢትዮጵያ የሚገኙ ሕንፃዎችን እና ፕሮጀክቶችን ይመልከቱ።");
         put(
                 m,
                 "register-visitor",

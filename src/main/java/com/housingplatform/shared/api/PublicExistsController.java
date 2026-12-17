@@ -21,9 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Backs nginx's {@code auth_request} on detail-page URLs: a record that exists answers 204 and the
  * SPA is served; one that does not (deleted, or never existed) answers 403, which nginx turns into
- * a real 410 Gone. Covers properties, buildings, organizations and the public marketplace listings
- * and tenders. Search engines then drop the page instead of filing a soft 404 against the SPA
- * shell. Paths this check does not recognise pass (204) so nothing else is affected.
+ * a real 410 Gone. Covers properties and buildings ({@code /marketplace/properties/<id>}), company
+ * pages ({@code /directory/<category>/<slug>}) and the public marketplace listings and tenders.
+ * Search engines then drop the page instead of filing a soft 404 against the SPA shell. Paths this
+ * check does not recognise pass (204) so nothing else is affected.
  */
 @RestController
 @RequestMapping("/api/v1/public/exists")
@@ -34,11 +35,16 @@ public class PublicExistsController {
 
     private static final Pattern DETAIL =
             Pattern.compile(
-                    "^/(?:am/)?(properties|buildings|organizations)/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:[/?#].*)?$");
+                    "^/(?:am/)?(?:marketplace/)?(properties|buildings|organizations)/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:[/?#].*)?$");
 
     private static final Pattern MARKET =
             Pattern.compile(
                     "^/(?:am/)?marketplace/(listings|tenders)/([A-Za-z0-9._-]+)(?:[/?#].*)?$");
+
+    /** A company page: {@code /directory/<category>/<slug>}. */
+    private static final Pattern COMPANY =
+            Pattern.compile(
+                    "^/(?:am/)?directory/(developers|banks|insurance|contractors|consultants-and-architects|suppliers|finishing-work|media)/([a-z0-9-]{1,100})(?:[/?#].*)?$");
 
     private final PropertyRepository properties;
     private final MarketListingService listings;
@@ -59,6 +65,11 @@ public class PublicExistsController {
                             : tenders.existsPublic(market.group(2));
             return found ? ResponseEntity.noContent().build() : ResponseEntity.status(403).build();
         }
+        Matcher company = COMPANY.matcher(originalUri);
+        if (company.matches())
+            return organizations.findBySlug(company.group(2)).isPresent()
+                    ? ResponseEntity.noContent().build()
+                    : ResponseEntity.status(403).build();
         Matcher m = DETAIL.matcher(originalUri);
         if (!m.matches()) return ResponseEntity.noContent().build();
         UUID id;

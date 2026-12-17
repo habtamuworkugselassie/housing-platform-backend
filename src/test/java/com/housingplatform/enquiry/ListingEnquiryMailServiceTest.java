@@ -77,7 +77,7 @@ class ListingEnquiryMailServiceTest {
                 .contains(
                         "Is this still available?",
                         "+251911000000",
-                        SITE + "/properties/11111111-1111-1111-1111-111111111111");
+                        SITE + "/marketplace/properties/11111111-1111-1111-1111-111111111111");
 
         assertThat(team.getTo()).containsExactly("team@ethiobuildconnect.et");
         assertThat(team.toPlainText(SITE)).contains("sales@noah.et", "/admin/enquiries");

@@ -14,6 +14,8 @@ import org.springframework.stereotype.Repository;
 public interface OrganizationRepository extends JpaRepository<Organization, UUID> {
     Optional<Organization> findByRegistrationNumber(String registrationNumber);
 
+    Optional<Organization> findBySlug(String slug);
+
     @Query(
             "SELECT o FROM Organization o WHERE LOWER(o.contact.email) = LOWER(:email) ORDER BY"
                     + " o.createdAt DESC")

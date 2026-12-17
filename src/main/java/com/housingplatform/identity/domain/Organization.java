@@ -10,6 +10,7 @@ import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 @Entity
+@EntityListeners(OrganizationSlugListener.class)
 @Table(name = "organizations")
 @Getter
 @Setter
@@ -19,6 +20,13 @@ public class Organization extends BaseAuditEntity {
 
     @Column(nullable = false)
     private String name;
+
+    /**
+     * The name in its public address, {@code /directory/<category>/<slug>}; see {@link
+     * OrganizationSlugListener}.
+     */
+    @Column(unique = true, length = 100)
+    private String slug;
 
     @Column(unique = true)
     private String registrationNumber;

@@ -16,6 +16,7 @@ import com.housingplatform.publicsupport.dto.OrgDirectoryData;
 import com.housingplatform.publicsupport.dto.PropertyDirectoryData;
 import com.housingplatform.publicsupport.dto.RatingAgg;
 import com.housingplatform.publicsupport.rag.SupportRagVectorRetrievalService;
+import com.housingplatform.shared.seo.PublicPaths;
 import jakarta.persistence.criteria.Predicate;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -520,7 +521,7 @@ public class SupportChatRagContextServiceImpl implements SupportChatRagContextSe
             if (StringUtils.hasText(phones)) {
                 sb.append(" | phones=").append(truncate(phones, 120));
             }
-            sb.append(" | profileUrl=").append(organizationProfileUrl(o.getId()));
+            sb.append(" | profileUrl=").append(organizationProfileUrl(o));
             sb.append("\n");
         }
         sb.append("\n");
@@ -808,14 +809,14 @@ public class SupportChatRagContextServiceImpl implements SupportChatRagContextSe
         return String.format(Locale.ROOT, "%.1f", v);
     }
 
-    private String organizationProfileUrl(UUID id) {
+    private String organizationProfileUrl(Organization o) {
         String base = frontendBaseUrl == null ? "" : frontendBaseUrl.trim().replaceAll("/+$", "");
-        return base + "/organizations/" + id;
+        return base + PublicPaths.company(o.getType(), o.getSlug(), o.getId());
     }
 
     private String propertyProfileUrl(UUID id) {
         String base = frontendBaseUrl == null ? "" : frontendBaseUrl.trim().replaceAll("/+$", "");
-        return base + "/properties/" + id;
+        return base + PublicPaths.property(id);
     }
 
     private static String formatOrganizationPhones(Organization org) {

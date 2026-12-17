@@ -14,6 +14,7 @@ import com.housingplatform.publicsupport.rag.SupportRagEmbeddingClient;
 import com.housingplatform.publicsupport.rag.SupportRagIndexingService;
 import com.housingplatform.publicsupport.rag.SupportRagSourceType;
 import com.housingplatform.publicsupport.rag.SupportRagVectorStore;
+import com.housingplatform.shared.seo.PublicPaths;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Comparator;
@@ -149,7 +150,7 @@ public class SupportRagIndexingServiceImpl implements SupportRagIndexingService 
         String avgStr = avg != null ? String.format(java.util.Locale.ROOT, "%.2f", avg) : "none";
         String countStr = cnt != null ? cnt.toString() : "0";
         String base = frontendBaseUrl == null ? "" : frontendBaseUrl.trim().replaceAll("/+$", "");
-        String profile = base + "/organizations/" + o.getId();
+        String profile = base + PublicPaths.company(o.getType(), o.getSlug(), o.getId());
         StringBuilder sb = new StringBuilder();
         sb.append("ORGANIZATION marketplace profile: name=").append(nullToEmpty(o.getName()));
         sb.append(" | orgType=").append(o.getType());
@@ -178,7 +179,7 @@ public class SupportRagIndexingServiceImpl implements SupportRagIndexingService 
         String avgStr = avg != null ? String.format(java.util.Locale.ROOT, "%.2f", avg) : "none";
         String countStr = cnt != null ? cnt.toString() : "0";
         String base = frontendBaseUrl == null ? "" : frontendBaseUrl.trim().replaceAll("/+$", "");
-        String url = base + "/properties/" + p.getId();
+        String url = base + PublicPaths.property(p.getId());
         StringBuilder sb = new StringBuilder();
         sb.append("PROPERTY listing: title=").append(nullToEmpty(p.getTitle()));
         sb.append(" | city=").append(nullToEmpty(p.getCity()));

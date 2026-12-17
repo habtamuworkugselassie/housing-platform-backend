@@ -39,6 +39,16 @@ class PublicExistsControllerIT extends BaseIntegrationTest {
         assertThat(status("/organizations/" + UUID.randomUUID())).isEqualTo(403);
         assertThat(status("/properties/" + UUID.randomUUID())).isEqualTo(403);
         assertThat(status("/buildings/" + UUID.randomUUID())).isEqualTo(403);
+        // The addresses records have now.
+        String company = "/directory/suppliers/" + org.getSlug();
+        assertThat(org.getSlug()).startsWith("exists-co-");
+        assertThat(status(company)).isEqualTo(204);
+        assertThat(status("/am" + company + "?utm=x")).isEqualTo(204);
+        assertThat(status("/directory/suppliers/no-such-company")).isEqualTo(403);
+        assertThat(status("/directory/suppliers")).isEqualTo(204);
+        assertThat(status("/marketplace/properties/" + UUID.randomUUID())).isEqualTo(403);
+        assertThat(status("/marketplace/buildings/" + UUID.randomUUID() + "/tour")).isEqualTo(403);
+        assertThat(status("/marketplace/properties")).isEqualTo(204);
         // Marketplace records: unknown slugs and references are gone, board pages are not this
         // check's business.
         assertThat(status("/marketplace/listings/no-such-listing")).isEqualTo(403);

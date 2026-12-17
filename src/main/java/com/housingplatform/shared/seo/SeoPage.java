@@ -16,6 +16,9 @@ public class SeoPage {
     /** 200, or 404/410 when the record behind the URL does not exist. */
     @Builder.Default int status = 200;
 
+    /** Where the page moved, for a 301 (absolute URL); null for a page that is here. */
+    String redirect;
+
     /** "en" or "am". */
     @Builder.Default String locale = "en";
 

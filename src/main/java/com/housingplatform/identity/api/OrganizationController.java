@@ -159,6 +159,15 @@ public class OrganizationController {
         return ResponseEntity.ok(organization);
     }
 
+    @GetMapping("/by-slug/{slug}")
+    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
+    @Operation(
+            summary = "Get organization by the name in its address",
+            description = "The company at /directory/<category>/<slug>. Public access.")
+    public ResponseEntity<OrganizationResponse> getOrganizationBySlug(@PathVariable String slug) {
+        return ResponseEntity.ok(organizationService.getOrganizationBySlug(slug));
+    }
+
     @PostMapping
     @Operation(
             summary = "Create organization",

@@ -6,6 +6,7 @@ import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.shared.mail.BrandedMail;
 import com.housingplatform.shared.mail.BrandedMailSender;
 import com.housingplatform.shared.mail.MailLocale;
+import com.housingplatform.shared.seo.PublicPaths;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -158,11 +159,12 @@ public class ListingEnquiryMailServiceImpl implements ListingEnquiryMailService 
 
     private String pageUrl(ListingEnquiry e) {
         if (notBlank(e.getPageUrl())) return e.getPageUrl();
-        if (e.getProperty() != null) return base() + "/properties/" + e.getProperty().getId();
+        if (e.getProperty() != null) return base() + PublicPaths.property(e.getProperty().getId());
         if (e.getListing() != null)
             return base() + "/marketplace/listings/" + e.getListing().getSlug();
         if (e.getOrganization() != null) {
-            return base() + "/organizations/" + e.getOrganization().getId();
+            Organization o = e.getOrganization();
+            return base() + PublicPaths.company(o.getType(), o.getSlug(), o.getId());
         }
         return base();
     }

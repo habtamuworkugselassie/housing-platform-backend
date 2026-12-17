@@ -18,6 +18,7 @@ import com.housingplatform.shared.seo.SeoHtmlRenderer;
 import com.housingplatform.shared.seo.SeoPage;
 import com.housingplatform.shared.seo.SeoService;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -75,7 +76,7 @@ class SeoPagesIT extends BaseIntegrationTest {
         assertThat(seo.resolve("/marketplace/tenders/TND-0000-NOPE").orElseThrow().getStatus())
                 .isEqualTo(410);
         assertThat(
-                        seo.resolve("/properties/00000000-0000-0000-0000-000000000000")
+                        seo.resolve("/marketplace/properties/00000000-0000-0000-0000-000000000000")
                                 .orElseThrow()
                                 .getStatus())
                 .isEqualTo(410);
@@ -159,7 +160,7 @@ class SeoPagesIT extends BaseIntegrationTest {
                 SeoHtmlRenderer.render(seo.resolve("/directory/suppliers").orElseThrow());
         assertThat(suppliers)
                 .contains("Habesha Steel")
-                .contains("/organizations/" + seller.getId())
+                .contains("/directory/suppliers/habesha-steel\"")
                 // A line about each company, in the links and in the ItemList.
                 .contains("</a> - Supplier in Adama · Rebar and steel profiles for builders.</li>")
                 .contains(
@@ -280,8 +281,9 @@ class SeoPagesIT extends BaseIntegrationTest {
         // Amharic is listed only for pages that have Amharic text.
         assertThat(xml)
                 .contains("/am/directory/contractors")
-                .doesNotContain("/am/marketplace/products")
-                .doesNotContain("/am/directory/media");
+                .doesNotContain("/organizations/")
+                .doesNotContain("/real-estate<")
+                .doesNotContain("<loc>https://ethiobuildconnect.et/properties/");
     }
 
     @Test
@@ -362,6 +364,62 @@ class SeoPagesIT extends BaseIntegrationTest {
 
         // A page that is not a list stays indexable whatever the data.
         assertThat(seo.resolve("/directory").orElseThrow().isIndexable()).isTrue();
+    }
+
+    @Test
+    void companiesAreUnderTheDirectoryAndOldAddressesRedirect() {
+        Organization dev =
+                organizations.saveAndFlush(
+                        Organization.builder()
+                                .name("Merit Properties PLC")
+                                .registrationNumber("R-" + UUID.randomUUID())
+                                .type(Organization.OrganizationType.REAL_ESTATE_COMPANY)
+                                .status(Organization.OrganizationStatus.APPROVED)
+                                .build());
+        Organization twin =
+                organizations.saveAndFlush(
+                        Organization.builder()
+                                .name("Merit Properties, PLC")
+                                .registrationNumber("R-" + UUID.randomUUID())
+                                .type(Organization.OrganizationType.DEVELOPER)
+                                .status(Organization.OrganizationStatus.APPROVED)
+                                .build());
+        assertThat(dev.getSlug()).isEqualTo("merit-properties-plc");
+        assertThat(twin.getSlug()).isEqualTo("merit-properties-plc-2");
+
+        String path = "/directory/developers/merit-properties-plc";
+        SeoPage page = seo.resolve(path).orElseThrow();
+        assertThat(page.getStatus()).isEqualTo(200);
+        assertThat(page.getCanonical()).isEqualTo("https://ethiobuildconnect.et" + path);
+        assertThat(SeoHtmlRenderer.render(page))
+                .contains("\"name\":\"Real Estate Developers Directory in Ethiopia\"");
+
+        // The old address, a wrong category and the old list pages move permanently.
+        assertThat(seo.resolve("/organizations/" + dev.getId()).orElseThrow().getRedirect())
+                .isEqualTo("https://ethiobuildconnect.et" + path);
+        assertThat(seo.resolve("/am/organizations/" + dev.getId()).orElseThrow().getRedirect())
+                .isEqualTo("https://ethiobuildconnect.et/am" + path);
+        assertThat(seo.resolve("/directory/banks/merit-properties-plc").orElseThrow().getRedirect())
+                .isEqualTo("https://ethiobuildconnect.et" + path);
+        UUID id = UUID.randomUUID();
+        assertThat(seo.resolve("/properties/" + id).orElseThrow().getRedirect())
+                .isEqualTo("https://ethiobuildconnect.et/marketplace/properties/" + id);
+        assertThat(seo.resolve("/buildings/" + id).orElseThrow().getRedirect())
+                .isEqualTo("https://ethiobuildconnect.et/marketplace/buildings/" + id);
+        for (String old :
+                List.of("/real-estate", "/properties", "/buildings", "/marketplace/real-estate"))
+            assertThat(seo.resolve(old).orElseThrow().getRedirect())
+                    .as(old)
+                    .isEqualTo("https://ethiobuildconnect.et/marketplace/properties");
+        assertThat(seo.resolve("/am/real-estate").orElseThrow().getRedirect())
+                .isEqualTo("https://ethiobuildconnect.et/am/marketplace/properties");
+        assertThat(seo.resolve("/directory/developers/no-such-company").orElseThrow().getStatus())
+                .isEqualTo(410);
+
+        assertThat(sitemap.getSitemap())
+                .contains("<loc>https://ethiobuildconnect.et" + path + "</loc>")
+                .contains(
+                        "<loc>https://ethiobuildconnect.et/directory/developers/merit-properties-plc-2</loc>");
     }
 
     /** One approved contractor, so the contractors directory has something to list. */

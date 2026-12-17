@@ -1011,6 +1011,7 @@ public class MarketListingServiceImpl implements MarketListingService {
         return SellerSummary.builder()
                 .id(o.getId())
                 .name(o.getName())
+                .slug(o.getSlug())
                 .type(o.getType())
                 .city(o.getCity())
                 .logoUrl(logo)

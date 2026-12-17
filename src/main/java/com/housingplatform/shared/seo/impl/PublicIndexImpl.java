@@ -7,9 +7,12 @@ import com.housingplatform.market.domain.Tender;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.shared.dto.IndexItem;
 import com.housingplatform.shared.seo.PublicIndex;
+import com.housingplatform.shared.seo.PublicPaths;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -38,7 +41,7 @@ public class PublicIndexImpl implements PublicIndex {
         try {
             List<Map<String, Object>> rows =
                     jdbc.queryForList(
-                            "SELECT id::varchar AS k, name AS label, type, city, description,"
+                            "SELECT id, slug, name AS label, type, city, description,"
                                     + " business_registration, license, vat_registration, tin_registration,"
                                     + " business_registration_number, license_number, vat_number, tin_number"
                                     + " FROM organizations WHERE status = ? AND type IN ("
@@ -51,13 +54,42 @@ public class PublicIndexImpl implements PublicIndex {
                             r ->
                                     new IndexItem(
                                             String.valueOf(r.get("label")),
-                                            "/organizations/" + r.get("k"),
+                                            PublicPaths.company(r),
                                             companySummary(r)))
                     .toList();
         } catch (Exception e) {
             log.error("SEO list query failed (/organizations/): {}", e.getMessage());
             return List.of();
         }
+    }
+
+    @Override
+    public List<IndexItem> ofCompany(UUID organizationId) {
+        List<IndexItem> out =
+                new ArrayList<>(
+                        query(
+                                "SELECT id::varchar AS k, title AS label FROM properties WHERE real_estate_company_id = ? AND status = ?"
+                                        + " ORDER BY updated_at DESC LIMIT ?",
+                                "/marketplace/properties/",
+                                organizationId,
+                                Property.PropertyStatus.AVAILABLE.name(),
+                                LIMIT));
+        out.addAll(
+                query(
+                        "SELECT id::varchar AS k, name AS label FROM buildings WHERE real_estate_company_id = ?"
+                                + " ORDER BY updated_at DESC LIMIT ?",
+                        "/marketplace/buildings/",
+                        organizationId,
+                        LIMIT));
+        out.addAll(
+                query(
+                        "SELECT slug AS k, title AS label FROM market_listings WHERE organization_id = ? AND status = ?"
+                                + " ORDER BY updated_at DESC LIMIT ?",
+                        "/marketplace/listings/",
+                        organizationId,
+                        MarketListing.Status.PUBLISHED.name(),
+                        LIMIT));
+        return out;
     }
 
     private static final String[] DOCUMENTS = {
@@ -158,7 +190,7 @@ public class PublicIndexImpl implements PublicIndex {
         return query(
                 "SELECT p.id::varchar AS k, p.title AS label FROM properties p JOIN organizations o ON o.id = p.real_estate_company_id"
                         + " WHERE p.status = ? AND o.status = ? ORDER BY p.updated_at DESC LIMIT ?",
-                "/properties/",
+                "/marketplace/properties/",
                 Property.PropertyStatus.AVAILABLE.name(),
                 Organization.OrganizationStatus.APPROVED.name(),
                 LIMIT);
@@ -169,7 +201,7 @@ public class PublicIndexImpl implements PublicIndex {
         return query(
                 "SELECT b.id::varchar AS k, b.name AS label FROM buildings b JOIN organizations o ON o.id = b.real_estate_company_id"
                         + " WHERE o.status = ? ORDER BY b.updated_at DESC LIMIT ?",
-                "/buildings/",
+                "/marketplace/buildings/",
                 Organization.OrganizationStatus.APPROVED.name(),
                 LIMIT);
     }
