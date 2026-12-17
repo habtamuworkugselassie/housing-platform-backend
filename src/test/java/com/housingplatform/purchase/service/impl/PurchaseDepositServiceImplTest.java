@@ -183,7 +183,7 @@ class PurchaseDepositServiceImplTest {
         assertThat(req.getValue().phoneNumber()).isEqualTo("+251911223344");
         assertThat(req.getValue().txRef()).startsWith("TEST0001-D1-").hasSizeLessThanOrEqualTo(20);
         assertThat(req.getValue().returnUrl())
-                .contains("/purchase-orders/" + order.getId() + "?deposit=return");
+                .contains("/workspace/purchases/" + order.getId() + "?deposit=return");
         assertThat(r.getCheckoutUrl()).isEqualTo("https://checkout.chapa.co/x");
         PurchaseDeposit d = order.getDeposit();
         assertThat(d.getStatus()).isEqualTo(DepositStatus.PENDING);

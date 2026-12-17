@@ -470,7 +470,7 @@ public class PurchaseDepositServiceImpl implements PurchaseDepositService {
 
     private String returnUrl(PropertyPurchaseOrder order) {
         return returnBase(frontendBaseUrl, gateway.publicApiBaseUrl())
-                + "/purchase-orders/"
+                + "/workspace/purchases/"
                 + order.getId()
                 + "?deposit=return";
     }

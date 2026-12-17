@@ -60,7 +60,9 @@ public class PurchaseOrderContactNotifierImpl implements PurchaseOrderContactNot
                                             ? "Hello " + firstName + ","
                                             : "Hello,")
                             .paragraph(message)
-                            .cta("View your order", base() + "/purchase-orders/" + order.getId())
+                            .cta(
+                                    "View your order",
+                                    base() + "/workspace/purchases/" + order.getId())
                             .closing("Ethio Build Connect"));
         } catch (RuntimeException e) {
             log.warn(

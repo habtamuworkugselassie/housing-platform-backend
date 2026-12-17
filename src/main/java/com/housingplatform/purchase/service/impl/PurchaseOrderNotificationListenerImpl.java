@@ -236,7 +236,7 @@ public class PurchaseOrderNotificationListenerImpl implements PurchaseOrderNotif
                             .cta(
                                     "Open the order",
                                     frontendBaseUrl.replaceAll("/$", "")
-                                            + "/seller/purchase-orders/"
+                                            + "/workspace/properties/purchase-orders/"
                                             + order.getId())
                             .closing("Ethio Build Connect");
             to.forEach(m::to);
@@ -287,7 +287,7 @@ public class PurchaseOrderNotificationListenerImpl implements PurchaseOrderNotif
                                 .message(message)
                                 .type(Notification.NotificationType.PURCHASE_ORDER_UPDATE)
                                 .status(Notification.NotificationStatus.SENT)
-                                .actionUrl("/purchase-orders/" + order.getId())
+                                .actionUrl("/workspace/purchases/" + order.getId())
                                 .build());
             } catch (RuntimeException e) {
                 log.warn(

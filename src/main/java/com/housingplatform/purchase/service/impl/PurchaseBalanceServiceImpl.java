@@ -649,7 +649,7 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
 
     private String returnUrl(PropertyPurchaseOrder order) {
         return PurchaseDepositServiceImpl.returnBase(frontendBaseUrl, gateway.publicApiBaseUrl())
-                + "/purchase-orders/"
+                + "/workspace/purchases/"
                 + order.getId()
                 + "?balance=return";
     }

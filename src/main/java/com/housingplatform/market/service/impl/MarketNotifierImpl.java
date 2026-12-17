@@ -251,8 +251,8 @@ public class MarketNotifierImpl implements MarketNotifier {
                                         + t.getSubmissionDeadline().toLocalDate()
                                 : "")
                         + ". Open the tender to read the scope and submit your bid.";
-        notifyOrganization(org, title, body, "/bids/" + t.getId());
-        mailOrganization(org, title, body, "View the tender", "/bids/" + t.getId());
+        notifyOrganization(org, title, body, "/workspace/bids/" + t.getId());
+        mailOrganization(org, title, body, "View the tender", "/workspace/bids/" + t.getId());
     }
 
     @Override
@@ -264,8 +264,8 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + "\" closes for bids on "
                         + t.getSubmissionDeadline()
                         + ". You have not submitted a bid yet.";
-        notifyOrganization(org, title, body, "/bids/" + t.getId());
-        mailOrganization(org, title, body, "Submit your bid", "/bids/" + t.getId());
+        notifyOrganization(org, title, body, "/workspace/bids/" + t.getId());
+        mailOrganization(org, title, body, "Submit your bid", "/workspace/bids/" + t.getId());
     }
 
     /**
@@ -285,7 +285,7 @@ public class MarketNotifierImpl implements MarketNotifier {
                                 ? t.getOpeningAt().format(OPENING)
                                 : "the submission deadline")
                         + ".";
-        String path = "/developer/tenders/" + t.getId();
+        String path = "/workspace/my-tenders/" + t.getId();
         notifyOrganization(t.getDeveloper(), title, body, path);
         mailOrganization(t.getDeveloper(), title, body, "View the tender", path);
     }
@@ -301,13 +301,13 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + " bid"
                         + (bids == 1 ? "" : "s")
                         + ". Compare, score and award from your console.";
-        notifyOrganization(t.getDeveloper(), title, body, "/developer/tenders/" + t.getId());
+        notifyOrganization(t.getDeveloper(), title, body, "/workspace/my-tenders/" + t.getId());
         mailOrganization(
                 t.getDeveloper(),
                 title,
                 body,
                 "Evaluate the bids",
-                "/developer/tenders/" + t.getId());
+                "/workspace/my-tenders/" + t.getId());
     }
 
     @Override
@@ -318,7 +318,7 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + " answered a clarification question on \""
                         + t.getTitle()
                         + "\".";
-        notifyOrganization(org, title, body, "/bids/" + t.getId());
+        notifyOrganization(org, title, body, "/workspace/bids/" + t.getId());
     }
 
     @Override
@@ -333,8 +333,8 @@ public class MarketNotifierImpl implements MarketNotifier {
                 };
         String title = "Tender " + t.getReference() + ": " + status.name().toLowerCase();
         String body = "\"" + t.getTitle() + "\" by " + t.getDeveloper().getName() + ". " + what;
-        notifyOrganization(bidder, title, body, "/bids/" + t.getId());
-        mailOrganization(bidder, title, body, "View the tender", "/bids/" + t.getId());
+        notifyOrganization(bidder, title, body, "/workspace/bids/" + t.getId());
+        mailOrganization(bidder, title, body, "View the tender", "/workspace/bids/" + t.getId());
     }
 
     // ------------------------------------------------------------------ helpers

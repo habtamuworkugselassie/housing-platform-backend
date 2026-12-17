@@ -165,7 +165,7 @@ public class ExhibitorMailServiceImpl implements ExhibitorMailService {
                                                         : "")
                                                 + " you uploaded. Please replace it from your exhibitor portal.");
         if (!ok && e.note() != null) m.message("Reason", e.note());
-        m.cta("Open your portal", base() + "/exhibitor");
+        m.cta("Open your portal", base() + "/workspace/company");
         sender.send(m);
     }
 }
