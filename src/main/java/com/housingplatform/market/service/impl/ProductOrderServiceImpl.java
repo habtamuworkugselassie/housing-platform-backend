@@ -1168,7 +1168,7 @@ public class ProductOrderServiceImpl implements ProductOrderService {
                         ? frontendBaseUrl
                         : pub;
         return (base == null ? "" : base.replaceAll("/$", ""))
-                + "/my/orders/"
+                + "/workspace/marketplace/my-orders/"
                 + o.getId()
                 + "?payment=return";
     }

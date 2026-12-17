@@ -5,6 +5,7 @@ import com.housingplatform.shared.seo.SeoPage;
 import com.housingplatform.shared.seo.SeoService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,6 +38,11 @@ public class SocialSeoController {
                                             .description("")
                                             .indexable(false)
                                             .build()));
+        }
+        if (page.getRedirect() != null) {
+            return ResponseEntity.status(301)
+                    .header(HttpHeaders.LOCATION, page.getRedirect())
+                    .build();
         }
         return ResponseEntity.status(page.getStatus())
                 .contentType(MediaType.TEXT_HTML)

@@ -111,7 +111,7 @@ the seller owes the platform.
   becomes a `SELLER_PAYOUT` finance entry: refused above what can be paid out, checked again at
   approval (a refund may have come in between), and posted when a second person approves.
 - A seller sees the same figures, every sale and payout behind them, and sets the account they are
-  paid to at `/seller/payouts` (`/api/v1/payouts/mine`, `/api/v1/payouts/account`, table
+  paid to at `/workspace/marketplace/payouts` (`/api/v1/payouts/mine`, `/api/v1/payouts/account`, table
   `ledger_payout_accounts`). Other modules read that account through `ledger.service.PayoutAccounts`.
 
 ## How nothing is missed

@@ -6,6 +6,7 @@ import com.housingplatform.market.domain.Tender;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.shared.dto.SeoEntry;
 import com.housingplatform.shared.dto.StaticRoute;
+import com.housingplatform.shared.seo.PublicPaths;
 import com.housingplatform.shared.seo.SeoCatalog;
 import com.housingplatform.shared.seo.SeoPage;
 import io.swagger.v3.oas.annotations.Operation;
@@ -104,8 +105,6 @@ public class SitemapController {
         // published.
         for (Map.Entry<String, SeoEntry> e : SeoCatalog.all().entrySet()) {
             String key = e.getKey();
-            if (key.equals("marketplace"))
-                continue; // the hub redirects people into the boards below
             // A page that asks not to be indexed (a list with nothing on it yet) is not listed.
             if (!seoService.resolve("/" + key).map(SeoPage::isIndexable).orElse(true)) continue;
             String lastmod =
@@ -113,16 +112,15 @@ public class SitemapController {
                             ? newestOrganization
                             : key.equals("marketplace/tenders")
                                     ? newestTender
-                                    : key.startsWith("marketplace/")
-                                            ? newestListing
-                                            : key.equals("buildings")
-                                                    ? newestBuilding
+                                    : key.equals("marketplace/properties")
+                                            ? max(newestProperty, newestBuilding)
+                                            : key.startsWith("marketplace/")
+                                                    ? newestListing
                                                     : key.equals("register-visitor")
                                                             ? null
                                                             : newestProperty;
             boolean major =
-                    key.equals("real-estate")
-                            || key.equals("properties")
+                    key.equals("directory/developers")
                             || key.equals("directory/contractors")
                             || key.startsWith("marketplace/");
             String freq =
@@ -200,7 +198,7 @@ public class SitemapController {
         // missing entry in a lookup map, not a property without a company.
         appendRows(
                 xml,
-                "/properties/",
+                "/marketplace/properties/",
                 "weekly",
                 "0.8",
                 "properties",
@@ -213,7 +211,7 @@ public class SitemapController {
         // real page), so the only gate is the owning organization.
         appendRows(
                 xml,
-                "/buildings/",
+                "/marketplace/buildings/",
                 "weekly",
                 "0.8",
                 "buildings",
@@ -224,13 +222,14 @@ public class SitemapController {
 
         // Organizations: APPROVED only. PENDING_APPROVAL, REJECTED and SPONSORSHIP_PENDING are
         // all hidden from the public API, so their URLs must not be advertised.
+        // Their pages are under the directory: /directory/<category>/<slug>.
         appendRows(
                 xml,
-                "/organizations/",
+                "",
                 "weekly",
                 "0.7",
                 "organizations",
-                "SELECT id::varchar AS id, updated_at AS updated_at FROM organizations WHERE status = ?",
+                "SELECT id, slug, type, updated_at AS updated_at FROM organizations WHERE status = ?",
                 approvedOrgArgs);
 
         // Marketplace listings: PUBLISHED only; the public detail route is
@@ -299,16 +298,21 @@ public class SitemapController {
         try {
             List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, args);
             for (Map<String, Object> row : rows) {
-                appendUrl(
-                        xml,
-                        BASE_URL + pathPrefix + row.get("id"),
-                        freq,
-                        priority,
-                        toIsoDate(row.get("updated_at")));
+                String path =
+                        row.containsKey("slug")
+                                ? PublicPaths.company(row)
+                                : pathPrefix + row.get("id");
+                appendUrl(xml, BASE_URL + path, freq, priority, toIsoDate(row.get("updated_at")));
             }
         } catch (Exception e) {
             log.error("Sitemap: failed to list {}; omitting that section", label, e);
         }
+    }
+
+    private static String max(String a, String b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        return a.compareTo(b) >= 0 ? a : b;
     }
 
     /** Renders a timestamp column as {@code YYYY-MM-DD}, or null for anything unexpected. */

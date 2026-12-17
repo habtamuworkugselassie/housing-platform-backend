@@ -3,6 +3,7 @@ package com.housingplatform.identity.service.impl;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.OrganizationContact;
 import com.housingplatform.identity.domain.OrganizationPhone;
+import com.housingplatform.identity.domain.OrganizationRoles;
 import com.housingplatform.identity.domain.RealEstateAgent;
 import com.housingplatform.identity.domain.Sponsorship;
 import com.housingplatform.identity.domain.SponsorshipApplication;
@@ -129,7 +130,12 @@ public class OrganizationServiceImpl implements OrganizationService {
                 // gracefully)
                 // This means the organization was created but no agent was linked
             }
-        } else if (saved.getType() == Organization.OrganizationType.BANK) {
+        } else {
+            // Any other company (a bank, a supplier, a contractor, an insurer...): the person who
+            // registers it becomes its primary contact when their account is the portal that
+            // type of company uses (OrganizationRoles), the same rule as an account an admin
+            // issues. Before, only banks and suppliers were linked, so a contractor or a
+            // consultant who registered was left with a company nobody could manage.
             try {
                 UUID currentUserId = UserContext.getCurrentUserId();
                 User currentUser =
@@ -137,31 +143,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                                 .findById(currentUserId)
                                 .orElseThrow(
                                         () -> new ResourceNotFoundException("User", currentUserId));
-                if (currentUser.getRoles().contains(User.UserRole.BANKER)) {
-                    if (currentUser.getOrganization() != null
-                            && !currentUser.getOrganization().getId().equals(saved.getId())) {
-                        throw new BusinessException(
-                                "You are already linked to another organization. Contact support to change it.");
-                    }
-                    currentUser.setOrganization(saved);
-                    userRepository.save(currentUser);
-                    if (saved.getPrimaryContact() == null) {
-                        saved.setPrimaryContact(currentUser);
-                        organizationRepository.save(saved);
-                    }
-                }
-            } catch (IllegalStateException e) {
-                // No security context
-            }
-        } else if (saved.getType() == Organization.OrganizationType.SUPPLIER) {
-            try {
-                UUID currentUserId = UserContext.getCurrentUserId();
-                User currentUser =
-                        userRepository
-                                .findById(currentUserId)
-                                .orElseThrow(
-                                        () -> new ResourceNotFoundException("User", currentUserId));
-                if (currentUser.getRoles().contains(User.UserRole.SUPPLIER)) {
+                if (OrganizationRoles.matchesPortalRole(saved.getType(), currentUser.getRoles())) {
                     if (currentUser.getOrganization() != null
                             && !currentUser.getOrganization().getId().equals(saved.getId())) {
                         throw new BusinessException(
@@ -266,6 +248,16 @@ public class OrganizationServiceImpl implements OrganizationService {
         OrganizationResponse response = organizationMapper.toResponse(organization);
         enrichWithMedia(response, id, canCurrentUserManageOrganization(organization));
         return response;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrganizationResponse getOrganizationBySlug(String slug) {
+        Organization organization =
+                organizationRepository
+                        .findBySlug(slug)
+                        .orElseThrow(() -> new ResourceNotFoundException("Organization", slug));
+        return getOrganizationById(organization.getId());
     }
 
     @Override

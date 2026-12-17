@@ -22,4 +22,7 @@ public interface PublicIndex {
     List<IndexItem> properties();
 
     List<IndexItem> buildings();
+
+    /** What one company offers: its properties, buildings and marketplace listings. */
+    List<IndexItem> ofCompany(java.util.UUID organizationId);
 }

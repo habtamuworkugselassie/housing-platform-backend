@@ -90,13 +90,16 @@ class SitemapControllerTest {
 
         List<String> locs = locations(controller.getSitemap());
 
-        // /exhibition renders the same view as /, /marketplace/real-estate the same view as
-        // /real-estate, and the static marketplace page is a 301. A sitemap that lists a URL
+        // /exhibition renders the same view as /; /real-estate, /properties and
+        // /marketplace/real-estate are 301s to /marketplace/properties. A sitemap that lists a URL
         // whose canonical is elsewhere asks Google to crawl a page to be told to look at another.
         assertThat(locs)
                 .doesNotContain(
                         "https://ethiobuildconnect.et/exhibition",
                         "https://ethiobuildconnect.et/marketplace/real-estate",
+                        "https://ethiobuildconnect.et/real-estate",
+                        "https://ethiobuildconnect.et/properties",
+                        "https://ethiobuildconnect.et/buildings",
                         "https://ethiobuildconnect.et/ethio-real-estate-marketplace.html",
                         // The old organization listings now 301 to /directory/<category>.
                         "https://ethiobuildconnect.et/marketplace/banks",
@@ -104,7 +107,8 @@ class SitemapControllerTest {
         assertThat(locs)
                 .contains(
                         "https://ethiobuildconnect.et/",
-                        "https://ethiobuildconnect.et/real-estate",
+                        "https://ethiobuildconnect.et/marketplace",
+                        "https://ethiobuildconnect.et/marketplace/properties",
                         "https://ethiobuildconnect.et/directory",
                         "https://ethiobuildconnect.et/directory/banks",
                         "https://ethiobuildconnect.et/am/directory/contractors",
@@ -134,7 +138,7 @@ class SitemapControllerTest {
 
         assertThat(xml)
                 .contains(
-                        "<loc>https://ethiobuildconnect.et/properties/"
+                        "<loc>https://ethiobuildconnect.et/marketplace/properties/"
                                 + propertyId
                                 + "</loc>\n    <lastmod>2026-03-14</lastmod>");
         // The index pages inherit the high-water mark rather than going undated. Matched on the
@@ -154,19 +158,21 @@ class SitemapControllerTest {
         List<String> locs = locations(xml);
 
         assertThat(locs).contains("https://ethiobuildconnect.et/am");
-        assertThat(locs).contains("https://ethiobuildconnect.et/am/real-estate");
+        assertThat(locs).contains("https://ethiobuildconnect.et/am/marketplace/properties");
         assertThat(locs).doesNotHaveDuplicates();
 
         // hreflang is only honoured when every edition names every edition, itself included.
         String reciprocal =
-                "<xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://ethiobuildconnect.et/real-estate\"/>\n"
-                        + "    <xhtml:link rel=\"alternate\" hreflang=\"am\" href=\"https://ethiobuildconnect.et/am/real-estate\"/>\n"
-                        + "    <xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://ethiobuildconnect.et/real-estate\"/>";
-        assertThat(xml)
-                .contains("<loc>https://ethiobuildconnect.et/real-estate</loc>\n    " + reciprocal);
+                "<xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://ethiobuildconnect.et/marketplace/properties\"/>\n"
+                        + "    <xhtml:link rel=\"alternate\" hreflang=\"am\" href=\"https://ethiobuildconnect.et/am/marketplace/properties\"/>\n"
+                        + "    <xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://ethiobuildconnect.et/marketplace/properties\"/>";
         assertThat(xml)
                 .contains(
-                        "<loc>https://ethiobuildconnect.et/am/real-estate</loc>\n    "
+                        "<loc>https://ethiobuildconnect.et/marketplace/properties</loc>\n    "
+                                + reciprocal);
+        assertThat(xml)
+                .contains(
+                        "<loc>https://ethiobuildconnect.et/am/marketplace/properties</loc>\n    "
                                 + reciprocal);
         assertThat(xml).contains("xmlns:xhtml=\"http://www.w3.org/1999/xhtml\"");
     }

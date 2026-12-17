@@ -17,6 +17,10 @@ import lombok.NoArgsConstructor;
 public class OrganizationResponse {
     private UUID id;
     private String name;
+
+    /** The name in its public address: {@code /directory/<category>/<slug>}. */
+    private String slug;
+
     private boolean sample;
     private String registrationNumber;
     private String businessRegistration;

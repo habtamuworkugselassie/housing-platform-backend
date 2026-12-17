@@ -119,6 +119,7 @@ public final class MarketDtos {
     public static class SellerSummary {
         private UUID id;
         private String name;
+        private String slug;
         private Organization.OrganizationType type;
         private String city;
         private String logoUrl;

@@ -19,6 +19,7 @@ import com.housingplatform.shared.dto.IndexItem;
 import com.housingplatform.shared.dto.SeoEntry;
 import com.housingplatform.shared.dto.SeoLink;
 import com.housingplatform.shared.seo.PublicIndex;
+import com.housingplatform.shared.seo.PublicPaths;
 import com.housingplatform.shared.seo.SeoCatalog;
 import com.housingplatform.shared.seo.SeoJsonLd;
 import com.housingplatform.shared.seo.SeoPage;
@@ -41,8 +42,19 @@ public class SeoServiceImpl implements SeoService {
 
     private static final String DEFAULT_IMG =
             BASE_URL + "/images/branding/ethio-build-connect-marketplace-card.png";
+
+    /** A property or building on the marketplace. */
     private static final Pattern RECORD =
+            Pattern.compile("^marketplace/(properties|buildings)/([0-9a-fA-F-]{36})$");
+
+    /** A company in the directory: {@code directory/<category>/<slug>}. */
+    private static final Pattern COMPANY =
+            Pattern.compile("^directory/([a-z-]+)/([a-z0-9-]{1,100})$");
+
+    /** Addresses records had before they moved; each redirects permanently. */
+    private static final Pattern OLD_RECORD =
             Pattern.compile("^(properties|buildings|organizations)/([0-9a-fA-F-]{36})$");
+
     private static final Pattern LISTING =
             Pattern.compile("^marketplace/listings/([A-Za-z0-9._-]+)$");
     private static final Pattern TENDER =
@@ -64,23 +76,34 @@ public class SeoServiceImpl implements SeoService {
         String path = normalise(rawPath);
         boolean am = path.equals("am") || path.startsWith("am/");
         String key = am ? (path.equals("am") ? "" : path.substring(3)) : path;
+        String prefix = am ? "/am" : "";
+        // The old real-estate lists are the marketplace's property board now.
+        if (key.equals("real-estate")
+                || key.equals("properties")
+                || key.equals("buildings")
+                || key.equals("marketplace/real-estate"))
+            return Optional.of(redirect(prefix + PublicPaths.PROPERTIES));
         Optional<SeoEntry> section = SeoCatalog.find(key);
         if (section.isPresent()) return Optional.of(section(key, section.get(), am));
         Matcher m;
         if ((m = LISTING.matcher(key)).matches()) return Optional.of(listing(m.group(1), am));
         if ((m = TENDER.matcher(key)).matches()) return Optional.of(tender(m.group(1), am));
+        if ((m = COMPANY.matcher(key)).matches() && PublicPaths.DIRECTORY.containsKey(m.group(1)))
+            return Optional.of(company(m.group(1), m.group(2), am));
         if ((m = RECORD.matcher(key)).matches()) {
-            UUID id;
-            try {
-                id = UUID.fromString(m.group(2));
-            } catch (IllegalArgumentException e) {
-                return Optional.of(gone());
-            }
+            UUID id = uuid(m.group(2));
+            if (id == null) return Optional.of(gone());
+            return Optional.of(
+                    m.group(1).equals("properties") ? property(id, am) : building(id, am));
+        }
+        if ((m = OLD_RECORD.matcher(key)).matches()) {
+            UUID id = uuid(m.group(2));
+            if (id == null) return Optional.of(gone());
             return Optional.of(
                     switch (m.group(1)) {
-                        case "properties" -> property(id, am);
-                        case "buildings" -> building(id, am);
-                        default -> organization(id, am);
+                        case "properties" -> redirect(prefix + PublicPaths.property(id));
+                        case "buildings" -> redirect(prefix + PublicPaths.building(id));
+                        default -> companyRedirect(id, prefix);
                     });
         }
         return Optional.empty();
@@ -142,20 +165,14 @@ public class SeoServiceImpl implements SeoService {
                 .build();
     }
 
-    private static final Map<String, List<OrganizationType>> DIRECTORY =
-            Map.of(
-                    "directory/developers",
-                            List.of(
-                                    OrganizationType.REAL_ESTATE_COMPANY,
-                                    OrganizationType.DEVELOPER),
-                    "directory/banks", List.of(OrganizationType.BANK),
-                    "directory/insurance", List.of(OrganizationType.INSURANCE),
-                    "directory/contractors", List.of(OrganizationType.CONTRACTOR),
-                    "directory/consultants-and-architects",
-                            List.of(OrganizationType.CONSULTANT_ARCHITECT),
-                    "directory/suppliers", List.of(OrganizationType.SUPPLIER),
-                    "directory/finishing-work", List.of(OrganizationType.FINISHING_CONTRACTOR),
-                    "directory/media", List.of(OrganizationType.MEDIA_COMPANY));
+    /** The directory's category pages, by catalogue key. */
+    private static final Map<String, List<OrganizationType>> DIRECTORY = directoryKeys();
+
+    private static Map<String, List<OrganizationType>> directoryKeys() {
+        Map<String, List<OrganizationType>> m = new LinkedHashMap<>();
+        PublicPaths.DIRECTORY.forEach((k, v) -> m.put("directory/" + k, v));
+        return m;
+    }
 
     /** A page whose content is a list of records (directory, marketplace boards, listings). */
     static boolean isListPage(String key) {
@@ -164,9 +181,7 @@ public class SeoServiceImpl implements SeoService {
                     case "marketplace/products",
                             "marketplace/services",
                             "marketplace/tenders",
-                            "real-estate",
-                            "properties",
-                            "buildings" -> true;
+                            "marketplace/properties" -> true;
                     default -> false;
                 };
     }
@@ -175,8 +190,8 @@ public class SeoServiceImpl implements SeoService {
     private List<IndexItem> itemsFor(String key) {
         if (DIRECTORY.containsKey(key)) return index.organizations(DIRECTORY.get(key));
         return switch (key) {
-            case "directory" -> SeoCatalog.all().entrySet().stream()
-                    .filter(en -> en.getKey().startsWith("directory/"))
+            case "directory", "marketplace" -> SeoCatalog.all().entrySet().stream()
+                    .filter(en -> en.getKey().startsWith(key + "/"))
                     .map(
                             en ->
                                     new IndexItem(
@@ -188,8 +203,7 @@ public class SeoServiceImpl implements SeoService {
             case "marketplace/products" -> index.listings(MarketCategory.Kind.PRODUCT);
             case "marketplace/services" -> index.listings(MarketCategory.Kind.SERVICE);
             case "marketplace/tenders" -> index.tenders();
-            case "real-estate", "properties" -> index.properties();
-            case "buildings" -> index.buildings();
+            case "marketplace/properties" -> concat(index.properties(), index.buildings());
             default -> List.of();
         };
     }
@@ -362,12 +376,13 @@ public class SeoServiceImpl implements SeoService {
                                     && p.getImages().get(0) != null
                             ? absolute(p.getImages().get(0).getImageUrl())
                             : null;
-            String url = BASE_URL + "/properties/" + id;
-            List<String> ld = new ArrayList<>(breadcrumb("Properties", "/properties", title, url));
+            String url = BASE_URL + PublicPaths.property(id);
+            List<String> ld =
+                    new ArrayList<>(breadcrumb("Properties", PublicPaths.PROPERTIES, title, url));
             ld.add(SeoJsonLd.property(p, url, desc, image));
             SeoPage page =
                     recordPage(
-                            "properties/" + id,
+                            PublicPaths.property(id).substring(1),
                             title + " | Ethio Build Connect",
                             desc,
                             title,
@@ -397,44 +412,76 @@ public class SeoServiceImpl implements SeoService {
             if (b.getTotalFloors() != null) facts.add("Floors: " + b.getTotalFloors());
             if (b.getTotalUnits() != null) facts.add("Units: " + b.getTotalUnits());
             return recordPage(
-                    "buildings/" + id,
+                    PublicPaths.building(id).substring(1),
                     title + " | Ethio Build Connect",
                     desc,
                     title,
                     facts,
                     null,
                     am,
-                    breadcrumb("Buildings", "/buildings", title, BASE_URL + "/buildings/" + id));
+                    breadcrumb(
+                            "Properties",
+                            PublicPaths.PROPERTIES,
+                            title,
+                            BASE_URL + PublicPaths.building(id)));
         } catch (Exception e) {
             return gone();
         }
     }
 
-    private SeoPage organization(UUID id, boolean am) {
+    /** A company's page, found by the name in its address. */
+    private SeoPage company(String category, String slug, boolean am) {
+        OrganizationResponse o;
+        try {
+            o = organizations.getOrganizationBySlug(slug);
+        } catch (Exception e) {
+            return gone();
+        }
+        String path = PublicPaths.company(o.getType(), o.getSlug(), o.getId());
+        // Listed under another category (its type changed): send it to where it is now.
+        if (!path.equals("/directory/" + category + "/" + slug))
+            return redirect((am ? "/am" : "") + path);
+        String title = notBlank(o.getName()) ? o.getName() : "Company in Ethiopia";
+        String desc =
+                notBlank(o.getDescription())
+                        ? o.getDescription()
+                        : title + " on the Ethio Build Connect directory.";
+        List<String> facts = new ArrayList<>();
+        if (o.getType() != null)
+            facts.add("Type: " + o.getType().name().replace('_', ' ').toLowerCase());
+        if (o.getCity() != null) facts.add("Location: " + o.getCity());
+        String image = absolute(o.getLogoUrl());
+        String url = BASE_URL + path;
+        String categoryKey = "directory/" + PublicPaths.category(o.getType());
+        String categoryName =
+                SeoCatalog.find(categoryKey)
+                        .map(e -> e.titleEn().replaceFirst(" - Ethio Build Connect.*$", ""))
+                        .orElse("Directory");
+        List<String> ld = new ArrayList<>(breadcrumb(categoryName, "/" + categoryKey, title, url));
+        ld.add(SeoJsonLd.organization(o, url, image));
+        SeoPage page =
+                recordPage(
+                        path.substring(1),
+                        title + " | Ethio Build Connect",
+                        desc,
+                        title,
+                        facts,
+                        image,
+                        am,
+                        ld);
+        // What the company offers, so a crawler reaches it from the company.
+        List<SeoLink> links = new ArrayList<>();
+        for (IndexItem it : index.ofCompany(o.getId()))
+            links.add(new SeoLink(it.label(), BASE_URL + it.path()));
+        links.addAll(page.getLinks());
+        return withLinks(page, links);
+    }
+
+    /** {@code /organizations/<id>}: the company's page moved under the directory. */
+    private SeoPage companyRedirect(UUID id, String prefix) {
         try {
             OrganizationResponse o = organizations.getOrganizationById(id);
-            String title = notBlank(o.getName()) ? o.getName() : "Company in Ethiopia";
-            String desc =
-                    notBlank(o.getDescription())
-                            ? o.getDescription()
-                            : title + " on the Ethio Build Connect directory.";
-            List<String> facts = new ArrayList<>();
-            if (o.getType() != null)
-                facts.add("Type: " + o.getType().name().replace('_', ' ').toLowerCase());
-            if (o.getCity() != null) facts.add("Location: " + o.getCity());
-            String image = absolute(o.getLogoUrl());
-            String url = BASE_URL + "/organizations/" + id;
-            List<String> ld = new ArrayList<>(breadcrumb("Directory", "/directory", title, url));
-            ld.add(SeoJsonLd.organization(o, url, image));
-            return recordPage(
-                    "organizations/" + id,
-                    title + " | Ethio Build Connect",
-                    desc,
-                    title,
-                    facts,
-                    image,
-                    am,
-                    ld);
+            return redirect(prefix + PublicPaths.company(o.getType(), o.getSlug(), o.getId()));
         } catch (Exception e) {
             return gone();
         }
@@ -495,6 +542,48 @@ public class SeoServiceImpl implements SeoService {
                 .imageUrl(p.getImageUrl())
                 .jsonLd(p.getJsonLd())
                 .build();
+    }
+
+    private static SeoPage redirect(String path) {
+        return SeoPage.builder()
+                .status(301)
+                .redirect(BASE_URL + path)
+                .title("Moved")
+                .description("")
+                .indexable(false)
+                .build();
+    }
+
+    private static SeoPage withLinks(SeoPage p, List<SeoLink> links) {
+        return SeoPage.builder()
+                .status(p.getStatus())
+                .locale(p.getLocale())
+                .title(p.getTitle())
+                .description(p.getDescription())
+                .canonical(p.getCanonical())
+                .indexable(p.isIndexable())
+                .alternates(p.getAlternates())
+                .heading(p.getHeading())
+                .intro(p.getIntro())
+                .facts(p.getFacts())
+                .links(links)
+                .imageUrl(p.getImageUrl())
+                .jsonLd(p.getJsonLd())
+                .build();
+    }
+
+    private static UUID uuid(String s) {
+        try {
+            return UUID.fromString(s);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static <T> List<T> concat(List<T> a, List<T> b) {
+        List<T> out = new ArrayList<>(a);
+        out.addAll(b);
+        return out;
     }
 
     private static SeoPage gone() {

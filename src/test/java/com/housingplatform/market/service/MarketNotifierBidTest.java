@@ -88,7 +88,7 @@ class MarketNotifierBidTest {
                 .doesNotContain("ETB");
         assertThat(mail.getCtaLabel()).isEqualTo("View the tender");
         assertThat(mail.getCtaUrl())
-                .isEqualTo("https://ethiobuildconnect.et/developer/tenders/" + tender.getId());
+                .isEqualTo("https://ethiobuildconnect.et/workspace/my-tenders/" + tender.getId());
         // The in-app notification still goes to the member.
         verify(notifications, times(1)).save(any(Notification.class));
     }

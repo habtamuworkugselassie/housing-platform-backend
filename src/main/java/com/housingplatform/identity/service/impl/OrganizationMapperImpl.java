@@ -251,6 +251,7 @@ public class OrganizationMapperImpl implements OrganizationMapper {
                 OrganizationResponse.builder()
                         .id(organization.getId())
                         .name(organization.getName())
+                        .slug(organization.getSlug())
                         .sample(organization.isSample())
                         .registrationNumber(organization.getRegistrationNumber())
                         .businessRegistration(organization.getBusinessRegistration())
