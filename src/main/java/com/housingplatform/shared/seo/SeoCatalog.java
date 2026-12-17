@@ -77,29 +77,29 @@ public final class SeoCatalog {
                 "marketplace",
                 "Ethiopia Construction Marketplace: Products, Services, Real Estate - Ethio Build Connect",
                 "Browse construction materials, equipment and professional services from verified Ethiopian suppliers, contractors and architects, beside the real estate marketplace.",
-                null,
-                null);
+                "የግንባታ ገበያ፡ ምርቶች፣ አገልግሎቶች እና ጨረታዎች",
+                "ከተረጋገጡ የኢትዮጵያ አቅራቢዎች፣ ኮንትራክተሮች እና አርኪቴክቶች የግንባታ ቁሳቁሶችን፣ መሣሪያዎችን እና የሙያ አገልግሎቶችን ያግኙ።");
         put(
                 m,
                 "marketplace/products",
                 "Construction Materials and Products in Ethiopia - Ethio Build Connect",
                 "Compare cement, steel, tiles, paint, plumbing and electrical products from verified suppliers in Addis Ababa and across Ethiopia. Prices, specifications and delivery areas.",
-                null,
-                null);
+                "በኢትዮጵያ የግንባታ ቁሳቁሶች እና ምርቶች",
+                "ከተረጋገጡ አቅራቢዎች ሲሚንቶ፣ ብረት፣ ሴራሚክ፣ ቀለም፣ የቧንቧ እና የኤሌክትሪክ ምርቶችን ያወዳድሩ። ዋጋዎች፣ ዝርዝር መግለጫዎች እና የማድረሻ አካባቢዎች።");
         put(
                 m,
                 "marketplace/services",
                 "Construction and Design Services in Ethiopia - Ethio Build Connect",
                 "Find contractors, architects, engineers, quantity surveyors and finishing specialists in Ethiopia. Request quotes and compare providers.",
-                null,
-                null);
+                "በኢትዮጵያ የግንባታ እና የዲዛይን አገልግሎቶች",
+                "ኮንትራክተሮችን፣ አርኪቴክቶችን፣ መሐንዲሶችን፣ የመጠን ቀያሾችን እና የማጠናቀቂያ ባለሙያዎችን ያግኙ። ዋጋ ይጠይቁ እና ያወዳድሩ።");
         put(
                 m,
                 "marketplace/tenders",
                 "Construction Tenders in Ethiopia - Ethio Build Connect",
                 "Open tenders from Ethiopian real-estate developers for structural, finishing, MEP and design works. Verified contractors and architects are invited automatically and bid online.",
-                null,
-                null);
+                "በኢትዮጵያ የግንባታ ጨረታዎች",
+                "ከኢትዮጵያ የሪል እስቴት ገንቢዎች ለግንባታ፣ ለማጠናቀቂያ፣ ለኤሌክትሮ-መካኒካል እና ለዲዛይን ሥራዎች የወጡ ክፍት ጨረታዎች። የተረጋገጡ ኮንትራክተሮች እና አርኪቴክቶች በመስመር ላይ ይጫረታሉ።");
         put(
                 m,
                 "real-estate",
@@ -133,15 +133,15 @@ public final class SeoCatalog {
                 "directory/developers",
                 "Real Estate Developers Directory in Ethiopia - Ethio Build Connect",
                 "Directory of approved real estate developers in Ethiopia building apartments, villas and mixed-use projects, with their listings and expo partners.",
-                null,
-                null);
+                "የሪል እስቴት ገንቢዎች ማውጫ",
+                "በኢትዮጵያ አፓርትመንቶችን፣ ቪላዎችን እና ሁለገብ ፕሮጀክቶችን የሚገነቡ የተፈቀደላቸው የሪል እስቴት ገንቢዎች ማውጫ።");
         put(
                 m,
                 "directory/media",
                 "Media and Marketing Partners Directory - Ethio Build Connect",
                 "Directory of media companies and marketing partners promoting real estate, construction and the Ethio Build Connect Expo in Ethiopia.",
-                null,
-                null);
+                "የሚዲያ እና የማስታወቂያ አጋሮች ማውጫ",
+                "ሪል እስቴትን፣ ግንባታን እና የኢትዮ ቢልድ ኮኔክት ኤክስፖን የሚያስተዋውቁ የሚዲያ ድርጅቶች እና የማስታወቂያ አጋሮች ማውጫ።");
         return java.util.Collections.unmodifiableMap(m);
     }
 

@@ -13,6 +13,7 @@ import com.housingplatform.market.repository.MarketListingRepository;
 import com.housingplatform.market.service.MarketCategoryService;
 import com.housingplatform.market.service.MarketListingService;
 import com.housingplatform.shared.api.SitemapController;
+import com.housingplatform.shared.seo.SeoCatalog;
 import com.housingplatform.shared.seo.SeoHtmlRenderer;
 import com.housingplatform.shared.seo.SeoPage;
 import com.housingplatform.shared.seo.SeoService;
@@ -97,11 +98,22 @@ class SeoPagesIT extends BaseIntegrationTest {
                 .isEqualTo("https://ethiobuildconnect.et/am/directory/contractors");
         assertThat(am.isIndexable()).isTrue();
 
-        // No Amharic text for the products board: the /am URL must not be offered for indexing.
-        SeoPage amProducts = seo.resolve("/am/marketplace/products").orElseThrow();
-        assertThat(amProducts.isIndexable()).isFalse();
-        assertThat(amProducts.getAlternates()).isEmpty();
-        assertThat(seo.resolve("/marketplace/products").orElseThrow().getAlternates()).isEmpty();
+        // Every fixed page has its Amharic edition. A page without one would be a copy of the
+        // English page under /am, which Google reports as "Excluded by 'noindex'".
+        assertThat(SeoCatalog.all())
+                .allSatisfy((k, e) -> assertThat(e.hasAmharic()).as(k).isTrue());
+        organizations.saveAndFlush(
+                Organization.builder()
+                        .name("Merit Properties " + UUID.randomUUID())
+                        .registrationNumber("R-" + UUID.randomUUID())
+                        .type(Organization.OrganizationType.REAL_ESTATE_COMPANY)
+                        .status(Organization.OrganizationStatus.APPROVED)
+                        .build());
+        SeoPage amDevelopers = seo.resolve("/am/directory/developers").orElseThrow();
+        assertThat(amDevelopers.isIndexable()).isTrue();
+        assertThat(amDevelopers.getTitle()).isEqualTo("የሪል እስቴት ገንቢዎች ማውጫ");
+        assertThat(seo.resolve("/marketplace/products").orElseThrow().getAlternates())
+                .containsKey("am");
     }
 
     @Test
