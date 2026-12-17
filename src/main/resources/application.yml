@@ -297,6 +297,16 @@ google:
   oauth:
     client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
 
+# "Sign in with Apple" (iPhone app). client-id is the app's bundle id. The team id, key id and key
+# (the .p8 file's contents) are needed only to tell Apple when an account is deleted.
+apple:
+  signin:
+    client-id: ${APPLE_SIGNIN_CLIENT_ID:}
+    default-client-id: com.ethiobuildconnect.housingplatformapp
+    team-id: ${APPLE_SIGNIN_TEAM_ID:}
+    key-id: ${APPLE_SIGNIN_KEY_ID:}
+    private-key: ${APPLE_SIGNIN_PRIVATE_KEY:}
+
 twilio:
   account-sid: ${TWILIO_ACCOUNT_SID:}
   auth-token: ${TWILIO_AUTH_TOKEN:}

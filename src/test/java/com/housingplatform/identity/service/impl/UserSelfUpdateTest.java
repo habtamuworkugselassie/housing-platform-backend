@@ -42,6 +42,7 @@ class UserSelfUpdateTest {
     @Mock private MediaAttachmentRepository mediaAttachmentRepository;
     @Mock private MediaStorageService mediaStorageService;
     @Mock private PasswordEncoder passwordEncoder;
+    @Mock private com.housingplatform.identity.service.AppleTokenService appleTokenService;
     @Spy private UserMapper userMapper = Mappers.getMapper(UserMapper.class);
 
     @InjectMocks private UserServiceImpl service;
@@ -84,6 +85,35 @@ class UserSelfUpdateTest {
         assertThat(buyer.getStatus()).isEqualTo(User.UserStatus.SUSPENDED);
         assertThat(buyer.getEmail()).isEqualTo("buyer@example.com");
         assertThat(response.getRoles()).containsExactly(User.UserRole.BUYER);
+    }
+
+    @Test
+    void deletingAnAccountThatSignedInWithAppleTellsAppleAndForgetsTheAppleId() {
+        UUID id = UUID.randomUUID();
+        User user =
+                User.builder()
+                        .id(id)
+                        .email("selam@icloud.com")
+                        .firstName("Selam")
+                        .lastName("Tesfaye")
+                        .phoneNumber("+251911000111")
+                        .status(User.UserStatus.ACTIVE)
+                        .roles(new HashSet<>(Set.of(User.UserRole.BUYER)))
+                        .appleSubject("apple-sub")
+                        .appleRefreshToken("refresh")
+                        .build();
+        when(userRepository.findById(id)).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode(any())).thenReturn("hash");
+        signInAs(id, "buyer");
+
+        service.deleteOwnAccount();
+
+        org.mockito.Mockito.verify(appleTokenService).revoke("refresh");
+        assertThat(user.getAppleSubject()).isNull();
+        assertThat(user.getAppleRefreshToken()).isNull();
+        assertThat(user.getStatus()).isEqualTo(User.UserStatus.DELETED);
+        assertThat(user.getEmail()).doesNotContain("selam");
+        assertThat(user.getPhoneNumber()).isNull();
     }
 
     private static void signInAs(UUID id, String scope) {

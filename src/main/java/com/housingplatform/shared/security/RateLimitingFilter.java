@@ -60,6 +60,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         boolean leadForm =
                 "POST".equalsIgnoreCase(request.getMethod())
                         && (path.equals("/api/v1/enquiries")
+                                // Reports of content: public, so capped per client like a lead
+                                // form.
+                                || path.equals("/api/v1/reports")
                                 || path.equals("/api/v1/exhibition/interest")
                                 || path.equals("/api/v1/visitors/register")
                                 || path.equals("/api/v1/sponsorship-reservations")
