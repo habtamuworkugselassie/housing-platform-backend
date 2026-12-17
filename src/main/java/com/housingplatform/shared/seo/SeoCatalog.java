@@ -74,6 +74,13 @@ public final class SeoCatalog {
                 "በኢትዮጵያ የማጠናቀቂያ ሥራ ተቋራጮች እና የውስጥ ማስዋቢያ ባለሙያዎች ማውጫ።");
         put(
                 m,
+                "marketplace",
+                "Ethiopia Real Estate and Construction Marketplace - Ethio Build Connect",
+                "Properties and buildings, construction materials, professional services and open tenders from verified Ethiopian developers, suppliers, contractors and architects.",
+                "የሪል እስቴት እና የግንባታ ገበያ",
+                "ከተረጋገጡ የኢትዮጵያ አልሚዎች፣ አቅራቢዎች፣ ኮንትራክተሮች እና አርኪቴክቶች ንብረቶችን፣ የግንባታ ቁሳቁሶችን፣ አገልግሎቶችን እና ክፍት ጨረታዎችን ያግኙ።");
+        put(
+                m,
                 "marketplace/products",
                 "Construction Materials and Products in Ethiopia - Ethio Build Connect",
                 "Compare cement, steel, tiles, paint, plumbing and electrical products from verified suppliers in Addis Ababa and across Ethiopia. Prices, specifications and delivery areas.",

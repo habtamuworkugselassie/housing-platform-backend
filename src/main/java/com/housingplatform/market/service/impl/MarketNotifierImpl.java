@@ -52,8 +52,9 @@ public class MarketNotifierImpl implements MarketNotifier {
                                 ? " (" + plain(r.getQuantity()) + " " + nz(r.getUnit()) + ")"
                                 : "")
                         + ". Reply from your seller console.";
-        notifyOrganization(r.getSeller(), title, body, "/seller/quotes");
-        mailOrganization(r.getSeller(), title, body, "Open the request", "/seller/quotes");
+        notifyOrganization(r.getSeller(), title, body, "/workspace/marketplace/quotes");
+        mailOrganization(
+                r.getSeller(), title, body, "Open the request", "/workspace/marketplace/quotes");
         // The requester gets a receipt too, as an enquiry does.
         String bTitle = "Quote request sent: " + r.getListing().getTitle();
         String bBody =
@@ -62,8 +63,14 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + "\" was sent to "
                         + r.getSeller().getName()
                         + ". You will hear from us when they reply.";
-        notifyUser(r.getBuyerUserId(), bTitle, bBody, "/my/quotes/" + r.getId());
-        mailUser(r.getBuyerUserId(), bTitle, bBody, "View the request", "/my/quotes/" + r.getId());
+        notifyUser(
+                r.getBuyerUserId(), bTitle, bBody, "/workspace/marketplace/my-quotes/" + r.getId());
+        mailUser(
+                r.getBuyerUserId(),
+                bTitle,
+                bBody,
+                "View the request",
+                "/workspace/marketplace/my-quotes/" + r.getId());
     }
 
     @Override
@@ -74,8 +81,14 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + " sent you a price for \""
                         + r.getListing().getTitle()
                         + "\". Review it and place an order before it expires.";
-        notifyUser(r.getBuyerUserId(), title, body, "/my/quotes/" + r.getId());
-        mailUser(r.getBuyerUserId(), title, body, "View the quote", "/my/quotes/" + r.getId());
+        notifyUser(
+                r.getBuyerUserId(), title, body, "/workspace/marketplace/my-quotes/" + r.getId());
+        mailUser(
+                r.getBuyerUserId(),
+                title,
+                body,
+                "View the quote",
+                "/workspace/marketplace/my-quotes/" + r.getId());
     }
 
     @Override
@@ -85,8 +98,14 @@ public class MarketNotifierImpl implements MarketNotifier {
                 r.getSeller().getName()
                         + " could not quote this request"
                         + (r.getDeclineReason() != null ? ": " + r.getDeclineReason() : ".");
-        notifyUser(r.getBuyerUserId(), title, body, "/my/quotes/" + r.getId());
-        mailUser(r.getBuyerUserId(), title, body, "View the request", "/my/quotes/" + r.getId());
+        notifyUser(
+                r.getBuyerUserId(), title, body, "/workspace/marketplace/my-quotes/" + r.getId());
+        mailUser(
+                r.getBuyerUserId(),
+                title,
+                body,
+                "View the request",
+                "/workspace/marketplace/my-quotes/" + r.getId());
     }
 
     @Override
@@ -98,9 +117,14 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + "\". Order "
                         + order.getOrderNumber()
                         + " is waiting for your confirmation.";
-        notifyOrganization(r.getSeller(), title, body, "/seller/orders/" + order.getId());
+        notifyOrganization(
+                r.getSeller(), title, body, "/workspace/marketplace/orders/" + order.getId());
         mailOrganization(
-                r.getSeller(), title, body, "Open the order", "/seller/orders/" + order.getId());
+                r.getSeller(),
+                title,
+                body,
+                "Open the order",
+                "/workspace/marketplace/orders/" + order.getId());
         // Accepting a quote places an order: the buyer gets the same confirmation as any order.
         String bTitle = "Order " + order.getOrderNumber() + " placed";
         String bBody =
@@ -111,13 +135,17 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + "\". Order "
                         + order.getOrderNumber()
                         + " was sent to them; you will be notified when they confirm it.";
-        notifyUser(r.getBuyerUserId(), bTitle, bBody, "/my/orders/" + order.getId());
+        notifyUser(
+                r.getBuyerUserId(),
+                bTitle,
+                bBody,
+                "/workspace/marketplace/my-orders/" + order.getId());
         mailUser(
                 r.getBuyerUserId(),
                 bTitle,
                 bBody,
                 "Track the order",
-                "/my/orders/" + order.getId());
+                "/workspace/marketplace/my-orders/" + order.getId());
     }
 
     // ------------------------------------------------------------------ orders
@@ -135,9 +163,14 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + " "
                         + plain(o.getSubtotal())
                         + "). Accept or decline it in your seller console.";
-        notifyOrganization(o.getSeller(), title, body, "/seller/orders/" + o.getId());
+        notifyOrganization(
+                o.getSeller(), title, body, "/workspace/marketplace/orders/" + o.getId());
         mailOrganization(
-                o.getSeller(), title, body, "Review the order", "/seller/orders/" + o.getId());
+                o.getSeller(),
+                title,
+                body,
+                "Review the order",
+                "/workspace/marketplace/orders/" + o.getId());
         String bTitle = "Order " + o.getOrderNumber() + " placed";
         String bBody =
                 "Your order for "
@@ -145,8 +178,14 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + " was sent to "
                         + o.getSeller().getName()
                         + ". You will be notified when the seller confirms it.";
-        notifyUser(o.getBuyerUserId(), bTitle, bBody, "/my/orders/" + o.getId());
-        mailUser(o.getBuyerUserId(), bTitle, bBody, "Track the order", "/my/orders/" + o.getId());
+        notifyUser(
+                o.getBuyerUserId(), bTitle, bBody, "/workspace/marketplace/my-orders/" + o.getId());
+        mailUser(
+                o.getBuyerUserId(),
+                bTitle,
+                bBody,
+                "Track the order",
+                "/workspace/marketplace/my-orders/" + o.getId());
     }
 
     @Override
@@ -171,17 +210,28 @@ public class MarketNotifierImpl implements MarketNotifier {
                                 ? ""
                                 : o.getSeller().getName() + " ")
                         + what;
-        notifyUser(o.getBuyerUserId(), title, body, "/my/orders/" + o.getId());
-        mailUser(o.getBuyerUserId(), title, body, "View the order", "/my/orders/" + o.getId());
+        notifyUser(
+                o.getBuyerUserId(), title, body, "/workspace/marketplace/my-orders/" + o.getId());
+        mailUser(
+                o.getBuyerUserId(),
+                title,
+                body,
+                "View the order",
+                "/workspace/marketplace/my-orders/" + o.getId());
     }
 
     @Override
     public void buyerUpdatedOrder(ProductOrder o, String what) {
         String title = "Order " + o.getOrderNumber() + ": " + what;
         String body = "Order " + o.getOrderNumber() + " for " + firstItem(o) + ": " + what + ".";
-        notifyOrganization(o.getSeller(), title, body, "/seller/orders/" + o.getId());
+        notifyOrganization(
+                o.getSeller(), title, body, "/workspace/marketplace/orders/" + o.getId());
         mailOrganization(
-                o.getSeller(), title, body, "Open the order", "/seller/orders/" + o.getId());
+                o.getSeller(),
+                title,
+                body,
+                "Open the order",
+                "/workspace/marketplace/orders/" + o.getId());
     }
 
     // ------------------------------------------------------------------ tenders

@@ -416,6 +416,15 @@ class SeoPagesIT extends BaseIntegrationTest {
         assertThat(seo.resolve("/directory/developers/no-such-company").orElseThrow().getStatus())
                 .isEqualTo(410);
 
+        // The marketplace's front page links its four boards, properties first.
+        SeoPage hub = seo.resolve("/marketplace").orElseThrow();
+        assertThat(hub.isIndexable()).isTrue();
+        assertThat(SeoHtmlRenderer.render(hub))
+                .contains("href=\"https://ethiobuildconnect.et/marketplace/properties\"")
+                .contains("href=\"https://ethiobuildconnect.et/marketplace/products\"")
+                .contains("href=\"https://ethiobuildconnect.et/marketplace/services\"")
+                .contains("href=\"https://ethiobuildconnect.et/marketplace/tenders\"");
+
         assertThat(sitemap.getSitemap())
                 .contains("<loc>https://ethiobuildconnect.et" + path + "</loc>")
                 .contains(

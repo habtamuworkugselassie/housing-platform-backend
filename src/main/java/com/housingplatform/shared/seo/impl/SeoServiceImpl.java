@@ -190,8 +190,8 @@ public class SeoServiceImpl implements SeoService {
     private List<IndexItem> itemsFor(String key) {
         if (DIRECTORY.containsKey(key)) return index.organizations(DIRECTORY.get(key));
         return switch (key) {
-            case "directory" -> SeoCatalog.all().entrySet().stream()
-                    .filter(en -> en.getKey().startsWith("directory/"))
+            case "directory", "marketplace" -> SeoCatalog.all().entrySet().stream()
+                    .filter(en -> en.getKey().startsWith(key + "/"))
                     .map(
                             en ->
                                     new IndexItem(
@@ -213,6 +213,8 @@ public class SeoServiceImpl implements SeoService {
         t.add(new Breadcrumb("Home", BASE_URL + "/"));
         if (key.startsWith("directory/"))
             t.add(new Breadcrumb("Directory", BASE_URL + "/directory"));
+        else if (key.startsWith("marketplace/"))
+            t.add(new Breadcrumb("Marketplace", BASE_URL + "/marketplace"));
         t.add(new Breadcrumb(heading, canonical));
         return t;
     }

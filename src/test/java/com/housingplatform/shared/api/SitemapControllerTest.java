@@ -100,7 +100,6 @@ class SitemapControllerTest {
                         "https://ethiobuildconnect.et/real-estate",
                         "https://ethiobuildconnect.et/properties",
                         "https://ethiobuildconnect.et/buildings",
-                        "https://ethiobuildconnect.et/marketplace",
                         "https://ethiobuildconnect.et/ethio-real-estate-marketplace.html",
                         // The old organization listings now 301 to /directory/<category>.
                         "https://ethiobuildconnect.et/marketplace/banks",
@@ -108,6 +107,7 @@ class SitemapControllerTest {
         assertThat(locs)
                 .contains(
                         "https://ethiobuildconnect.et/",
+                        "https://ethiobuildconnect.et/marketplace",
                         "https://ethiobuildconnect.et/marketplace/properties",
                         "https://ethiobuildconnect.et/directory",
                         "https://ethiobuildconnect.et/directory/banks",
