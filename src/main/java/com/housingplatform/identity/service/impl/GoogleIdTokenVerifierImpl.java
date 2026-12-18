@@ -70,7 +70,10 @@ public class GoogleIdTokenVerifierImpl implements GoogleIdTokenVerifier {
                     OAuth2TokenValidator<Jwt> audience =
                             new JwtClaimValidator<List<String>>(
                                     JwtClaimNames.AUD,
-                                    aud -> aud != null && aud.contains(properties.getClientId()));
+                                    aud ->
+                                            aud != null
+                                                    && properties.acceptedClientIds().stream()
+                                                            .anyMatch(aud::contains));
                     nimbus.setJwtValidator(
                             new DelegatingOAuth2TokenValidator<>(
                                     new JwtTimestampValidator(), issuer, audience));

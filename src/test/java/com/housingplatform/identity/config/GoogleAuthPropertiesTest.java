@@ -16,6 +16,10 @@ import org.springframework.mock.env.MockPropertySource;
 class GoogleAuthPropertiesTest {
 
     private static final String PRODUCTION_ID =
+            "43280441005-een68a92lo3mkej19jtdhgqaaeb4dvp6.apps.googleusercontent.com";
+
+    /** The id of the Google Cloud project used until December 2026. */
+    private static final String PREVIOUS_ID =
             "206754264893-5a744d6jfq3h6n6hhhs3ghtita301l0l.apps.googleusercontent.com";
 
     private GoogleAuthProperties prod(String envValue) throws Exception {
@@ -50,6 +54,24 @@ class GoogleAuthPropertiesTest {
     void aSetVariableReplacesTheBuiltInClient() throws Exception {
         assertThat(prod("other.apps.googleusercontent.com").getClientId())
                 .isEqualTo("other.apps.googleusercontent.com");
+    }
+
+    @Test
+    void productionStillAcceptsThePreviousClient() throws Exception {
+        assertThat(prod(null).acceptedClientIds()).containsExactly(PRODUCTION_ID, PREVIOUS_ID);
+    }
+
+    @Test
+    void aServerStillNamingThePreviousClientAcceptsTheNewOneToo() throws Exception {
+        assertThat(prod(PREVIOUS_ID).acceptedClientIds())
+                .containsExactly(PREVIOUS_ID, PRODUCTION_ID);
+    }
+
+    @Test
+    void nothingIsAcceptedWhenGoogleSignInIsOff() {
+        GoogleAuthProperties off = new GoogleAuthProperties();
+        off.setAlsoAcceptedClientIds(List.of(PREVIOUS_ID));
+        assertThat(off.acceptedClientIds()).isEmpty();
     }
 
     @Test

@@ -3,8 +3,10 @@ package com.housingplatform.exhibition.api;
 import com.housingplatform.exhibition.dto.CohostRequestResponse;
 import com.housingplatform.exhibition.dto.LiveBroadcastResponse;
 import com.housingplatform.exhibition.dto.LiveGoLiveRequest;
+import com.housingplatform.exhibition.dto.LiveReportRequest;
 import com.housingplatform.exhibition.dto.LiveTokenResponse;
 import com.housingplatform.exhibition.service.LiveBroadcastService;
+import com.housingplatform.exhibition.service.LiveReportService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,6 +31,7 @@ public class LiveBroadcastController {
     static final String KEY_HEADER = "X-Broadcast-Key";
 
     private final LiveBroadcastService service;
+    private final LiveReportService reportService;
 
     @PostMapping("/request")
     @Operation(
@@ -110,6 +113,19 @@ public class LiveBroadcastController {
             @RequestParam(name = "key", required = false) String manageKeyParam) {
         return ResponseEntity.ok(
                 service.endByBroadcaster(id, manageKey != null ? manageKey : manageKeyParam));
+    }
+
+    @PostMapping("/{id}/report")
+    @Operation(
+            summary = "Report a broadcast",
+            description =
+                    "Anyone watching can report a live broadcast or a replay as objectionable. Admins review it.")
+    public ResponseEntity<Void> report(
+            @PathVariable UUID id,
+            @Valid @RequestBody LiveReportRequest request,
+            HttpServletRequest http) {
+        reportService.report(id, request, clientIp(http));
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     // --- Co-hosting: approved viewers publish into the live room ----------------
