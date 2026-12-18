@@ -51,6 +51,7 @@ public class UserServiceImpl implements UserService {
     private final MediaStorageService mediaStorageService;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
+    private final com.housingplatform.identity.service.AppleTokenService appleTokenService;
 
     @Override
     @Transactional(readOnly = true)
@@ -97,6 +98,10 @@ public class UserServiceImpl implements UserService {
                         "You are the last super-admin. Assign another super-admin before deleting your account.");
             }
         }
+        // An account that signed in with Apple: tell Apple it is gone (App Review expects it).
+        appleTokenService.revoke(user.getAppleRefreshToken());
+        user.setAppleSubject(null);
+        user.setAppleRefreshToken(null);
         // Irreversibly scrub personal data and close the account.
         user.setEmail("deleted-" + user.getId() + "@deleted.invalid");
         user.setFirstName("Deleted");

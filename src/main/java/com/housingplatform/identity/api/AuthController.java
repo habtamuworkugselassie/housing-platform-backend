@@ -67,6 +67,17 @@ public class AuthController {
         return ResponseEntity.ok(authenticationService.loginWithGoogle(request));
     }
 
+    @PostMapping("/apple")
+    @Operation(
+            summary = "Sign in with Apple",
+            description =
+                    "Verifies an Apple identity token from the iPhone app and signs the user in. A new"
+                            + " Apple ID opens a BUYER account immediately.")
+    public ResponseEntity<AuthResponse> loginWithApple(
+            @Valid @RequestBody com.housingplatform.identity.dto.AppleLoginRequest request) {
+        return ResponseEntity.ok(authenticationService.loginWithApple(request));
+    }
+
     @PostMapping("/login")
     @Operation(
             summary = "User login",

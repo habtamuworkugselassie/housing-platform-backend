@@ -4,6 +4,8 @@ import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.PasswordResetToken;
 import com.housingplatform.identity.domain.RealEstateAgent;
 import com.housingplatform.identity.domain.User;
+import com.housingplatform.identity.dto.AppleIdentity;
+import com.housingplatform.identity.dto.AppleLoginRequest;
 import com.housingplatform.identity.dto.AuthResponse;
 import com.housingplatform.identity.dto.ForgotPasswordRequest;
 import com.housingplatform.identity.dto.GoogleIdentity;
@@ -17,6 +19,8 @@ import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.PasswordResetTokenRepository;
 import com.housingplatform.identity.repository.RealEstateAgentRepository;
 import com.housingplatform.identity.repository.UserRepository;
+import com.housingplatform.identity.service.AppleIdTokenVerifier;
+import com.housingplatform.identity.service.AppleTokenService;
 import com.housingplatform.identity.service.AuthenticationService;
 import com.housingplatform.identity.service.GoogleIdTokenVerifier;
 import com.housingplatform.identity.service.PasswordResetEmailService;
@@ -58,6 +62,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final PasswordResetEmailService passwordResetEmailService;
     private final VerificationService verificationService;
     private final GoogleIdTokenVerifier googleIdTokenVerifier;
+    private final AppleIdTokenVerifier appleIdTokenVerifier;
+    private final AppleTokenService appleTokenService;
     private final TokenBlacklistService tokenBlacklistService;
 
     @Value("${app.password-reset.expiry-hours:" + RESET_TOKEN_EXPIRY_HOURS + "}")
@@ -360,6 +366,65 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                         .map(this::activateGoogleUser)
                         .orElseGet(() -> createGoogleUser(identity, email));
         return issueTokens(user);
+    }
+
+    @Override
+    public AuthResponse loginWithApple(AppleLoginRequest request) {
+        AppleIdentity identity = appleIdTokenVerifier.verify(request.getIdentityToken());
+        if (identity.subject() == null || identity.subject().isBlank()) {
+            throw new BusinessException(
+                    "Sign in with Apple could not be verified. Please try again.");
+        }
+        String email =
+                identity.email() != null && !identity.email().isBlank() && identity.emailVerified()
+                        ? identity.email().trim().toLowerCase()
+                        : null;
+
+        // The Apple ID that signed in before; else the account with the same verified email (as
+        // with Google); else a new account.
+        User user = userRepository.findByAppleSubject(identity.subject()).orElse(null);
+        if (user == null && email != null) {
+            user = userRepository.findByEmail(email).orElse(null);
+        }
+        if (user == null) {
+            if (email == null) {
+                throw new BusinessException(
+                        "Apple did not share an email address, which we need to create an account");
+            }
+            user = createAppleUser(request, email);
+        } else {
+            user = activateGoogleUser(user); // Apple vouches for the address the same way
+        }
+        user.setAppleSubject(identity.subject());
+        String refreshToken = appleTokenService.refreshTokenFor(request.getAuthorizationCode());
+        if (refreshToken != null) {
+            user.setAppleRefreshToken(refreshToken);
+        }
+        return issueTokens(userRepository.save(user));
+    }
+
+    private User createAppleUser(AppleLoginRequest request, String email) {
+        // Apple shares the name with the app only on the first sign-in; without it, the part of
+        // the email before the @ stands in until the person edits their profile.
+        String first = request.getGivenName() == null ? "" : request.getGivenName().trim();
+        String last = request.getFamilyName() == null ? "" : request.getFamilyName().trim();
+        if (first.isEmpty()) {
+            first = email.contains("privaterelay.appleid.com") ? "Apple" : email.split("@")[0];
+            last = email.contains("privaterelay.appleid.com") && last.isEmpty() ? "User" : last;
+        }
+        Set<User.UserRole> roles = new HashSet<>();
+        roles.add(User.UserRole.BUYER);
+        return User.builder()
+                .email(email)
+                .passwordHash(passwordEncoder.encode(generateSecureToken()))
+                .passwordSet(false)
+                .firstName(first)
+                .lastName(last)
+                .status(User.UserStatus.ACTIVE)
+                .emailVerified(true)
+                .phoneVerified(false)
+                .roles(roles)
+                .build();
     }
 
     private User activateGoogleUser(User user) {

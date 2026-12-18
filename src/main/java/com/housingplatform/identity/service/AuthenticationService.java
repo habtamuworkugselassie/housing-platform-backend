@@ -30,6 +30,13 @@ public interface AuthenticationService {
     AuthResponse loginWithGoogle(GoogleLoginRequest request);
 
     /**
+     * Signs in with a verified Apple identity token (the iPhone app). The account is the one that
+     * signed in with this Apple ID before, else the one with the same verified email, else a new
+     * BUYER account.
+     */
+    AuthResponse loginWithApple(com.housingplatform.identity.dto.AppleLoginRequest request);
+
+    /**
      * Invalidates the given access token by adding it to the in-memory blacklist for the remainder
      * of its natural lifetime. Any subsequent request bearing this token will be rejected with 401.
      *

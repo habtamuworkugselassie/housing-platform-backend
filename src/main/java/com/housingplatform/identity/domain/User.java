@@ -55,6 +55,14 @@ public class User extends BaseAuditEntity {
     @Enumerated(EnumType.STRING)
     private PaymentChannel preferredPaymentMethod;
 
+    /** Apple's id for the person in this app, once they have used Sign in with Apple. */
+    @Column(unique = true)
+    private String appleSubject;
+
+    /** Kept only to tell Apple when the account is deleted ({@code AppleTokenService}). */
+    @Column(columnDefinition = "TEXT")
+    private String appleRefreshToken;
+
     /** Mobile-money number (E.164) handed to Chapa for wallet payments. */
     private String paymentPhone;
 

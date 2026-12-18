@@ -12,6 +12,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.housingplatform.identity.domain.User;
+import com.housingplatform.identity.dto.AppleIdentity;
+import com.housingplatform.identity.dto.AppleLoginRequest;
 import com.housingplatform.identity.dto.AuthResponse;
 import com.housingplatform.identity.dto.GoogleIdentity;
 import com.housingplatform.identity.dto.GoogleLoginRequest;
@@ -60,6 +62,8 @@ class AuthenticationServiceTest {
 
     @Mock private VerificationService verificationService;
     @Mock private GoogleIdTokenVerifier googleIdTokenVerifier;
+    @Mock private AppleIdTokenVerifier appleIdTokenVerifier;
+    @Mock private AppleTokenService appleTokenService;
 
     @Mock private TokenBlacklistService tokenBlacklistService;
 
@@ -561,6 +565,85 @@ class AuthenticationServiceTest {
                                 "sub", "test@example.com", true, null, null, null, null));
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         assertThatThrownBy(() -> authenticationService.loginWithGoogle(googleRequest()))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("disabled");
+    }
+
+    // ---------------------------------------------------------------- apple
+
+    private AppleLoginRequest appleRequest() {
+        AppleLoginRequest request = new AppleLoginRequest();
+        request.setIdentityToken("apple-token");
+        request.setAuthorizationCode("code");
+        request.setGivenName("Selam");
+        request.setFamilyName("Tesfaye");
+        return request;
+    }
+
+    @Test
+    void loginWithApple_opensABuyerAccountAndRemembersTheAppleId() {
+        when(appleIdTokenVerifier.verify("apple-token"))
+                .thenReturn(new AppleIdentity("apple-sub", "Selam@iCloud.com", true));
+        when(userRepository.findByAppleSubject("apple-sub")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("selam@icloud.com")).thenReturn(Optional.empty());
+        when(appleTokenService.refreshTokenFor("code")).thenReturn("refresh");
+        when(passwordEncoder.encode(anyString())).thenReturn("hash");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jwtTokenProvider.generateToken(any(), any(), any(), any(), any()))
+                .thenReturn("access");
+
+        AuthResponse response = authenticationService.loginWithApple(appleRequest());
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        assertThat(saved.getValue().getEmail()).isEqualTo("selam@icloud.com");
+        assertThat(saved.getValue().getFirstName()).isEqualTo("Selam");
+        assertThat(saved.getValue().getLastName()).isEqualTo("Tesfaye");
+        assertThat(saved.getValue().getAppleSubject()).isEqualTo("apple-sub");
+        assertThat(saved.getValue().getAppleRefreshToken()).isEqualTo("refresh");
+        assertThat(saved.getValue().getRoles()).containsExactly(User.UserRole.BUYER);
+        assertThat(response.getAccessToken()).isEqualTo("access");
+    }
+
+    @Test
+    void loginWithApple_findsTheAccountByAppleIdEvenWhenAppleSendsNoEmail() {
+        testUser.setAppleSubject("apple-sub");
+        when(appleIdTokenVerifier.verify("apple-token"))
+                .thenReturn(new AppleIdentity("apple-sub", null, false));
+        when(userRepository.findByAppleSubject("apple-sub")).thenReturn(Optional.of(testUser));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        authenticationService.loginWithApple(appleRequest());
+
+        verify(userRepository, never()).findByEmail(anyString());
+        verify(passwordEncoder, never()).encode(anyString());
+    }
+
+    @Test
+    void loginWithApple_joinsTheAccountWithTheSameVerifiedEmail() {
+        when(appleIdTokenVerifier.verify("apple-token"))
+                .thenReturn(new AppleIdentity("apple-sub", "test@example.com", true));
+        when(userRepository.findByAppleSubject("apple-sub")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        authenticationService.loginWithApple(appleRequest());
+
+        assertThat(testUser.getAppleSubject()).isEqualTo("apple-sub");
+    }
+
+    @Test
+    void loginWithApple_refusesANewAppleIdWithoutAnEmailAndADisabledAccount() {
+        when(appleIdTokenVerifier.verify("apple-token"))
+                .thenReturn(new AppleIdentity("apple-sub", null, false));
+        when(userRepository.findByAppleSubject("apple-sub")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> authenticationService.loginWithApple(appleRequest()))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("email");
+
+        testUser.setStatus(User.UserStatus.SUSPENDED);
+        when(userRepository.findByAppleSubject("apple-sub")).thenReturn(Optional.of(testUser));
+        assertThatThrownBy(() -> authenticationService.loginWithApple(appleRequest()))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("disabled");
     }
