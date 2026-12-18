@@ -20,7 +20,28 @@ public record AdminLiveBroadcastResponse(
         boolean simulcasting,
         boolean recording,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+        LocalDateTime updatedAt,
+        long openReports) {
+
+    public AdminLiveBroadcastResponse withOpenReports(long count) {
+        return new AdminLiveBroadcastResponse(
+                id,
+                room,
+                title,
+                broadcasterName,
+                broadcasterEmail,
+                broadcasterRole,
+                companyName,
+                status,
+                hlsUrl,
+                recordingUrl,
+                requesterIp,
+                simulcasting,
+                recording,
+                createdAt,
+                updatedAt,
+                count);
+    }
 
     public static AdminLiveBroadcastResponse from(LiveBroadcast b) {
         return new AdminLiveBroadcastResponse(
@@ -38,6 +59,7 @@ public record AdminLiveBroadcastResponse(
                 b.getEgressId() != null && !b.getEgressId().isBlank(),
                 b.getRecordingEgressId() != null && !b.getRecordingEgressId().isBlank(),
                 b.getCreatedAt(),
-                b.getUpdatedAt());
+                b.getUpdatedAt(),
+                0L);
     }
 }
