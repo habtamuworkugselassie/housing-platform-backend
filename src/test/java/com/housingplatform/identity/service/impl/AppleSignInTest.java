@@ -36,7 +36,7 @@ import org.springframework.web.client.RestClient;
  */
 class AppleSignInTest {
 
-    private static final String BUNDLE = "com.ethiobuildconnect.housingplatformapp";
+    private static final String BUNDLE = "com.ethiobuildconnect.app";
     private static HttpServer apple;
     private static RSAKey appleKey;
     private static String keysUri;
