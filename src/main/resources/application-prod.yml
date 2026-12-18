@@ -76,12 +76,18 @@ springdoc:
 # Actuator: health only (for the deploy gate and uptime checks). The previous config also exposed
 # info, metrics and prometheus publicly; scrape those from a private network or behind auth instead.
 
-# "Continue with Google": the web client id of the Google Cloud project "Ethio Build Connect". The
-# website's button and the mobile app both ask Google for a sign-in addressed to this id, and the
-# backend accepts only those. It is public by nature (it is in every page that shows the button),
-# so it is here rather than in a secret. GOOGLE_OAUTH_CLIENT_ID replaces it when it has a value; an
-# empty GOOGLE_OAUTH_CLIENT_ID (as in deploy/.env.example) leaves this one in use.
+# "Continue with Google": the web client id of the Google Cloud project ethio-build-connect-518112
+# (owned by the ethiobuildconnectexpo Google account). The website's button and the mobile app
+# both ask Google for a sign-in addressed to this id. It is public by nature (it is in every page
+# that shows the button), so it is here rather than in a secret. A GOOGLE_OAUTH_CLIENT_ID with a
+# value is accepted as well, and this one stays accepted beside it; an empty one (as in
+# deploy/.env.example) changes nothing.
 google:
   oauth:
     client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
-    default-client-id: 206754264893-5a744d6jfq3h6n6hhhs3ghtita301l0l.apps.googleusercontent.com
+    default-client-id: 43280441005-een68a92lo3mkej19jtdhgqaaeb4dvp6.apps.googleusercontent.com
+    # The id used until December 2026 (a Google Cloud project under another Google account).
+    # App version 1.2.0 and earlier, and pages a browser still has open, sign in with it. Remove
+    # it once those copies are gone.
+    also-accepted-client-ids:
+      - 206754264893-5a744d6jfq3h6n6hhhs3ghtita301l0l.apps.googleusercontent.com
