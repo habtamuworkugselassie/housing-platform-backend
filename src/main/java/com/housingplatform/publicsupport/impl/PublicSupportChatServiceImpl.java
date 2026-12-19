@@ -70,7 +70,7 @@ public class PublicSupportChatServiceImpl implements PublicSupportChatService {
      * Enough of the key to tell which one the server loaded, never the key: its first and last four
      * characters and its length. A log is read by more people than a secret may reach.
      */
-    static String keyHint(String key) {
+    public static String keyHint(String key) {
         if (!StringUtils.hasText(key)) return "none";
         String k = key.trim();
         if (k.length() < 12) return "set (" + k.length() + " characters, too short to be a key)";

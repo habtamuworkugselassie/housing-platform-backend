@@ -148,6 +148,8 @@ jobs:
     #   SUPPORT_CHAT_MODEL — optional; default gpt-4o-mini if unset
     #   SUPPORT_CHAT_REVEAL_KEY — a Variable; `true` prints the whole AI key in the app's start-up
     #     log, to read back a key that was lost. Delete the variable again after reading.
+    #   CONTENT_TRANSLATION_API_BASE_URL + CONTENT_TRANSLATION_API_KEY — optional, set together with
+    #     CONTENT_TRANSLATION_MODEL: a service of its own for translation instead of the chat's
     #   CONTENT_TRANSLATION_MODEL — optional; the model that translates typed content (default: the chat's)
     #   The three SUPPORT_CHAT_* and CONTENT_TRANSLATION_MODEL are read from Secrets, or else from
     #   Variables of the same name. Keep the key itself under Secrets: a variable is shown in logs.
@@ -172,6 +174,8 @@ jobs:
           SUPPORT_CHAT_API_KEY: ${{ secrets.SUPPORT_CHAT_API_KEY || vars.SUPPORT_CHAT_API_KEY }}
           SUPPORT_CHAT_MODEL: ${{ secrets.SUPPORT_CHAT_MODEL || vars.SUPPORT_CHAT_MODEL }}
           CONTENT_TRANSLATION_MODEL: ${{ secrets.CONTENT_TRANSLATION_MODEL || vars.CONTENT_TRANSLATION_MODEL }}
+          CONTENT_TRANSLATION_API_BASE_URL: ${{ secrets.CONTENT_TRANSLATION_API_BASE_URL || vars.CONTENT_TRANSLATION_API_BASE_URL }}
+          CONTENT_TRANSLATION_API_KEY: ${{ secrets.CONTENT_TRANSLATION_API_KEY || vars.CONTENT_TRANSLATION_API_KEY }}
           SUPPORT_CHAT_REVEAL_KEY: ${{ vars.SUPPORT_CHAT_REVEAL_KEY }}
           CHAPA_SECRET_KEY: ${{ secrets.CHAPA_SECRET_KEY }}
           CHAPA_WEBHOOK_SECRET: ${{ secrets.CHAPA_WEBHOOK_SECRET }}
@@ -181,7 +185,7 @@ jobs:
           host: ${{ secrets.DO_HOST }}
           username: ${{ secrets.DO_SSH_USER }}
           key: ${{ secrets.DO_SSH_KEY }}
-          envs: GHCR_USER,GHCR_TOKEN,REGISTRY_IMAGE,DEPLOY_IMAGE,DEPLOY_DIR,SHA,FRONTEND_BASE_URL,SUPPORT_CHAT_API_BASE_URL,SUPPORT_CHAT_API_KEY,SUPPORT_CHAT_MODEL,CONTENT_TRANSLATION_MODEL,SUPPORT_CHAT_REVEAL_KEY,CHAPA_SECRET_KEY,CHAPA_WEBHOOK_SECRET,CHAPA_BASE_URL,PUBLIC_API_BASE_URL
+          envs: GHCR_USER,GHCR_TOKEN,REGISTRY_IMAGE,DEPLOY_IMAGE,DEPLOY_DIR,SHA,FRONTEND_BASE_URL,SUPPORT_CHAT_API_BASE_URL,SUPPORT_CHAT_API_KEY,SUPPORT_CHAT_MODEL,CONTENT_TRANSLATION_MODEL,CONTENT_TRANSLATION_API_BASE_URL,CONTENT_TRANSLATION_API_KEY,SUPPORT_CHAT_REVEAL_KEY,CHAPA_SECRET_KEY,CHAPA_WEBHOOK_SECRET,CHAPA_BASE_URL,PUBLIC_API_BASE_URL
           script: |
             set -euo pipefail
             cd "$DEPLOY_DIR"
@@ -202,7 +206,7 @@ jobs:
             # The AI service: export only when the GitHub secret is set. The compose file passes
             # these to the app; an empty value would override the one in deploy/.env and
             # application.yml's fallback to OPENAI_API_KEY, so an unset secret is left unset.
-            for v in SUPPORT_CHAT_API_BASE_URL SUPPORT_CHAT_API_KEY SUPPORT_CHAT_MODEL CONTENT_TRANSLATION_MODEL SUPPORT_CHAT_REVEAL_KEY; do
+            for v in SUPPORT_CHAT_API_BASE_URL SUPPORT_CHAT_API_KEY SUPPORT_CHAT_MODEL CONTENT_TRANSLATION_MODEL CONTENT_TRANSLATION_API_BASE_URL CONTENT_TRANSLATION_API_KEY SUPPORT_CHAT_REVEAL_KEY; do
               if [ -n "${!v:-}" ]; then export "$v"; else unset "$v"; fi
             done
             # Chapa: export only when the GitHub secret is set. An empty value would override the

@@ -32,7 +32,7 @@ These exist because work was built twice or built the wrong way. They come befor
 |---|---|
 | The site's own text in Amharic | `admin` `UiTranslation*`: an admin types it; served at `/public/translations/{locale}` |
 | Typed content in Amharic (titles, descriptions) | `admin` `ContentTranslation*`. Fields come from the entities (`Entity.attribute`), all off until an admin switches them on; languages and timing are settings. `ContentTranslationEntityListener` queues on save, `ContentLocalizationAdvice` replaces on a read carrying `X-Content-Language`. Never for the portals, an account's own data or private writing |
-| Asking an AI service | The support chat's settings (`app.support-chat.*`, any OpenAI-compatible API). `LlmMachineTranslator` shows the call |
+| Asking an AI service | The support chat's settings (`app.support-chat.*`, any OpenAI-compatible API). `LlmMachineTranslator` shows the call; translation may have its own address, key and model (`app.content-translation.*`) |
 | A private question to a company | `enquiry` (`ListingEnquiry`): `/enquiries`, `/enquiries/received`, `/enquiries/mine`; the sender's account is kept when signed in |
 | A chat between a buyer and an agent | `property` `PropertyConversation`: `/property-conversations`. Not the same as an enquiry |
 | A public rating | `property` `Review` for a property or a company; the reviewer is always the signed-in account. `/reviews/mine` is the company's own list |

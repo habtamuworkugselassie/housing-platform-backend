@@ -3,6 +3,8 @@ package com.housingplatform.admin.service.impl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.housingplatform.admin.service.MachineTranslator;
+import com.housingplatform.publicsupport.impl.PublicSupportChatServiceImpl;
+import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -18,9 +20,10 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 
 /**
- * Machine translation through the chat service the support assistant already uses (any
- * OpenAI-compatible API: {@code app.support-chat.api-base-url}, {@code api-key}). With no key set
- * nothing is translated and readers see the English.
+ * Machine translation through any OpenAI-compatible API: the support chat's service ({@code
+ * app.support-chat.*}) unless translation is given its own address and key ({@code
+ * app.content-translation.api-base-url}, {@code api-key}). With no key nothing is translated and
+ * readers see the English.
  */
 @Service
 @RequiredArgsConstructor
@@ -50,18 +53,59 @@ public class LlmMachineTranslator implements MachineTranslator {
 
     private final ObjectMapper objectMapper;
 
+    /** The support chat's service: used for translation too unless it is given its own. */
     @Value("${app.support-chat.api-key:}")
-    private String apiKey;
+    private String chatApiKey;
 
     @Value("${app.support-chat.api-base-url:https://api.openai.com/v1}")
-    private String apiBaseUrl;
+    private String chatApiBaseUrl;
+
+    /** A service of its own for translation, when the chat's is not the best at the language. */
+    @Value("${app.content-translation.api-key:}")
+    private String ownApiKey;
+
+    @Value("${app.content-translation.api-base-url:}")
+    private String ownApiBaseUrl;
 
     @Value("${app.content-translation.model:${app.support-chat.model:gpt-4o-mini}}")
     private String model;
 
+    /**
+     * Translation's own address and key are a pair: with both set it uses them, otherwise the
+     * chat's. One without the other would send a key to a service it does not belong to.
+     */
+    private boolean ownService() {
+        return StringUtils.hasText(ownApiKey) && StringUtils.hasText(ownApiBaseUrl);
+    }
+
+    private String apiKey() {
+        return (ownService() ? ownApiKey : chatApiKey).trim();
+    }
+
+    private String apiBaseUrl() {
+        return (ownService() ? ownApiBaseUrl : chatApiBaseUrl).trim().replaceAll("/+$", "");
+    }
+
+    @PostConstruct
+    void logConfig() {
+        boolean half = StringUtils.hasText(ownApiKey) != StringUtils.hasText(ownApiBaseUrl);
+        if (half) {
+            log.warn(
+                    "Content translation: CONTENT_TRANSLATION_API_BASE_URL and"
+                            + " CONTENT_TRANSLATION_API_KEY must both be set; only one is, so the"
+                            + " support chat's service is used.");
+        }
+        log.info(
+                "Content translation: service={}, apiBaseUrl={}, model={}, apiKey={}",
+                ownService() ? "its own" : "the support chat's",
+                isConfigured() ? apiBaseUrl() : "none",
+                model,
+                PublicSupportChatServiceImpl.keyHint(isConfigured() ? apiKey() : null));
+    }
+
     @Override
     public boolean isConfigured() {
-        return StringUtils.hasText(apiKey);
+        return StringUtils.hasText(ownService() ? ownApiKey : chatApiKey);
     }
 
     @Override
@@ -86,8 +130,8 @@ public class LlmMachineTranslator implements MachineTranslator {
         String raw =
                 RestClient.builder()
                         .requestFactory(http)
-                        .baseUrl(apiBaseUrl.trim().replaceAll("/+$", ""))
-                        .defaultHeader("Authorization", "Bearer " + apiKey.trim())
+                        .baseUrl(apiBaseUrl())
+                        .defaultHeader("Authorization", "Bearer " + apiKey())
                         .build()
                         .post()
                         .uri("/chat/completions")

@@ -236,6 +236,10 @@ app:
   content-translation:
     enabled: ${CONTENT_TRANSLATION_ENABLED:true}
     model: ${CONTENT_TRANSLATION_MODEL:${SUPPORT_CHAT_MODEL:${OPENAI_MODEL:gpt-4o-mini}}}
+    # A service of its own for translation (any OpenAI-compatible API). Set the address and the
+    # key together, and the model with them; with either missing, the support chat's are used.
+    api-base-url: ${CONTENT_TRANSLATION_API_BASE_URL:}
+    api-key: ${CONTENT_TRANSLATION_API_KEY:}
     tick-ms: ${CONTENT_TRANSLATION_TICK_MS:60000}
     # Translating while a page loads: how long a reader may wait, and how much text at most.
     read-budget-ms: ${CONTENT_TRANSLATION_READ_BUDGET_MS:5000}
