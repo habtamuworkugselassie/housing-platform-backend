@@ -1,10 +1,11 @@
-package com.housingplatform.translation.service.impl;
+package com.housingplatform.admin.service.impl;
 
+import com.housingplatform.admin.domain.UiTranslation;
+import com.housingplatform.admin.dto.UiTranslationDtos.Entry;
+import com.housingplatform.admin.repository.UiTranslationRepository;
+import com.housingplatform.admin.service.ContentTranslationConfig;
+import com.housingplatform.admin.service.UiTranslationService;
 import com.housingplatform.shared.exception.BusinessException;
-import com.housingplatform.translation.domain.UiTranslation;
-import com.housingplatform.translation.dto.UiTranslationDtos.Entry;
-import com.housingplatform.translation.repository.UiTranslationRepository;
-import com.housingplatform.translation.service.UiTranslationService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -12,7 +13,6 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,19 +21,19 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class UiTranslationServiceImpl implements UiTranslationService {
 
-    /** The languages the site is offered in besides English, which is the text itself. */
-    static final Set<String> LOCALES = Set.of("am");
-
     static final int MAX_SOURCE = 2000;
     static final int MAX_TRANSLATION = 4000;
 
     private final UiTranslationRepository repository;
 
+    /** The languages the site is offered in besides English: a setting, not a list in code. */
+    private final ContentTranslationConfig config;
+
     @Override
     @Transactional(readOnly = true)
     public Map<String, String> dictionary(String locale) {
         Map<String, String> out = new LinkedHashMap<>();
-        if (locale == null || !LOCALES.contains(locale)) return out;
+        if (locale == null || !config.languages().containsKey(locale)) return out;
         for (UiTranslation t : repository.findByLocaleOrderByUpdatedAtDesc(locale)) {
             out.putIfAbsent(t.getSourceText(), t.getTranslatedText());
         }
@@ -74,8 +74,8 @@ public class UiTranslationServiceImpl implements UiTranslationService {
         return entry(repository.saveAndFlush(row));
     }
 
-    private static String checked(String locale) {
-        if (locale == null || !LOCALES.contains(locale.trim()))
+    private String checked(String locale) {
+        if (locale == null || !config.languages().containsKey(locale.trim()))
             throw new BusinessException("Unknown language: " + locale);
         return locale.trim();
     }

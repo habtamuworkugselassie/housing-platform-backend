@@ -16,8 +16,8 @@ class AgreementTemplateRendererTest {
                                 "buyer.fullName",
                                 "Abebe",
                                 "provider.name",
-                                "Dream Teams Trading PLC"));
-        assertThat(out).isEqualTo("Hello Abebe from Dream Teams Trading PLC.\n");
+                                "Dream Team Trading PLC"));
+        assertThat(out).isEqualTo("Hello Abebe from Dream Team Trading PLC.\n");
     }
 
     @Test

@@ -228,6 +228,19 @@ app:
       port: ${OUTREACH_IMAP_PORT:993}
       username: ${OUTREACH_IMAP_USERNAME:}
       password: ${OUTREACH_IMAP_PASSWORD:}
+  # Amharic for what people typed in English (titles, descriptions, addresses). It is translated
+  # by machine through the same service as the support chat below; with no key there, nothing is
+  # translated and readers see the English. The languages, which entity fields are translated
+  # (read from the entities; all off until an admin switches them on) and when the machine is
+  # asked are set under Settings > Translations, not here.
+  content-translation:
+    enabled: ${CONTENT_TRANSLATION_ENABLED:true}
+    model: ${CONTENT_TRANSLATION_MODEL:${SUPPORT_CHAT_MODEL:${OPENAI_MODEL:gpt-4o-mini}}}
+    tick-ms: ${CONTENT_TRANSLATION_TICK_MS:60000}
+    # Translating while a page loads: how long a reader may wait, and how much text at most.
+    read-budget-ms: ${CONTENT_TRANSLATION_READ_BUDGET_MS:5000}
+    read-max-texts: ${CONTENT_TRANSLATION_READ_MAX_TEXTS:12}
+    read-max-chars: ${CONTENT_TRANSLATION_READ_MAX_CHARS:2500}
   support-chat:
     enabled: ${SUPPORT_CHAT_ENABLED:true}
     # OpenAI-compatible HTTP API: OpenAI, Groq (free tier), OpenRouter, Together, local Ollama proxy, etc.
@@ -364,7 +377,7 @@ purchase:
   orders:
     expiry-cron: "0 */15 * * * *"
   provider:
-    name: ${PURCHASE_PROVIDER_NAME:Dream Teams Trading PLC}
+    name: ${PURCHASE_PROVIDER_NAME:Dream Team Trading PLC}
     registration-number: ${PURCHASE_PROVIDER_REGISTRATION_NUMBER:}
     address: ${PURCHASE_PROVIDER_ADDRESS:Addis Ababa, Ethiopia}
     email: ${PURCHASE_PROVIDER_EMAIL:}
