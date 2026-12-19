@@ -228,6 +228,13 @@ app:
       port: ${OUTREACH_IMAP_PORT:993}
       username: ${OUTREACH_IMAP_USERNAME:}
       password: ${OUTREACH_IMAP_PASSWORD:}
+  # Amharic for what people typed in English (titles, descriptions, addresses). It is translated
+  # by machine through the same service as the support chat below; with no key there, nothing is
+  # translated and readers see the English. An admin corrects it under Settings > Translations.
+  content-translation:
+    enabled: ${CONTENT_TRANSLATION_ENABLED:true}
+    model: ${CONTENT_TRANSLATION_MODEL:${SUPPORT_CHAT_MODEL:${OPENAI_MODEL:gpt-4o-mini}}}
+    tick-ms: ${CONTENT_TRANSLATION_TICK_MS:60000}
   support-chat:
     enabled: ${SUPPORT_CHAT_ENABLED:true}
     # OpenAI-compatible HTTP API: OpenAI, Groq (free tier), OpenRouter, Together, local Ollama proxy, etc.
