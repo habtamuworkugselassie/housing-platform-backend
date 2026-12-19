@@ -37,6 +37,9 @@ public class PublicSupportChatServiceImpl implements PublicSupportChatService {
     @Value("${app.support-chat.api-key:}")
     private String llmApiKey;
 
+    @Value("${app.support-chat.reveal-key-in-log:false}")
+    private boolean revealKeyInLog;
+
     @Value("${app.support-chat.api-base-url:https://api.openai.com/v1}")
     private String apiBaseUrl;
 
@@ -47,11 +50,36 @@ public class PublicSupportChatServiceImpl implements PublicSupportChatService {
     @PostConstruct
     public void logSupportChatConfig() {
         log.info(
-                "Support chat: enabled={}, apiBaseUrl={}, model={}, llmApiKeyConfigured={}",
+                "Support chat: enabled={}, apiBaseUrl={}, model={}, llmApiKeyConfigured={}, llmApiKey={}",
                 supportChatEnabled,
                 apiBaseUrl,
                 chatModel,
-                StringUtils.hasText(llmApiKey));
+                StringUtils.hasText(llmApiKey),
+                keyHint(llmApiKey));
+        if (revealKeyInLog && StringUtils.hasText(llmApiKey)) {
+            // Only when the owner asked for it (SUPPORT_CHAT_REVEAL_KEY=true), to read back a key
+            // that was lost. Whoever reads this log can use the key: switch it off again.
+            log.warn(
+                    "Support chat key, shown because SUPPORT_CHAT_REVEAL_KEY is true. Switch it"
+                            + " off after reading: {}",
+                    llmApiKey.trim());
+        }
+    }
+
+    /**
+     * Enough of the key to tell which one the server loaded, never the key: its first and last four
+     * characters and its length. A log is read by more people than a secret may reach.
+     */
+    static String keyHint(String key) {
+        if (!StringUtils.hasText(key)) return "none";
+        String k = key.trim();
+        if (k.length() < 12) return "set (" + k.length() + " characters, too short to be a key)";
+        return k.substring(0, 4)
+                + "..."
+                + k.substring(k.length() - 4)
+                + " ("
+                + k.length()
+                + " characters)";
     }
 
     private static final String SYSTEM_PROMPT =
