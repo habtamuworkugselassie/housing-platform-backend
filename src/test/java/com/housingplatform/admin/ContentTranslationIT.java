@@ -258,6 +258,43 @@ class ContentTranslationIT extends BaseIntegrationTest {
     }
 
     @Test
+    void aRunGoesOnPastABusyServiceAndABatchItCannotDoUntilNothingWaits() {
+        List<String> texts = new java.util.ArrayList<>();
+        for (int i = 0; i < 45; i++) texts.add("Bright flat number " + i + " near the park");
+        translations.lookupAndQueue("am", texts);
+        when(machine.isConfigured()).thenReturn(true);
+        java.util.concurrent.atomic.AtomicInteger calls =
+                new java.util.concurrent.atomic.AtomicInteger();
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenAnswer(
+                        call -> {
+                            int n = calls.incrementAndGet();
+                            // Busy once, and once an error about the batch itself.
+                            if (n == 2)
+                                throw org.springframework.web.client.HttpClientErrorException
+                                        .create(
+                                                org.springframework.http.HttpStatus
+                                                        .TOO_MANY_REQUESTS,
+                                                "Too Many Requests",
+                                                new org.springframework.http.HttpHeaders(),
+                                                new byte[0],
+                                                null);
+                            if (n == 4) throw new IllegalStateException("400 Bad Request");
+                            List<String> in = call.getArgument(2);
+                            return in.stream().map(t -> "ብሩህ አፓርታማ " + t.hashCode()).toList();
+                        });
+
+        ContentTranslationServiceImpl impl =
+                org.springframework.test.util.AopTestUtils.getTargetObject(translations);
+        int done = impl.drain(0);
+
+        // Three batches of 20, 20 and 5: one was set aside by the batch error, the rest are done.
+        assertThat(done).isGreaterThanOrEqualTo(25);
+        assertThat(translations.waiting()).isEqualTo(45 - done);
+        assertThat(calls.get()).isGreaterThanOrEqualTo(4);
+    }
+
+    @Test
     void everythingThatCouldNotBeTranslatedCanBeSentBackToTheMachine() {
         String text = "A quiet villa with a garden";
         translations.lookupAndQueue("am", List.of(text));

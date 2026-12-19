@@ -54,6 +54,9 @@ public interface ContentTranslationService {
     /** Asks the machine for everything that waits, in the background, without waiting for it. */
     void translateSoon();
 
+    /** How many texts wait for the machine, in every language. */
+    long waiting();
+
     ContentList list(String locale, String status, String query);
 
     /**
