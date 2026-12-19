@@ -100,9 +100,10 @@ public class AdminContentTranslationController {
             summary =
                     "Queue what the switched-on fields hold today and ask the machine for"
                             + " everything that waits")
-    public ResponseEntity<Map<String, Integer>> run() {
-        int waiting = translations.queueExisting();
+    public ResponseEntity<Map<String, Long>> run() {
+        translations.queueExisting();
         translations.translateSoon();
-        return ResponseEntity.accepted().body(Map.of("waiting", waiting));
+        // Everything that waits, not only what was queued just now: the run goes on until none is.
+        return ResponseEntity.accepted().body(Map.of("waiting", translations.waiting()));
     }
 }

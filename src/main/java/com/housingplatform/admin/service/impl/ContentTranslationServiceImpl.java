@@ -75,6 +75,14 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
     /** A request an admin waits for must answer before the web server gives up on it. */
     private static final int RETRY_TIMEOUT_MS = 50000;
 
+    private static final java.util.function.Supplier<BusinessException> GONE =
+            () -> new BusinessException("This text is no longer listed.");
+
+    /** The wait after a round that translated nothing, and how many such rounds end a run. */
+    private static final long DRAIN_PAUSE_MS = 15000L;
+
+    private static final int DRAIN_IDLE_ROUNDS = 8;
+
     private final Map<UUID, Long> heldBack = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final Pattern NOT_PROSE =
@@ -478,6 +486,11 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
             fixedDelayString = "${app.content-translation.tick-ms:60000}",
             initialDelayString = "120000")
     public void translatePendingOnSchedule() {
+        // Each tick takes the work up again, so a pause (a busy service, a restart) never ends it.
+        if (background) {
+            translateSoon();
+            return;
+        }
         try {
             translatePending();
         } catch (RuntimeException e) {
@@ -492,9 +505,7 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         worker.execute(
                 () -> {
                     try {
-                        for (int round = 0; round < 500 && translatePending() > 0; round++) {
-                            // until nothing waits, or a round translates nothing
-                        }
+                        drain(DRAIN_PAUSE_MS);
                     } catch (RuntimeException e) {
                         log.warn("Content translation run failed: {}", e.getMessage());
                     } finally {
@@ -503,9 +514,51 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                 });
     }
 
+    /**
+     * Translates batch after batch until nothing waits. A round that translates nothing (the
+     * service is busy, or its answers were refused) is followed by a pause and another try, not by
+     * giving up: stopping at the first one left everything behind it untranslated. Returns how many
+     * were done.
+     */
+    public int drain(long pauseMs) {
+        int total = 0;
+        int idle = 0;
+        for (int round = 0; round < 5000; round++) {
+            int done = round();
+            if (done < 0) break; // nothing waits
+            total += done;
+            if (done > 0) {
+                idle = 0;
+                continue;
+            }
+            // Enough tries in a row with nothing done: the next tick takes it up again.
+            if (++idle >= DRAIN_IDLE_ROUNDS) break;
+            try {
+                Thread.sleep(pauseMs);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return total;
+    }
+
+    @Override
+    public long waiting() {
+        long waiting = 0;
+        for (String locale : config.languages().keySet())
+            waiting += repository.countByLocaleAndStatus(locale, Status.PENDING);
+        return waiting;
+    }
+
     @Override
     public int translatePending() {
-        if (!enabled || !machine.isConfigured()) return 0;
+        return Math.max(0, round());
+    }
+
+    /** One batch; how many were translated, or -1 when nothing waits. */
+    private int round() {
+        if (!enabled || !machine.isConfigured()) return -1;
         List<ContentTranslation> batch = new ArrayList<>();
         int chars = 0;
         long now = System.currentTimeMillis();
@@ -522,7 +575,7 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
             batch.add(row);
             chars += row.getSourceText().length();
         }
-        if (batch.isEmpty()) return 0;
+        if (batch.isEmpty()) return -1;
         String locale = batch.get(0).getLocale();
         String language = config.languages().get(locale);
         List<String> translated = null;
@@ -542,8 +595,11 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                         "Machine translation is not answering ({} texts wait): {}",
                         batch.size(),
                         e.getMessage());
-                for (ContentTranslation row : batch)
-                    heldBack.put(row.getId(), System.currentTimeMillis() + HOLD_BACK_MS);
+                // A busy service (too many requests, overloaded) is asked again for the same texts
+                // after a pause. Any other failure is about this batch: it steps aside.
+                if (!busy(e))
+                    for (ContentTranslation row : batch)
+                        heldBack.put(row.getId(), System.currentTimeMillis() + HOLD_BACK_MS);
                 return 0;
             }
         }
@@ -650,7 +706,9 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         if (language == null)
             throw new BusinessException("This language is no longer on the list of languages.");
         // Whatever happens next, the text waits again: the background keeps trying it.
-        heldBack.remove(row.getId());
+        // While this request asks, the background leaves the text alone: both asking at once
+        // made the second save fail.
+        heldBack.put(row.getId(), System.currentTimeMillis() + RETRY_TIMEOUT_MS + 10000L);
         row.setStatus(Status.PENDING);
         row.setAttempts(0);
         newTx.executeWithoutResult(tx -> repository.saveAndFlush(row));
@@ -664,6 +722,7 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                             List.of(fresh.getSourceText()),
                             RETRY_TIMEOUT_MS);
         } catch (RuntimeException e) {
+            heldBack.remove(id);
             log.warn("Machine translation failed on a retry: {}", e.getMessage());
             throw new BusinessException(
                     "The translation service did not manage it: "
@@ -672,13 +731,28 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         }
         String t = answer == null || answer.isEmpty() ? null : answer.get(0);
         String why = refusal(fresh.getLocale(), fresh.getSourceText(), t);
+        heldBack.remove(id);
         if (why != null)
             throw new BusinessException(why + " Try again, or type the translation here.");
-        fresh.setTranslatedText(t.trim());
-        fresh.setStatus(Status.DONE);
-        fresh.setOrigin(Origin.MACHINE);
-        fresh.setAttempts(1);
-        return entry(newTx.execute(tx -> repository.saveAndFlush(fresh)));
+        String translated = t.trim();
+        try {
+            return entry(
+                    newTx.execute(
+                            tx -> {
+                                // Read again: the row may have changed while the machine worked.
+                                ContentTranslation now = repository.findById(id).orElseThrow(GONE);
+                                if (now.getStatus() == Status.DONE) return now;
+                                now.setTranslatedText(translated);
+                                now.setStatus(Status.DONE);
+                                now.setOrigin(Origin.MACHINE);
+                                now.setAttempts(1);
+                                return repository.saveAndFlush(now);
+                            }));
+        } catch (org.springframework.dao.OptimisticLockingFailureException e) {
+            // Someone else saved it in the same moment (the background, or an admin's wording):
+            // theirs stands, and it is shown.
+            return entry(newTx.execute(tx -> repository.findById(id).orElseThrow(GONE)));
+        }
     }
 
     @Override
@@ -698,6 +772,11 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         }
         translateSoon();
         return again;
+    }
+
+    private static boolean busy(RuntimeException e) {
+        return e instanceof org.springframework.web.client.RestClientResponseException r
+                && (r.getStatusCode().value() == 429 || r.getStatusCode().is5xxServerError());
     }
 
     /** A service's error in one short line, without the page of JSON some of them send. */
