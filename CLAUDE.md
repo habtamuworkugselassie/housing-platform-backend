@@ -69,6 +69,9 @@ Add a row when you add something another task could rebuild.
   constraints and legacy columns the entities do not show (for example `properties.price` NOT NULL,
   `chk_properties_price`, the `unique_org_sponsorship_live` index). A change that writes data must also
   be run against a Postgres built from the migrations before it is called done.
+- **A GitHub secret reaches the app only if `deploy/docker-compose.prod.yml` passes it.** The deploy
+  exports secrets on the droplet; the app container gets `deploy/.env` plus the names listed under
+  `environment:`. A new setting that comes from a secret needs a line there (a name with no value).
 - **The frontend's nginx serves `/api/v1/uploads/` from disk.** Files the application stores belong
   there, through `MediaStorageService`, at `/api/v1/uploads/{organizations|listings|properties}/{id}/{uuid}.ext`.
 

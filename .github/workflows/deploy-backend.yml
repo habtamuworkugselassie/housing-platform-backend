@@ -192,9 +192,12 @@ jobs:
             # Re-export explicitly so docker compose can interpolate them, and so an
             # unset optional secret is an empty string rather than a `set -u` failure.
             export FRONTEND_BASE_URL="${FRONTEND_BASE_URL:-}"
-            export SUPPORT_CHAT_API_BASE_URL="${SUPPORT_CHAT_API_BASE_URL:-}"
-            export SUPPORT_CHAT_API_KEY="${SUPPORT_CHAT_API_KEY:-}"
-            export SUPPORT_CHAT_MODEL="${SUPPORT_CHAT_MODEL:-}"
+            # The AI service: export only when the GitHub secret is set. The compose file passes
+            # these to the app; an empty value would override the one in deploy/.env and
+            # application.yml's fallback to OPENAI_API_KEY, so an unset secret is left unset.
+            for v in SUPPORT_CHAT_API_BASE_URL SUPPORT_CHAT_API_KEY SUPPORT_CHAT_MODEL; do
+              if [ -n "${!v:-}" ]; then export "$v"; else unset "$v"; fi
+            done
             # Chapa: export only when the GitHub secret is set. An empty value would override the
             # defaults in application.yml, so unset secrets are left unset instead.
             for v in CHAPA_SECRET_KEY CHAPA_WEBHOOK_SECRET CHAPA_BASE_URL PUBLIC_API_BASE_URL; do
