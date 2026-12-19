@@ -3,6 +3,7 @@ package com.housingplatform.translation.api;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.housingplatform.translation.service.ContentTranslationService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.MethodParameter;
@@ -22,8 +23,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
  *
  * <ul>
  *   <li>only reads (GET), so what is saved is always what the person typed;
- *   <li>never the admin portal, and never without the header, so a form that edits a record gets
- *       the English it stores;
+ *   <li>only what the public pages read, never the admin portal or an account's own data, and never
+ *       without the header, so a form that edits a record gets the English it stores;
  *   <li>on any failure the response goes out as it was.
  * </ul>
  */
@@ -34,6 +35,42 @@ public class ContentLocalizationAdvice implements ResponseBodyAdvice<Object> {
 
     private final ContentTranslationService translations;
     private final ObjectMapper objectMapper;
+
+    /**
+     * What the public pages read: properties, buildings, the marketplace, companies, sponsors. An
+     * account's own data (its profile, its orders, its documents) is never localized: a page may
+     * keep it and put it into a form later, and a form must hold what is stored.
+     */
+    private static final List<String> PUBLIC_CONTENT =
+            List.of(
+                    "/api/v1/properties",
+                    "/api/v1/buildings",
+                    "/api/v1/market",
+                    "/api/v1/organizations",
+                    "/api/v1/sponsorships",
+                    "/api/v1/exhibition/live",
+                    "/api/v1/real-estate-agents",
+                    "/api/v1/suppliers",
+                    "/api/v1/credit-products",
+                    "/api/v1/banks",
+                    "/api/v1/favorites");
+
+    private static final List<String> NEVER =
+            List.of("/admin", "/users", "/documents", "/my", "/mine", "/me", "/orders", "/bids");
+
+    static boolean localizable(String path) {
+        if (path == null) return false;
+        if (PUBLIC_CONTENT.stream().noneMatch(p -> path.equals(p) || path.startsWith(p + "/")))
+            return false;
+        for (String part : path.split("/")) {
+            if (NEVER.stream()
+                    .anyMatch(
+                            n ->
+                                    n.substring(1).equals(part)
+                                            || part.startsWith(n.substring(1) + "-"))) return false;
+        }
+        return true;
+    }
 
     @Override
     public boolean supports(
@@ -53,7 +90,7 @@ public class ContentLocalizationAdvice implements ResponseBodyAdvice<Object> {
         String locale = request.getHeaders().getFirst(ContentTranslationService.HEADER);
         if (locale == null || !translations.supports(locale)) return body;
         String path = request.getURI().getPath();
-        if (path == null || path.contains("/admin/") || path.contains("/translations")) return body;
+        if (!localizable(path)) return body;
         try {
             JsonNode tree = objectMapper.valueToTree(body);
             translations.localize(tree, locale.trim());
