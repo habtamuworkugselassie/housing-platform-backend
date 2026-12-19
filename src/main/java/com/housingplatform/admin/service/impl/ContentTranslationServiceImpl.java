@@ -35,6 +35,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -84,6 +85,8 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
     private static final int DRAIN_IDLE_ROUNDS = 8;
 
     private final Map<UUID, Long> heldBack = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static final Pattern FILE_NAME = Pattern.compile("\\.[A-Za-z0-9]{2,5}$");
 
     private static final Pattern NOT_PROSE =
             Pattern.compile("^(https?://\\S+|\\S+@\\S+\\.\\S+|[A-Z0-9_\\-]+)$");
@@ -190,6 +193,18 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         return null;
     }
 
+    /**
+     * The machine gave the text back unchanged: a company's or a product's name, which stays in
+     * Latin letters. It is settled as it is, so it is not asked for again and again; an admin can
+     * still type an Amharic form for it.
+     */
+    static boolean keptAsItIs(String source, String translated) {
+        return translated != null
+                && translated.trim().equals(source.trim())
+                && source.trim().length() <= 120
+                && placeholders(source).isEmpty();
+    }
+
     /** Text worth translating: English prose, not a link, a code or text already in Amharic. */
     static boolean translatable(String text) {
         if (text == null) return false;
@@ -202,10 +217,21 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
 
     @Override
     public Map<String, String> lookupAndQueue(String locale, Collection<String> texts) {
-        return lookup(locale, texts, true);
+        return lookup(locale, texts, t -> true);
     }
 
-    private Map<String, String> lookup(String locale, Collection<String> texts, boolean queueNew) {
+    /**
+     * Text a public page shows that can be taken for a sentence without knowing its field: several
+     * words, and not a file name. A single word may be a value the apps compare (a type, a category
+     * key), so it is translated only through a field that is switched on.
+     */
+    static boolean readsAsProse(String text) {
+        String t = text == null ? "" : text.trim();
+        return translatable(t) && t.indexOf(' ') > 0 && !FILE_NAME.matcher(t).find();
+    }
+
+    private Map<String, String> lookup(
+            String locale, Collection<String> texts, Predicate<String> queueNew) {
         Map<String, String> out = new HashMap<>();
         if (!supports(locale) || texts == null || texts.isEmpty()) return out;
         String l = locale.trim();
@@ -221,7 +247,10 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
      * the rows that still wait for the machine.
      */
     private List<ContentTranslation> find(
-            String locale, Collection<String> texts, Map<String, String> known, boolean queueNew) {
+            String locale,
+            Collection<String> texts,
+            Map<String, String> known,
+            Predicate<String> queueNew) {
         Map<String, String> byHash = new LinkedHashMap<>();
         for (String text : texts) {
             if (!translatable(text)) continue;
@@ -242,11 +271,11 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                 waiting.add(row);
             }
         }
-        if (!queueNew) return waiting;
         // What is left has never been seen: it waits for the machine. Two readers can ask for the
         // same text at once; the second insert is refused by the unique key and that is fine.
         byHash.forEach(
                 (hash, source) -> {
+                    if (!queueNew.test(source)) return;
                     try {
                         waiting.add(
                                 newTx.execute(
@@ -290,7 +319,8 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
             for (int i = 0; i < batch.size(); i++) {
                 ContentTranslation row = batch.get(i);
                 String t = i < translated.size() ? translated.get(i) : null;
-                if (!usable(locale, row.getSourceText(), t)) continue;
+                if (!usable(locale, row.getSourceText(), t) && !keptAsItIs(row.getSourceText(), t))
+                    continue;
                 if (store(row, t.trim())) out.put(row.getSourceText(), t.trim());
             }
         } catch (RuntimeException e) {
@@ -327,8 +357,11 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         Map<String, List<Consumer<String>>> targets = new LinkedHashMap<>();
         collect(body, l, (text, setter) -> add(targets, text, setter));
         if (targets.isEmpty()) return;
-        // Only text queued from an entity field is known; the rest of the response is not touched.
-        Map<String, String> known = lookup(l, targets.keySet(), false);
+        // What a visitor reads is translated by itself: a sentence never seen before is queued
+        // here (and done at once when it fits the reader's patience), so nobody has to press
+        // anything. With that setting off, only text queued from a switched-on field is known.
+        boolean learn = enabled && config.translateOnRead();
+        Map<String, String> known = lookup(l, targets.keySet(), t -> learn && readsAsProse(t));
         known.forEach(
                 (source, translated) ->
                         targets.getOrDefault(source, List.of())
@@ -358,7 +391,7 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
     private int queueForEveryLanguage(Collection<String> texts) {
         int waiting = 0;
         for (String locale : config.languages().keySet()) {
-            waiting += find(locale, texts, new HashMap<>(), true).size();
+            waiting += find(locale, texts, new HashMap<>(), t -> true).size();
         }
         return waiting;
     }
@@ -621,7 +654,7 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
             ContentTranslation row = batch.get(i);
             String t = translated != null && i < translated.size() ? translated.get(i) : null;
             row.setAttempts(row.getAttempts() + 1);
-            if (usable(locale, row.getSourceText(), t)) {
+            if (usable(locale, row.getSourceText(), t) || keptAsItIs(row.getSourceText(), t)) {
                 row.setTranslatedText(t.trim());
                 row.setStatus(Status.DONE);
                 row.setOrigin(Origin.MACHINE);
