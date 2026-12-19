@@ -5,6 +5,7 @@ import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.shared.domain.BaseEntity;
 import jakarta.persistence.*;
+import java.util.UUID;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
@@ -29,6 +30,10 @@ public class ListingEnquiry extends BaseEntity {
         CONTACTED,
         CLOSED
     }
+
+    /** The account that sent it, when the sender was signed in; empty for a visitor. */
+    @Column(name = "user_id")
+    private UUID userId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "subject_type", nullable = false, length = 32)

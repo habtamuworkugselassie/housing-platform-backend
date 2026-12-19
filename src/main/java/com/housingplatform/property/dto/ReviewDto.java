@@ -15,6 +15,10 @@ public class ReviewDto {
     private UUID id;
     private UUID propertyId;
     private UUID organizationId;
+
+    /** The property a review is about, for a list that mixes several (the company's inbox). */
+    private String propertyTitle;
+
     private UUID userId;
     private String userName;
     private String userImageUrl;

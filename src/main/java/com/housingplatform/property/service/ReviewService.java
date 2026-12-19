@@ -10,6 +10,11 @@ public interface ReviewService {
 
     List<ReviewDto> getReviewsByOrganizationId(UUID organizationId);
 
+    /**
+     * Reviews of a company and of the properties it sells, newest first: the company's own list.
+     */
+    List<ReviewDto> getReviewsReceivedBy(UUID organizationId);
+
     ReviewDto createReview(UUID propertyId, ReviewDto reviewDto);
 
     ReviewDto createOrganizationReview(UUID organizationId, ReviewDto reviewDto);

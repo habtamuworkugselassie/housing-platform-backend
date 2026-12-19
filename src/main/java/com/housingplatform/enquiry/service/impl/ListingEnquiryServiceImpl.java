@@ -7,7 +7,9 @@ import com.housingplatform.enquiry.repository.ListingEnquiryRepository;
 import com.housingplatform.enquiry.service.ListingEnquiryMailService;
 import com.housingplatform.enquiry.service.ListingEnquiryService;
 import com.housingplatform.identity.domain.Organization;
+import com.housingplatform.identity.dto.OrganizationResponse;
 import com.housingplatform.identity.repository.OrganizationRepository;
+import com.housingplatform.identity.service.OrganizationService;
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.repository.MarketListingRepository;
 import com.housingplatform.property.domain.Property;
@@ -15,6 +17,7 @@ import com.housingplatform.property.repository.PropertyRepository;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.mail.MailLocale;
+import com.housingplatform.shared.security.UserContext;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +38,7 @@ public class ListingEnquiryServiceImpl implements ListingEnquiryService {
     private final OrganizationRepository organizationRepository;
     private final MarketListingRepository listingRepository;
     private final ListingEnquiryMailService mailService;
+    private final OrganizationService organizationService;
 
     @Override
     @Transactional
@@ -61,6 +65,8 @@ public class ListingEnquiryServiceImpl implements ListingEnquiryService {
                         .message(request.getMessage().trim())
                         .pageUrl(blankToNull(request.getPageUrl()))
                         .locale(MailLocale.normalize(request.getLocale()))
+                        // Whoever is signed in; a visitor's enquiry has no account.
+                        .userId(UserContext.getCurrentUserIdOrNull())
                         .status(ListingEnquiry.Status.NEW);
 
         if (request.getListingId() != null) {
@@ -144,6 +150,66 @@ public class ListingEnquiryServiceImpl implements ListingEnquiryService {
                         .orElseThrow(() -> new ResourceNotFoundException("ListingEnquiry", id));
         enquiry.setStatus(status);
         return toResponse(repository.save(enquiry));
+    }
+
+    /** The company of whoever is signed in; an account with no company receives no enquiries. */
+    private UUID myOrganization() {
+        return organizationService
+                .getCurrentUserOrganization()
+                .map(OrganizationResponse::getId)
+                .orElseThrow(
+                        () ->
+                                new BusinessException(
+                                        "Enquiries are received by a company. This account has none."));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ListingEnquiryResponse> received(ListingEnquiry.Status status, Pageable pageable) {
+        UUID org = myOrganization();
+        Page<ListingEnquiry> page =
+                status == null
+                        ? repository.findAllByOrganizationIdOrderByCreatedAtDesc(org, pageable)
+                        : repository.findAllByOrganizationIdAndStatusOrderByCreatedAtDesc(
+                                org, status, pageable);
+        return page.map(ListingEnquiryServiceImpl::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countReceivedNew() {
+        return organizationService
+                .getCurrentUserOrganization()
+                .map(
+                        o ->
+                                repository.countByOrganizationIdAndStatus(
+                                        o.getId(), ListingEnquiry.Status.NEW))
+                .orElse(0L);
+    }
+
+    @Override
+    @Transactional
+    public ListingEnquiryResponse updateReceivedStatus(UUID id, ListingEnquiry.Status status) {
+        UUID org = myOrganization();
+        ListingEnquiry enquiry =
+                repository
+                        .findById(id)
+                        .filter(
+                                e ->
+                                        e.getOrganization() != null
+                                                && org.equals(e.getOrganization().getId()))
+                        // Another company's enquiry is answered like one that does not exist.
+                        .orElseThrow(() -> new ResourceNotFoundException("ListingEnquiry", id));
+        enquiry.setStatus(status);
+        return toResponse(repository.save(enquiry));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ListingEnquiryResponse> mine(Pageable pageable) {
+        return repository
+                .findAllByUserIdOrderByCreatedAtDesc(UserContext.getCurrentUserId(), pageable)
+                .map(ListingEnquiryServiceImpl::toResponse);
     }
 
     static ListingEnquiryResponse toResponse(ListingEnquiry e) {

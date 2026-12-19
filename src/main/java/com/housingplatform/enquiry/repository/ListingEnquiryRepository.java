@@ -16,4 +16,14 @@ public interface ListingEnquiryRepository extends JpaRepository<ListingEnquiry, 
             ListingEnquiry.Status status, Pageable pageable);
 
     long countByStatus(ListingEnquiry.Status status);
+
+    Page<ListingEnquiry> findAllByOrganizationIdOrderByCreatedAtDesc(
+            UUID organizationId, Pageable pageable);
+
+    Page<ListingEnquiry> findAllByOrganizationIdAndStatusOrderByCreatedAtDesc(
+            UUID organizationId, ListingEnquiry.Status status, Pageable pageable);
+
+    long countByOrganizationIdAndStatus(UUID organizationId, ListingEnquiry.Status status);
+
+    Page<ListingEnquiry> findAllByUserIdOrderByCreatedAtDesc(UUID userId, Pageable pageable);
 }

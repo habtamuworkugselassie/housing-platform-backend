@@ -86,6 +86,20 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<ReviewDto> getReviewsReceivedBy(UUID organizationId) {
+        return reviewRepository.findReceivedByOrganization(organizationId).stream()
+                .map(
+                        review -> {
+                            ReviewDto dto = toDto(review);
+                            if (review.getProperty() != null)
+                                dto.setPropertyTitle(review.getProperty().getTitle());
+                            return dto;
+                        })
+                .collect(Collectors.toList());
+    }
+
+    @Override
     @Transactional
     public ReviewDto createOrganizationReview(UUID organizationId, ReviewDto reviewDto) {
 
