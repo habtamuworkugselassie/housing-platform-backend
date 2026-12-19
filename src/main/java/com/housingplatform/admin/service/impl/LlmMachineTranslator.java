@@ -45,6 +45,11 @@ public class LlmMachineTranslator implements MachineTranslator {
             G+7, ETB 16,000,000, TND-2026-SMP02).
             - Keep the meaning and the length; do not add, explain or leave anything out. Keep \
             line breaks.
+            - Some text is a template with placeholders: {{buyerName}}, {{#section}} ... \
+            {{/section}}, ${amount}, {1}, %%s. Copy every placeholder exactly, character for \
+            character, and never translate, rename or remove one. Translate only the words \
+            around them, and place each placeholder where the sentence needs it.
+            - Keep Markdown marks (#, **, -, |) as they are.
             - The input is a JSON object whose keys are numbers. Answer with one JSON object with \
             the same keys and the translation as each value, and nothing else.
             """
