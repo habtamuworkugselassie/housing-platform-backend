@@ -1,6 +1,7 @@
 package com.housingplatform.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -23,6 +24,7 @@ import com.housingplatform.admin.service.MachineTranslator;
 import com.housingplatform.admin.service.impl.ContentTranslationServiceImpl;
 import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.repository.MarketCategoryRepository;
+import com.housingplatform.shared.exception.BusinessException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -170,6 +172,85 @@ class ContentTranslationIT extends BaseIntegrationTest {
         // Too many requests is the service's trouble, not the text's: nothing has failed.
         assertThat(repository.findAll())
                 .allMatch(r -> r.getStatus() == Status.PENDING && r.getAttempts() == 0);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aTranslationThatLosesOrChangesAPlaceholderIsNeverShown() {
+        String template =
+                "Dear {{buyerName}}, {{#hasDeposit}}the deposit of {{depositAmount}} is due.{{/hasDeposit}}";
+        translations.lookupAndQueue("am", List.of(template));
+        when(machine.isConfigured()).thenReturn(true);
+
+        // The machine translated a placeholder's name: refused, and the text keeps waiting.
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenReturn(
+                        List.of(
+                                "ውድ {{የገዢስም}}፣ {{#hasDeposit}}የ{{depositAmount}} ቅድመ ክፍያ ይጠበቃል።{{/hasDeposit}}"));
+        assertThat(translations.translatePending()).isZero();
+        assertThat(translations.lookupAndQueue("am", List.of(template))).isEmpty();
+
+        // With every placeholder as written, in whatever order Amharic needs, it is accepted.
+        String good =
+                "ውድ {{buyerName}}፣ {{#hasDeposit}}የ{{depositAmount}} ቅድመ ክፍያ ይጠበቃል።{{/hasDeposit}}";
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt())).thenReturn(List.of(good));
+        assertThat(translations.translatePending()).isEqualTo(1);
+        assertThat(translations.lookupAndQueue("am", List.of(template)))
+                .containsEntry(template, good);
+
+        // An admin's wording is held to the same rule, and told which ones to keep.
+        UUID id = repository.findAll().get(0).getId();
+        assertThatThrownBy(() -> translations.save(id, "ውድ ገዢ፣ ቅድመ ክፍያ ይጠበቃል።"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("{{buyerName}}")
+                .hasMessageContaining("{{depositAmount}}");
+    }
+
+    @Test
+    void anAdminCanAskAgainAndIsToldWhyItFailed() {
+        String text = "A bright flat for {{buyerName}} near the park";
+        translations.lookupAndQueue("am", List.of(text));
+        UUID id = repository.findAll().get(0).getId();
+        when(machine.isConfigured()).thenReturn(true);
+
+        // The service refuses: the reason is told, and the text still waits.
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenThrow(new IllegalStateException("429 Too Many Requests"));
+        assertThatThrownBy(() -> translations.retry(id))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("429 Too Many Requests");
+        assertThat(repository.findById(id).orElseThrow().getStatus().name()).isEqualTo("PENDING");
+        // It steps aside so the texts behind it are not blocked by it.
+        assertThat(translations.translatePending()).isZero();
+
+        // The machine drops a placeholder: the admin is told which one.
+        org.mockito.Mockito.reset(machine);
+        when(machine.isConfigured()).thenReturn(true);
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenReturn(List.of("ለገዢ በፓርኩ አቅራቢያ ብሩህ አፓርታማ"));
+        assertThatThrownBy(() -> translations.retry(id))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("missing: {{buyerName}}");
+
+        // It works: translated at once.
+        String good = "ለ{{buyerName}} በፓርኩ አቅራቢያ ብሩህ አፓርታማ";
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt())).thenReturn(List.of(good));
+        assertThat(translations.retry(id).translation()).isEqualTo(good);
+        assertThat(translations.lookupAndQueue("am", List.of(text))).containsEntry(text, good);
+    }
+
+    @Test
+    void everythingThatCouldNotBeTranslatedCanBeSentBackToTheMachine() {
+        String text = "A quiet villa with a garden";
+        translations.lookupAndQueue("am", List.of(text));
+        when(machine.isConfigured()).thenReturn(true);
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt())).thenReturn(List.of(text));
+        for (int i = 0; i < 5; i++) translations.translatePending();
+        assertThat(translations.list("am", "FAILED", "").failed()).isEqualTo(1);
+
+        assertThat(translations.retryAll()).isEqualTo(1);
+        assertThat(translations.list("am", "", "").failed()).isZero();
+        assertThat(translations.list("am", "", "").pending()).isEqualTo(1);
     }
 
     @Test

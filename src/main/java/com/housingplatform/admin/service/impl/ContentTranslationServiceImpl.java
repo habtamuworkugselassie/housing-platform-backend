@@ -50,14 +50,33 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Slf4j
 public class ContentTranslationServiceImpl implements ContentTranslationService {
 
-    static final int MAX_SOURCE = 4000;
-    static final int MAX_TRANSLATION = 8000;
+    /** Long enough for a whole agreement or letter template. */
+    static final int MAX_SOURCE = 20000;
+
+    static final int MAX_TRANSLATION = 40000;
     static final int MAX_ATTEMPTS = 5;
     private static final int BATCH_TEXTS = 20;
     private static final int BATCH_CHARS = 6000;
 
     private static final Pattern LATIN_WORD = Pattern.compile("[A-Za-z]{3,}");
     private static final Pattern ETHIOPIC = Pattern.compile("[\\u1200-\\u139F]");
+
+    /**
+     * A place in a template where a value is filled in later: {{buyerName}}, {{#section}} and
+     * {{/section}}, ${amount}, {1}, %s. A translation must carry every one exactly as written, or
+     * the value would be missing from what the reader gets.
+     */
+    private static final Pattern PLACEHOLDER =
+            Pattern.compile("\\{\\{[#^/]?\\s*[\\w.]+\\s*}}|\\$\\{[\\w.]+}|\\{\\d+}|%\\d*\\$?[sd]");
+
+    /** How long a text the service failed on steps aside for the others. */
+    private static final long HOLD_BACK_MS = 10 * 60 * 1000L;
+
+    /** A request an admin waits for must answer before the web server gives up on it. */
+    private static final int RETRY_TIMEOUT_MS = 50000;
+
+    private final Map<UUID, Long> heldBack = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static final Pattern NOT_PROSE =
             Pattern.compile("^(https?://\\S+|\\S+@\\S+\\.\\S+|[A-Z0-9_\\-]+)$");
 
@@ -121,12 +140,46 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
     }
 
     /** A machine's answer worth showing: something, in the language's own script, not an echo. */
+    /** The placeholders of a text, sorted, so two texts can be compared whatever their order. */
+    static List<String> placeholders(String text) {
+        List<String> out = new ArrayList<>();
+        if (text == null) return out;
+        java.util.regex.Matcher m = PLACEHOLDER.matcher(text);
+        while (m.find()) out.add(m.group());
+        java.util.Collections.sort(out);
+        return out;
+    }
+
     static boolean usable(String code, String source, String translated) {
-        if (translated == null || translated.isBlank() || translated.length() > MAX_TRANSLATION)
-            return false;
-        if (translated.trim().equalsIgnoreCase(source.trim())) return false;
+        return refusal(code, source, translated) == null;
+    }
+
+    /** Why a machine's answer is not shown, in words an admin can act on; null when it is fine. */
+    static String refusal(String code, String source, String translated) {
+        if (translated == null || translated.isBlank())
+            return "The machine gave no translation for this text.";
+        if (translated.length() > MAX_TRANSLATION) return "The machine's answer is too long.";
+        if (translated.trim().equalsIgnoreCase(source.trim()))
+            return "The machine returned the English unchanged.";
+        // A translation that changed, dropped or added a placeholder is never shown.
+        List<String> needed = placeholders(source);
+        List<String> got = placeholders(translated);
+        if (!needed.equals(got)) {
+            List<String> lost = new ArrayList<>(needed);
+            for (String g : got) lost.remove(g);
+            List<String> added = new ArrayList<>(got);
+            for (String n : needed) added.remove(n);
+            return "The machine changed the placeholders"
+                    + (lost.isEmpty() ? "" : " (missing: " + String.join(" ", lost) + ")")
+                    + (added.isEmpty()
+                            ? ""
+                            : " (not in the English: " + String.join(" ", added) + ")")
+                    + ".";
+        }
         boolean ethiopic = "am".equals(code) || "ti".equals(code);
-        return !ethiopic || ETHIOPIC.matcher(translated).find();
+        if (ethiopic && !ETHIOPIC.matcher(translated).find())
+            return "The machine's answer is not written in the language.";
+        return null;
     }
 
     /** Text worth translating: English prose, not a link, a code or text already in Amharic. */
@@ -455,9 +508,14 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         if (!enabled || !machine.isConfigured()) return 0;
         List<ContentTranslation> batch = new ArrayList<>();
         int chars = 0;
+        long now = System.currentTimeMillis();
+        heldBack.values().removeIf(until -> until <= now);
         for (ContentTranslation row :
                 repository.findByStatusOrderByCreatedAtAsc(
-                        Status.PENDING, PageRequest.of(0, BATCH_TEXTS))) {
+                        Status.PENDING, PageRequest.of(0, BATCH_TEXTS * 5))) {
+            // A text the service just failed on waits its turn, so it cannot block the others.
+            if (heldBack.containsKey(row.getId())) continue;
+            if (batch.size() >= BATCH_TEXTS) break;
             if (!batch.isEmpty()
                     && (chars + row.getSourceText().length() > BATCH_CHARS
                             || !row.getLocale().equals(batch.get(0).getLocale()))) break;
@@ -475,7 +533,7 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                                 locale,
                                 language,
                                 batch.stream().map(ContentTranslation::getSourceText).toList(),
-                                60000);
+                                chars > BATCH_CHARS ? 180000 : 60000);
             } catch (RuntimeException e) {
                 // The service could not be reached or refused (too many requests, no credit).
                 // That says nothing about the texts: they keep waiting and are not counted as
@@ -484,6 +542,8 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                         "Machine translation is not answering ({} texts wait): {}",
                         batch.size(),
                         e.getMessage());
+                for (ContentTranslation row : batch)
+                    heldBack.put(row.getId(), System.currentTimeMillis() + HOLD_BACK_MS);
                 return 0;
             }
         }
@@ -558,6 +618,12 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         if (t.length() > MAX_TRANSLATION)
             throw new BusinessException(
                     "The translation is too long (at most " + MAX_TRANSLATION + " characters).");
+        if (!t.isEmpty() && !placeholders(row.getSourceText()).equals(placeholders(t))) {
+            List<String> needed = placeholders(row.getSourceText());
+            throw new BusinessException(
+                    "Keep every placeholder exactly as it is in the English: "
+                            + String.join(" ", new java.util.LinkedHashSet<>(needed)));
+        }
         if (t.isEmpty()) {
             row.setTranslatedText(null);
             row.setStatus(Status.PENDING);
@@ -569,6 +635,77 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
             row.setOrigin(Origin.ADMIN);
         }
         return entry(repository.saveAndFlush(row));
+    }
+
+    @Override
+    public ContentEntry retry(UUID id) {
+        ContentTranslation row =
+                repository
+                        .findById(id)
+                        .orElseThrow(() -> new BusinessException("This text is no longer listed."));
+        if (!enabled || !machine.isConfigured())
+            throw new BusinessException(
+                    "No translation service is set up on the server. Type the translation here.");
+        String language = config.languages().get(row.getLocale());
+        if (language == null)
+            throw new BusinessException("This language is no longer on the list of languages.");
+        // Whatever happens next, the text waits again: the background keeps trying it.
+        heldBack.remove(row.getId());
+        row.setStatus(Status.PENDING);
+        row.setAttempts(0);
+        newTx.executeWithoutResult(tx -> repository.saveAndFlush(row));
+        ContentTranslation fresh = repository.findById(id).orElse(row);
+        List<String> answer;
+        try {
+            answer =
+                    machine.translate(
+                            fresh.getLocale(),
+                            language,
+                            List.of(fresh.getSourceText()),
+                            RETRY_TIMEOUT_MS);
+        } catch (RuntimeException e) {
+            log.warn("Machine translation failed on a retry: {}", e.getMessage());
+            throw new BusinessException(
+                    "The translation service did not manage it: "
+                            + brief(e.getMessage())
+                            + " It stays waiting and is tried again later.");
+        }
+        String t = answer == null || answer.isEmpty() ? null : answer.get(0);
+        String why = refusal(fresh.getLocale(), fresh.getSourceText(), t);
+        if (why != null)
+            throw new BusinessException(why + " Try again, or type the translation here.");
+        fresh.setTranslatedText(t.trim());
+        fresh.setStatus(Status.DONE);
+        fresh.setOrigin(Origin.MACHINE);
+        fresh.setAttempts(1);
+        return entry(newTx.execute(tx -> repository.saveAndFlush(fresh)));
+    }
+
+    @Override
+    public int retryAll() {
+        heldBack.clear();
+        int again = 0;
+        for (ContentTranslation row :
+                repository.findByStatusOrderByCreatedAtAsc(Status.FAILED, PageRequest.of(0, 500))) {
+            row.setStatus(Status.PENDING);
+            row.setAttempts(0);
+            try {
+                newTx.executeWithoutResult(tx -> repository.saveAndFlush(row));
+                again++;
+            } catch (RuntimeException e) {
+                log.debug("Content translation changed meanwhile: {}", e.getMessage());
+            }
+        }
+        translateSoon();
+        return again;
+    }
+
+    /** A service's error in one short line, without the page of JSON some of them send. */
+    private static String brief(String message) {
+        if (message == null || message.isBlank()) return "no answer.";
+        String m = message.replaceAll("\\s+", " ").trim();
+        if (m.length() > 200) m = m.substring(0, 200) + "...";
+        return m.endsWith(".") ? m : m + ".";
     }
 
     private String checked(String locale) {

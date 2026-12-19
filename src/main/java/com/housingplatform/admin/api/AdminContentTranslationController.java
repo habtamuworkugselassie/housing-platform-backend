@@ -83,6 +83,18 @@ public class AdminContentTranslationController {
         return ResponseEntity.ok(field);
     }
 
+    @PostMapping("/{id}/retry")
+    @Operation(summary = "Ask the machine again for one text, and say why if it cannot")
+    public ResponseEntity<ContentEntry> retry(@PathVariable UUID id) {
+        return ResponseEntity.ok(translations.retry(id));
+    }
+
+    @PostMapping("/retry")
+    @Operation(summary = "Ask the machine again for everything that waits or could not be done")
+    public ResponseEntity<Map<String, Integer>> retryAll() {
+        return ResponseEntity.accepted().body(Map.of("again", translations.retryAll()));
+    }
+
     @PostMapping("/run")
     @Operation(
             summary =

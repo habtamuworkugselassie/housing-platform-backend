@@ -56,6 +56,18 @@ public interface ContentTranslationService {
 
     ContentList list(String locale, String status, String query);
 
+    /**
+     * Asks the machine again for one text, now, and says why when it still cannot be translated.
+     * The text waits again whatever the outcome.
+     */
+    ContentEntry retry(UUID id);
+
+    /**
+     * Sends everything that could not be translated back to the machine and asks for all that
+     * waits, in the background; returns how many were sent back.
+     */
+    int retryAll();
+
     /** An admin's wording; an empty one sends the row back to the machine. */
     ContentEntry save(UUID id, String translation);
 }

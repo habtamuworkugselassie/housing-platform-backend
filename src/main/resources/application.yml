@@ -235,7 +235,14 @@ app:
   # asked are set under Settings > Translations, not here.
   content-translation:
     enabled: ${CONTENT_TRANSLATION_ENABLED:true}
-    model: ${CONTENT_TRANSLATION_MODEL:${SUPPORT_CHAT_MODEL:${OPENAI_MODEL:gpt-4o-mini}}}
+    # Translation's own service: Google's Gemini by default (it writes better Amharic than the
+    # chat's model). Only its key has to be set, as CONTENT_TRANSLATION_API_KEY. Without that key
+    # translation uses the support chat's service and model instead.
+    api-base-url: ${CONTENT_TRANSLATION_API_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+    api-key: ${CONTENT_TRANSLATION_API_KEY:}
+    # A model named here is used on whichever service translation ends up with.
+    model: ${CONTENT_TRANSLATION_MODEL:}
+    default-model: gemini-4-helium
     tick-ms: ${CONTENT_TRANSLATION_TICK_MS:60000}
     # Translating while a page loads: how long a reader may wait, and how much text at most.
     read-budget-ms: ${CONTENT_TRANSLATION_READ_BUDGET_MS:5000}
