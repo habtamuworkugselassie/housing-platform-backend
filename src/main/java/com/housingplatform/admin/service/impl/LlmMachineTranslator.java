@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
@@ -26,23 +27,26 @@ import org.springframework.web.client.RestClient;
 @Slf4j
 public class LlmMachineTranslator implements MachineTranslator {
 
-    static final String SYSTEM_PROMPT =
-            """
+    static String systemPrompt(String languageName) {
+        return """
             You translate text from an Ethiopian real-estate and construction marketplace from \
-            English into natural, formal Amharic written in Ethiopic script, for buyers reading \
-            listings.
+            English into natural, formal %s, written in the script that language is normally \
+            written in, for buyers reading listings.
 
             Rules:
             - Keep the names of companies, buildings, projects, brands and product models in Latin \
             letters exactly as written (Merit Piassa Shops, Power Blue Nile, CAT 6 UTP).
-            - Write well-known places in Amharic (Addis Ababa: አዲስ አበባ, Bole: ቦሌ, Piassa: ፒያሳ).
+            - Write well-known places the way that language writes them (in Amharic, Addis Ababa \
+            is አዲስ አበባ, Bole is ቦሌ, Piassa is ፒያሳ).
             - Keep every number, unit, measurement, price, code and reference unchanged (64 m², \
             G+7, ETB 16,000,000, TND-2026-SMP02).
             - Keep the meaning and the length; do not add, explain or leave anything out. Keep \
             line breaks.
             - The input is a JSON object whose keys are numbers. Answer with one JSON object with \
-            the same keys and the Amharic translation as each value, and nothing else.
-            """;
+            the same keys and the translation as each value, and nothing else.
+            """
+                .formatted(languageName);
+    }
 
     private final ObjectMapper objectMapper;
 
@@ -61,8 +65,8 @@ public class LlmMachineTranslator implements MachineTranslator {
     }
 
     @Override
-    public List<String> translate(String locale, List<String> texts) {
-        if (!"am".equals(locale)) throw new IllegalArgumentException("Unknown language: " + locale);
+    public List<String> translate(
+            String code, String languageName, List<String> texts, int timeoutMs) {
         Map<String, String> input = new LinkedHashMap<>();
         for (int i = 0; i < texts.size(); i++) input.put(String.valueOf(i + 1), texts.get(i));
 
@@ -71,13 +75,17 @@ public class LlmMachineTranslator implements MachineTranslator {
         body.put(
                 "messages",
                 List.of(
-                        Map.of("role", "system", "content", SYSTEM_PROMPT),
+                        Map.of("role", "system", "content", systemPrompt(languageName)),
                         Map.of("role", "user", "content", write(input))));
         body.put("response_format", Map.of("type", "json_object"));
         body.put("temperature", 0.2);
 
+        SimpleClientHttpRequestFactory http = new SimpleClientHttpRequestFactory();
+        http.setConnectTimeout(Math.min(timeoutMs, 5000));
+        http.setReadTimeout(timeoutMs);
         String raw =
                 RestClient.builder()
+                        .requestFactory(http)
                         .baseUrl(apiBaseUrl.trim().replaceAll("/+$", ""))
                         .defaultHeader("Authorization", "Bearer " + apiKey.trim())
                         .build()

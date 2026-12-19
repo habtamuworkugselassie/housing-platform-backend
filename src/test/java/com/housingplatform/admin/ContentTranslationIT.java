@@ -2,6 +2,7 @@ package com.housingplatform.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,7 +14,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.housingplatform.BaseIntegrationTest;
 import com.housingplatform.admin.domain.ContentTranslation;
 import com.housingplatform.admin.domain.ContentTranslation.Status;
+import com.housingplatform.admin.dto.ContentTranslationDtos.Language;
+import com.housingplatform.admin.dto.ContentTranslationDtos.SettingsEntry;
 import com.housingplatform.admin.repository.ContentTranslationRepository;
+import com.housingplatform.admin.service.ContentTranslationConfig;
 import com.housingplatform.admin.service.ContentTranslationService;
 import com.housingplatform.admin.service.MachineTranslator;
 import com.housingplatform.market.domain.MarketCategory;
@@ -26,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,9 +41,11 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @AutoConfigureMockMvc
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
+@TestPropertySource(properties = "app.content-translation.background=false")
 class ContentTranslationIT extends BaseIntegrationTest {
 
     @Autowired ContentTranslationService translations;
+    @Autowired ContentTranslationConfig config;
     @Autowired ContentTranslationRepository repository;
     @Autowired MarketCategoryRepository categories;
     @Autowired ObjectMapper json;
@@ -50,6 +57,16 @@ class ContentTranslationIT extends BaseIntegrationTest {
     @BeforeEach
     void empty() {
         repository.deleteAll();
+        config.saveSettings(new SettingsEntry(List.of(new Language("am", "Amharic")), true, true));
+        config.fields()
+                .forEach(
+                        f ->
+                                config.setField(
+                                        f.name(),
+                                        !f.name().equals("name")
+                                                && !f.name().equals("slug")
+                                                && !f.name().equals("status")
+                                                && !f.name().equals("website")));
     }
 
     @AfterEach
@@ -87,10 +104,10 @@ class ContentTranslationIT extends BaseIntegrationTest {
         assertThat(repository.findAll()).allMatch(r -> r.getStatus() == Status.PENDING);
 
         when(machine.isConfigured()).thenReturn(true);
-        when(machine.translate(eq("am"), any()))
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
                 .thenAnswer(
                         call ->
-                                ((List<String>) call.getArgument(1))
+                                ((List<String>) call.getArgument(2))
                                         .stream().map(t -> "አማ: " + t).toList());
         assertThat(translations.translatePending()).isEqualTo(5);
 
@@ -111,7 +128,8 @@ class ContentTranslationIT extends BaseIntegrationTest {
     void anAnswerThatIsNotAmharicIsNotShownAndTheRowFailsAfterAFewTries() throws Exception {
         translations.lookupAndQueue("am", List.of("Two lifts"));
         when(machine.isConfigured()).thenReturn(true);
-        when(machine.translate(eq("am"), any())).thenReturn(List.of("Two lifts"));
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenReturn(List.of("Two lifts"));
 
         for (int i = 0; i < 5; i++) translations.translatePending();
 
@@ -167,5 +185,83 @@ class ContentTranslationIT extends BaseIntegrationTest {
         // What is stored is untouched.
         assertThat(categories.findById(categoryId).orElseThrow().getNameEn())
                 .isEqualTo("Roofing sheets for testing");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void whileReadingATextWithNoTranslationIsTranslatedOnTheSpot() throws Exception {
+        when(machine.isConfigured()).thenReturn(true);
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenAnswer(
+                        call ->
+                                ((List<String>) call.getArgument(2))
+                                        .stream().map(t -> "አማ: " + t).toList());
+
+        JsonNode first = listing();
+        translations.localize(first, "am");
+
+        // The very first reader already sees it, and it is kept for the next one.
+        assertThat(first.at("/content/0/title").asText()).isEqualTo("አማ: Third-floor shop, 64 m²");
+        assertThat(repository.findAll()).allMatch(r -> r.getStatus() == Status.DONE);
+
+        config.saveSettings(new SettingsEntry(List.of(new Language("am", "Amharic")), true, false));
+        JsonNode other = json.readTree("{\"title\":\"A new flat by the park\"}");
+        translations.localize(other, "am");
+        // Switched off: the reader is not kept waiting, and the text waits for the background.
+        assertThat(other.at("/title").asText()).isEqualTo("A new flat by the park");
+    }
+
+    @Test
+    void aSavedRecordIsQueuedForEveryLanguageAnAdminAdded() throws Exception {
+        config.saveSettings(
+                new SettingsEntry(
+                        List.of(new Language("am", "Amharic"), new Language("om", "Afaan Oromo")),
+                        true,
+                        true));
+        assertThat(translations.supports("om")).isTrue();
+
+        translations.queueSaved(json.readTree("{\"title\":\"A new flat by the park\"}"));
+
+        assertThat(repository.findAll())
+                .extracting(ContentTranslation::getLocale)
+                .containsExactlyInAnyOrder("am", "om");
+
+        when(machine.isConfigured()).thenReturn(true);
+        when(machine.translate(eq("om"), eq("Afaan Oromo"), any(), anyInt()))
+                .thenReturn(List.of("Mana haaraa paarkii bira"));
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenReturn(List.of("በፓርኩ አጠገብ አዲስ ቤት"));
+        translations.translatePending();
+        translations.translatePending();
+
+        assertThat(translations.lookupAndQueue("om", List.of("A new flat by the park")))
+                .containsEntry("A new flat by the park", "Mana haaraa paarkii bira");
+
+        config.saveSettings(new SettingsEntry(List.of(new Language("am", "Amharic")), false, true));
+        assertThat(translations.supports("om")).isFalse();
+        translations.queueSaved(json.readTree("{\"title\":\"Another flat\"}"));
+        assertThat(repository.findAll())
+                .extracting(ContentTranslation::getSourceText)
+                .doesNotContain("Another flat");
+    }
+
+    @Test
+    void aFieldIsFoundByItselfAndAnAdminSwitchesItOff() throws Exception {
+        String field = "highlights" + Math.abs(UUID.randomUUID().hashCode());
+        String body =
+                "{\"" + field + "\":\"Close to the ring road\",\"companyName\":\"Sunrise Homes\"}";
+
+        translations.localize(json.readTree(body), "am");
+        // Found without being named anywhere, and switched on; a name is found but left alone.
+        assertThat(config.fields()).anyMatch(f -> f.name().equals(field) && f.enabled());
+        assertThat(config.fields()).anyMatch(f -> f.name().equals("companyName") && !f.enabled());
+        assertThat(repository.findAll())
+                .extracting(ContentTranslation::getSourceText)
+                .containsExactly("Close to the ring road");
+
+        config.setField(field, false);
+        repository.deleteAll();
+        translations.localize(json.readTree(body), "am");
+        assertThat(repository.findAll()).isEmpty();
     }
 }

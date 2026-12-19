@@ -9,8 +9,9 @@ public interface MachineTranslator {
     boolean isConfigured();
 
     /**
-     * The texts in {@code locale}, in the same order. An entry is null where the machine gave
-     * nothing usable; the whole call throws when the service could not be reached.
+     * The texts in the language named (code {@code am}, name {@code Amharic}), in the same order.
+     * An entry is null where the machine gave nothing usable; the whole call throws when the
+     * service could not be reached or did not answer within {@code timeoutMs}.
      */
-    List<String> translate(String locale, List<String> texts);
+    List<String> translate(String code, String languageName, List<String> texts, int timeoutMs);
 }

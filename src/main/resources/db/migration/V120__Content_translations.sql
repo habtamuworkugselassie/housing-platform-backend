@@ -27,3 +27,28 @@ FROM (VALUES
     ('Addis Ababa, Ethiopia', 'አዲስ አበባ፣ ኢትዮጵያ')
 ) AS v(en, am)
 ON CONFLICT (locale, source_hash) DO NOTHING;
+
+-- How content is translated: set in the admin portal, not in code.
+--   languages: one "code=Name" per line (am=Amharic). Adding a line adds a language.
+CREATE TABLE IF NOT EXISTS content_translation_settings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    languages TEXT NOT NULL DEFAULT 'am=Amharic',
+    translate_on_save BOOLEAN NOT NULL DEFAULT TRUE,
+    translate_on_read BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0
+);
+
+-- Every kind of text the public pages read (a field of a response: title, description, city...),
+-- found by itself the first time it is seen. An admin switches a field on or off.
+CREATE TABLE IF NOT EXISTS content_translation_field (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(120) NOT NULL,
+    enabled BOOLEAN NOT NULL,
+    sample_text TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uq_content_translation_field UNIQUE (name)
+);

@@ -22,6 +22,19 @@ public final class ContentTranslationDtos {
     public record ContentList(
             List<ContentEntry> entries, long pending, long failed, boolean machineConfigured) {}
 
+    /** One language content is translated into. */
+    public record Language(String code, String name) {}
+
+    /** How content is translated: the languages and when the machine is asked. */
+    public record SettingsEntry(
+            List<Language> languages, boolean translateOnSave, boolean translateOnRead) {}
+
+    /** A kind of text the public pages read, and whether it is translated. */
+    public record FieldEntry(String name, boolean enabled, String sample) {}
+
+    /** Switches a field on or off. */
+    public record FieldRequest(boolean enabled) {}
+
     /** An admin's wording for one row; an empty one sends it back to the machine. */
     public record ContentSaveRequest(String translation) {}
 }

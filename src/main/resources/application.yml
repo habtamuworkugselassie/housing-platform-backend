@@ -230,11 +230,16 @@ app:
       password: ${OUTREACH_IMAP_PASSWORD:}
   # Amharic for what people typed in English (titles, descriptions, addresses). It is translated
   # by machine through the same service as the support chat below; with no key there, nothing is
-  # translated and readers see the English. An admin corrects it under Settings > Translations.
+  # translated and readers see the English. The languages, the kinds of text and when the machine
+  # is asked are set by an admin under Settings > Translations, not here.
   content-translation:
     enabled: ${CONTENT_TRANSLATION_ENABLED:true}
     model: ${CONTENT_TRANSLATION_MODEL:${SUPPORT_CHAT_MODEL:${OPENAI_MODEL:gpt-4o-mini}}}
     tick-ms: ${CONTENT_TRANSLATION_TICK_MS:60000}
+    # Translating while a page loads: how long a reader may wait, and how much text at most.
+    read-budget-ms: ${CONTENT_TRANSLATION_READ_BUDGET_MS:5000}
+    read-max-texts: ${CONTENT_TRANSLATION_READ_MAX_TEXTS:12}
+    read-max-chars: ${CONTENT_TRANSLATION_READ_MAX_CHARS:2500}
   support-chat:
     enabled: ${SUPPORT_CHAT_ENABLED:true}
     # OpenAI-compatible HTTP API: OpenAI, Groq (free tier), OpenRouter, Together, local Ollama proxy, etc.

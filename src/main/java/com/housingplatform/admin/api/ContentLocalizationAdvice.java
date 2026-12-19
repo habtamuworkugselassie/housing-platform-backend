@@ -17,14 +17,19 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 /**
- * Gives a reader the typed content of a response in their language. A public page or the app sends
- * {@code X-Content-Language: am} with what it reads; titles, descriptions and addresses are then
- * replaced by their Amharic where it is known. Nothing else is touched:
+ * Gives a reader the typed content of a response in their language, and prepares the translation of
+ * what was just saved.
+ *
+ * <p>A public page or the app sends {@code X-Content-Language: am} with what it reads; typed text
+ * is then replaced by its translation where one is known. When a record is created or edited, its
+ * text is queued for translation so it is ready before a reader opens it. Nothing else is touched:
  *
  * <ul>
- *   <li>only reads (GET), so what is saved is always what the person typed;
- *   <li>only what the public pages read, never the admin portal or an account's own data, and never
- *       without the header, so a form that edits a record gets the English it stores;
+ *   <li>only a read is localized, so what is saved is always what the person typed;
+ *   <li>never the admin portal or an account's own data, and never without the header, so a form
+ *       that edits a record gets the English it stores;
+ *   <li>what people write to each other (enquiries, messages, orders, bids, documents) is never
+ *       translated: it is private and is not sent to a translation service;
  *   <li>on any failure the response goes out as it was.
  * </ul>
  */
@@ -36,39 +41,94 @@ public class ContentLocalizationAdvice implements ResponseBodyAdvice<Object> {
     private final ContentTranslationService translations;
     private final ObjectMapper objectMapper;
 
-    /**
-     * What the public pages read: properties, buildings, the marketplace, companies, sponsors. An
-     * account's own data (its profile, its orders, its documents) is never localized: a page may
-     * keep it and put it into a form later, and a form must hold what is stored.
-     */
-    private static final List<String> PUBLIC_CONTENT =
+    /** Parts of an address that mean an account's own or private data, or the portals. */
+    private static final List<String> PRIVATE =
+            List.of(
+                    "admin",
+                    "auth",
+                    "users",
+                    "documents",
+                    "my",
+                    "mine",
+                    "me",
+                    "orders",
+                    "bids",
+                    "quotes",
+                    "enquiries",
+                    "notifications",
+                    "payments",
+                    "payouts",
+                    "translations",
+                    "uploads",
+                    "reports",
+                    "visitors",
+                    "ledger",
+                    "agreements",
+                    "deposit",
+                    "balance",
+                    "seller",
+                    "developer",
+                    "favorites",
+                    "public");
+
+    private static final List<String> PRIVATE_PREFIXES =
+            List.of(
+                    "my-",
+                    "purchase-",
+                    "loan-",
+                    "property-conversations",
+                    "material-",
+                    "bills-of-",
+                    "construction-",
+                    "sponsorship-reservations",
+                    "video-feedback",
+                    "interest");
+
+    /** Where records the public reads are written: a save here is translated at once. */
+    private static final List<String> AUTHORED =
             List.of(
                     "/api/v1/properties",
                     "/api/v1/buildings",
                     "/api/v1/market",
+                    "/api/v1/seller",
+                    "/api/v1/developer/tenders",
                     "/api/v1/organizations",
                     "/api/v1/sponsorships",
-                    "/api/v1/exhibition/live",
                     "/api/v1/real-estate-agents",
                     "/api/v1/suppliers",
                     "/api/v1/credit-products",
                     "/api/v1/banks",
-                    "/api/v1/favorites");
+                    "/api/v1/admin/market");
 
-    private static final List<String> NEVER =
-            List.of("/admin", "/users", "/documents", "/my", "/mine", "/me", "/orders", "/bids");
+    private static final List<String> NEVER_SENT =
+            List.of(
+                    "users",
+                    "documents",
+                    "orders",
+                    "bids",
+                    "quotes",
+                    "enquiries",
+                    "payments",
+                    "agreements",
+                    "deposit",
+                    "balance");
 
+    /** A read whose typed text may be shown in the reader's language. */
     static boolean localizable(String path) {
-        if (path == null) return false;
-        if (PUBLIC_CONTENT.stream().noneMatch(p -> path.equals(p) || path.startsWith(p + "/")))
-            return false;
-        for (String part : path.split("/")) {
-            if (NEVER.stream()
-                    .anyMatch(
-                            n ->
-                                    n.substring(1).equals(part)
-                                            || part.startsWith(n.substring(1) + "-"))) return false;
+        if (path == null || !path.startsWith("/api/v1/")) return false;
+        for (String part : path.substring("/api/v1/".length()).split("/")) {
+            if (PRIVATE.contains(part)) return false;
+            if (PRIVATE_PREFIXES.stream().anyMatch(part::startsWith)) return false;
         }
+        return true;
+    }
+
+    /** A save of a record the public reads: its text is translated straight away. */
+    static boolean authored(String path) {
+        if (path == null) return false;
+        if (AUTHORED.stream().noneMatch(p -> path.equals(p) || path.startsWith(p + "/")))
+            return false;
+        for (String part : path.split("/")) if (NEVER_SENT.contains(part)) return false;
         return true;
     }
 
@@ -86,19 +146,28 @@ public class ContentLocalizationAdvice implements ResponseBodyAdvice<Object> {
             Class<? extends HttpMessageConverter<?>> selectedConverterType,
             ServerHttpRequest request,
             ServerHttpResponse response) {
-        if (body == null || request.getMethod() != HttpMethod.GET) return body;
-        String locale = request.getHeaders().getFirst(ContentTranslationService.HEADER);
-        if (locale == null || !translations.supports(locale)) return body;
+        if (body == null) return body;
         String path = request.getURI().getPath();
-        if (!localizable(path)) return body;
+        HttpMethod method = request.getMethod();
         try {
-            JsonNode tree = objectMapper.valueToTree(body);
-            translations.localize(tree, locale.trim());
-            response.getHeaders().add("Vary", ContentTranslationService.HEADER);
-            return tree;
+            if (method == HttpMethod.GET) {
+                String locale = request.getHeaders().getFirst(ContentTranslationService.HEADER);
+                if (locale == null || !translations.supports(locale) || !localizable(path))
+                    return body;
+                JsonNode tree = objectMapper.valueToTree(body);
+                translations.localize(tree, locale.trim());
+                response.getHeaders().add("Vary", ContentTranslationService.HEADER);
+                return tree;
+            }
+            if ((method == HttpMethod.POST
+                            || method == HttpMethod.PUT
+                            || method == HttpMethod.PATCH)
+                    && authored(path)) {
+                translations.queueSaved(objectMapper.valueToTree(body));
+            }
         } catch (RuntimeException e) {
-            log.warn("Could not localize {}: {}", path, e.getMessage());
-            return body;
+            log.warn("Could not prepare the translation of {}: {}", path, e.getMessage());
         }
+        return body;
     }
 }
