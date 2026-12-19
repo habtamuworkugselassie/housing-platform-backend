@@ -37,6 +37,9 @@ public class PublicSupportChatServiceImpl implements PublicSupportChatService {
     @Value("${app.support-chat.api-key:}")
     private String llmApiKey;
 
+    @Value("${app.support-chat.reveal-key-in-log:false}")
+    private boolean revealKeyInLog;
+
     @Value("${app.support-chat.api-base-url:https://api.openai.com/v1}")
     private String apiBaseUrl;
 
@@ -53,6 +56,14 @@ public class PublicSupportChatServiceImpl implements PublicSupportChatService {
                 chatModel,
                 StringUtils.hasText(llmApiKey),
                 keyHint(llmApiKey));
+        if (revealKeyInLog && StringUtils.hasText(llmApiKey)) {
+            // Only when the owner asked for it (SUPPORT_CHAT_REVEAL_KEY=true), to read back a key
+            // that was lost. Whoever reads this log can use the key: switch it off again.
+            log.warn(
+                    "Support chat key, shown because SUPPORT_CHAT_REVEAL_KEY is true. Switch it"
+                            + " off after reading: {}",
+                    llmApiKey.trim());
+        }
     }
 
     /**

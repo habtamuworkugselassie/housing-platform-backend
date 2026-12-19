@@ -248,6 +248,9 @@ app:
     # SUPPORT_CHAT_MODEL=llama-3.3-70b-versatile — get key at https://console.groq.com
     api-base-url: ${SUPPORT_CHAT_API_BASE_URL:https://api.openai.com/v1}
     api-key: ${SUPPORT_CHAT_API_KEY:${OPENAI_API_KEY:}}
+    # Prints the whole key in the start-up log. Off unless the owner sets it to read back a key
+    # that was lost; anyone who reads the log can then use the key, so it goes off again after.
+    reveal-key-in-log: ${SUPPORT_CHAT_REVEAL_KEY:false}
     model: ${SUPPORT_CHAT_MODEL:${OPENAI_MODEL:gpt-4o-mini}}
     # RAG: inject live DB snippets (properties / orgs / buildings) into the LLM prompt — no vector DB
     rag-enabled: ${SUPPORT_CHAT_RAG_ENABLED:true}
