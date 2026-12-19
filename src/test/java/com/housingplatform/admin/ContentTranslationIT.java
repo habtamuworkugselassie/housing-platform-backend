@@ -265,7 +265,7 @@ class ContentTranslationIT extends BaseIntegrationTest {
     @Test
     void aRunGoesOnPastABusyServiceAndABatchItCannotDoUntilNothingWaits() {
         List<String> texts = new java.util.ArrayList<>();
-        for (int i = 0; i < 45; i++) texts.add("Bright flat number " + i + " near the park");
+        for (int i = 0; i < 100; i++) texts.add("Bright flat number " + i + " near the park");
         translations.lookupAndQueue("am", texts);
         when(machine.isConfigured()).thenReturn(true);
         java.util.concurrent.atomic.AtomicInteger calls =
@@ -293,11 +293,11 @@ class ContentTranslationIT extends BaseIntegrationTest {
                 org.springframework.test.util.AopTestUtils.getTargetObject(translations);
         int done = impl.drain(0);
 
-        // Three batches of 20, 20 and 5: one was set aside by the batch error, the rest are done.
+        // Batches of 30: one was set aside by the batch error, the rest are done.
         assertThat(done).isGreaterThanOrEqualTo(25);
-        assertThat(translations.waiting()).isEqualTo(45 - done);
+        assertThat(translations.waiting()).isEqualTo(100 - done);
         assertThat(translations.progress())
-                .containsEntry("waiting", (long) (45 - done))
+                .containsEntry("waiting", (long) (100 - done))
                 .containsEntry("translated", (long) done)
                 .containsEntry("failed", 0L);
         assertThat(calls.get()).isGreaterThanOrEqualTo(4);
@@ -317,6 +317,23 @@ class ContentTranslationIT extends BaseIntegrationTest {
         assertThat(translations.translatePending()).isZero();
         org.mockito.Mockito.verify(machine, org.mockito.Mockito.times(1))
                 .translate(eq("am"), eq("Amharic"), any(), anyInt());
+    }
+
+    @Test
+    void afterAFailedTryWhileReadingTheNextReadersDoNotAskTheMachineAgain() {
+        when(machine.isConfigured()).thenReturn(true);
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenThrow(new IllegalStateException("429 Too Many Requests"));
+
+        // Three page views, each with text never seen: only the first asks the machine. The
+        // others leave it to the background run, so views cannot use up the service's requests.
+        translations.lookupAndQueue("am", List.of("A sunny flat by the river"));
+        translations.lookupAndQueue("am", List.of("A quiet office on the fifth floor"));
+        translations.lookupAndQueue("am", List.of("A warehouse near the ring road"));
+
+        org.mockito.Mockito.verify(machine, org.mockito.Mockito.times(1))
+                .translate(eq("am"), eq("Amharic"), any(), anyInt());
+        assertThat(translations.waiting()).isEqualTo(3);
     }
 
     @Test

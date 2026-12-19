@@ -56,8 +56,9 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
 
     static final int MAX_TRANSLATION = 40000;
     static final int MAX_ATTEMPTS = 5;
-    private static final int BATCH_TEXTS = 20;
-    private static final int BATCH_CHARS = 6000;
+    // Larger batches mean fewer requests: a free AI service counts requests per minute.
+    private static final int BATCH_TEXTS = 30;
+    private static final int BATCH_CHARS = 9000;
 
     private static final Pattern LATIN_WORD = Pattern.compile("[A-Za-z]{3,}");
     private static final Pattern ETHIOPIC = Pattern.compile("[\\u1200-\\u139F]");
@@ -83,6 +84,13 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
     private static final long DRAIN_PAUSE_MS = 15000L;
 
     private static final int DRAIN_IDLE_ROUNDS = 8;
+
+    /** After a failed try while a page loads, readers stop asking the machine for this long. */
+    private static final long READS_WAIT_MS = 60000L;
+
+    private final java.util.concurrent.Semaphore readGate = new java.util.concurrent.Semaphore(1);
+    private final java.util.concurrent.atomic.AtomicLong readsWaitUntil =
+            new java.util.concurrent.atomic.AtomicLong();
 
     private final Map<UUID, Long> heldBack = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -309,6 +317,13 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
             chars += length;
         }
         if (batch.isEmpty()) return;
+        // One reader at a time asks the machine, and none for a while after it failed: every
+        // page view asking by itself used up the service's requests and starved the background
+        // run, so nothing got translated. The others are served by that run.
+        if (System.currentTimeMillis() < readsWaitUntil.get() || !readGate.tryAcquire()) {
+            batch.forEach(row -> inFlight.remove(locale + ':' + row.getSourceHash()));
+            return;
+        }
         try {
             List<String> translated =
                     machine.translate(
@@ -324,8 +339,10 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                 if (store(row, t.trim())) out.put(row.getSourceText(), t.trim());
             }
         } catch (RuntimeException e) {
+            readsWaitUntil.set(System.currentTimeMillis() + READS_WAIT_MS);
             log.debug("Translating while reading gave up: {}", e.getMessage());
         } finally {
+            readGate.release();
             batch.forEach(row -> inFlight.remove(locale + ':' + row.getSourceHash()));
         }
     }
