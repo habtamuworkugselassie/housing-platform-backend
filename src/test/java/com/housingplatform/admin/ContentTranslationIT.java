@@ -104,25 +104,31 @@ class ContentTranslationIT extends BaseIntegrationTest {
 
     @Test
     void textIsQueuedFirstThenShownInAmharicOnceTheMachineHasTranslatedIt() throws Exception {
+        // With "translate what is read" off, a read queues nothing and changes nothing.
+        config.saveSettings(new SettingsEntry(List.of(new Language("am", "Amharic")), true, false));
         JsonNode untouched = listing();
         translations.localize(untouched, "am");
-        // Text of no switched-on field: nothing is queued and nothing changes.
         assertThat(repository.findAll()).isEmpty();
 
-        translations.textsSaved(
-                List.of(
-                        "Third-floor shop, 64 m²",
-                        "A shop on the third floor.",
-                        "Hawassa",
-                        "Two lifts",
-                        "Parking"));
-        saved().drainSaved();
+        // With it on, what a visitor reads is queued by itself: the sentences, not a single word
+        // (it may be a value the apps compare), a slug, a code or a link.
+        config.saveSettings(new SettingsEntry(List.of(new Language("am", "Amharic")), true, true));
         JsonNode first = listing();
         translations.localize(first, "am");
-
-        // Saved but not translated yet: the reader sees the English, and the text waits.
+        assertThat(repository.findAll())
+                .extracting(r -> r.getSourceText())
+                .containsExactlyInAnyOrder(
+                        "Third-floor shop, 64 m²",
+                        "A shop on the third floor.",
+                        "Merit Piassa Shops",
+                        "Two lifts");
+        // Not translated yet: the reader sees the English, and the text waits.
         assertThat(first.at("/content/0/title").asText()).isEqualTo("Third-floor shop, 64 m²");
-        assertThat(repository.findAll()).hasSize(5);
+
+        // A single word is translated through its field, when that is switched on.
+        translations.textsSaved(List.of("Hawassa", "Parking"));
+        saved().drainSaved();
+        assertThat(repository.findAll()).hasSize(6);
         assertThat(repository.findAll()).allMatch(r -> r.getStatus() == Status.PENDING);
 
         when(machine.isConfigured()).thenReturn(true);
@@ -131,16 +137,15 @@ class ContentTranslationIT extends BaseIntegrationTest {
                         call ->
                                 ((List<String>) call.getArgument(2))
                                         .stream().map(t -> "አማ: " + t).toList());
-        assertThat(translations.translatePending()).isEqualTo(5);
+        assertThat(translations.translatePending()).isEqualTo(6);
 
         JsonNode second = listing();
         translations.localize(second, "am");
         assertThat(second.at("/content/0/title").asText()).isEqualTo("አማ: Third-floor shop, 64 m²");
         assertThat(second.at("/content/0/city").asText()).isEqualTo("አማ: Hawassa");
         assertThat(second.at("/content/0/amenities/1").asText()).isEqualTo("አማ: Parking");
-        // What was never queued (a name, a link, a code) and a field whose Amharic the seller
-        // typed are left alone.
-        assertThat(second.at("/content/0/name").asText()).isEqualTo("Merit Piassa Shops");
+        // What was never queued (a link, a code) and a field whose Amharic the seller typed are
+        // left alone.
         assertThat(second.at("/content/0/slug").asText()).isEqualTo("third-floor-shop");
         assertThat(second.at("/content/0/status").asText()).isEqualTo("AVAILABLE");
         assertThat(second.at("/content/0/website").asText()).isEqualTo("https://example.com");
@@ -152,7 +157,7 @@ class ContentTranslationIT extends BaseIntegrationTest {
         translations.lookupAndQueue("am", List.of("Two lifts"));
         when(machine.isConfigured()).thenReturn(true);
         when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
-                .thenReturn(List.of("Two lifts"));
+                .thenReturn(List.of("Deux ascenseurs"));
 
         for (int i = 0; i < 5; i++) translations.translatePending();
 
@@ -291,7 +296,27 @@ class ContentTranslationIT extends BaseIntegrationTest {
         // Three batches of 20, 20 and 5: one was set aside by the batch error, the rest are done.
         assertThat(done).isGreaterThanOrEqualTo(25);
         assertThat(translations.waiting()).isEqualTo(45 - done);
+        assertThat(translations.progress())
+                .containsEntry("waiting", (long) (45 - done))
+                .containsEntry("translated", (long) done)
+                .containsEntry("failed", 0L);
         assertThat(calls.get()).isGreaterThanOrEqualTo(4);
+    }
+
+    @Test
+    void aNameTheMachineLeavesInLatinLettersIsSettledAndNotAskedForAgain() {
+        translations.lookupAndQueue("am", List.of("Merit Properties PLC"));
+        when(machine.isConfigured()).thenReturn(true);
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenReturn(List.of("Merit Properties PLC"));
+
+        assertThat(translations.translatePending()).isEqualTo(1);
+        assertThat(translations.progress())
+                .containsEntry("waiting", 0L)
+                .containsEntry("failed", 0L);
+        assertThat(translations.translatePending()).isZero();
+        org.mockito.Mockito.verify(machine, org.mockito.Mockito.times(1))
+                .translate(eq("am"), eq("Amharic"), any(), anyInt());
     }
 
     @Test
@@ -299,7 +324,8 @@ class ContentTranslationIT extends BaseIntegrationTest {
         String text = "A quiet villa with a garden";
         translations.lookupAndQueue("am", List.of(text));
         when(machine.isConfigured()).thenReturn(true);
-        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt())).thenReturn(List.of(text));
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenReturn(List.of("Une villa calme avec jardin"));
         for (int i = 0; i < 5; i++) translations.translatePending();
         assertThat(translations.list("am", "FAILED", "").failed()).isEqualTo(1);
 
