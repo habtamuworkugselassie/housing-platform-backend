@@ -75,6 +75,9 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
     /** A request an admin waits for must answer before the web server gives up on it. */
     private static final int RETRY_TIMEOUT_MS = 50000;
 
+    private static final java.util.function.Supplier<BusinessException> GONE =
+            () -> new BusinessException("This text is no longer listed.");
+
     private final Map<UUID, Long> heldBack = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final Pattern NOT_PROSE =
@@ -650,7 +653,9 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         if (language == null)
             throw new BusinessException("This language is no longer on the list of languages.");
         // Whatever happens next, the text waits again: the background keeps trying it.
-        heldBack.remove(row.getId());
+        // While this request asks, the background leaves the text alone: both asking at once
+        // made the second save fail.
+        heldBack.put(row.getId(), System.currentTimeMillis() + RETRY_TIMEOUT_MS + 10000L);
         row.setStatus(Status.PENDING);
         row.setAttempts(0);
         newTx.executeWithoutResult(tx -> repository.saveAndFlush(row));
@@ -664,6 +669,7 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                             List.of(fresh.getSourceText()),
                             RETRY_TIMEOUT_MS);
         } catch (RuntimeException e) {
+            heldBack.remove(id);
             log.warn("Machine translation failed on a retry: {}", e.getMessage());
             throw new BusinessException(
                     "The translation service did not manage it: "
@@ -672,13 +678,28 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         }
         String t = answer == null || answer.isEmpty() ? null : answer.get(0);
         String why = refusal(fresh.getLocale(), fresh.getSourceText(), t);
+        heldBack.remove(id);
         if (why != null)
             throw new BusinessException(why + " Try again, or type the translation here.");
-        fresh.setTranslatedText(t.trim());
-        fresh.setStatus(Status.DONE);
-        fresh.setOrigin(Origin.MACHINE);
-        fresh.setAttempts(1);
-        return entry(newTx.execute(tx -> repository.saveAndFlush(fresh)));
+        String translated = t.trim();
+        try {
+            return entry(
+                    newTx.execute(
+                            tx -> {
+                                // Read again: the row may have changed while the machine worked.
+                                ContentTranslation now = repository.findById(id).orElseThrow(GONE);
+                                if (now.getStatus() == Status.DONE) return now;
+                                now.setTranslatedText(translated);
+                                now.setStatus(Status.DONE);
+                                now.setOrigin(Origin.MACHINE);
+                                now.setAttempts(1);
+                                return repository.saveAndFlush(now);
+                            }));
+        } catch (org.springframework.dao.OptimisticLockingFailureException e) {
+            // Someone else saved it in the same moment (the background, or an admin's wording):
+            // theirs stands, and it is shown.
+            return entry(newTx.execute(tx -> repository.findById(id).orElseThrow(GONE)));
+        }
     }
 
     @Override

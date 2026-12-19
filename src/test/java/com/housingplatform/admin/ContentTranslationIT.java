@@ -240,6 +240,24 @@ class ContentTranslationIT extends BaseIntegrationTest {
     }
 
     @Test
+    void aRetryStillAnswersWhenTheTextWasSavedWhileTheMachineWorked() {
+        String text = "A corner shop on the ground floor";
+        translations.lookupAndQueue("am", List.of(text));
+        UUID id = repository.findAll().get(0).getId();
+        when(machine.isConfigured()).thenReturn(true);
+        // While the machine works, an admin types the wording (as the background run did in
+        // production): the retry must not fail, and what was saved first stands.
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenAnswer(
+                        call -> {
+                            translations.save(id, "በምድር ቤት ያለ የማዕዘን ሱቅ");
+                            return List.of("የማዕዘን ሱቅ");
+                        });
+
+        assertThat(translations.retry(id).translation()).isEqualTo("በምድር ቤት ያለ የማዕዘን ሱቅ");
+    }
+
+    @Test
     void everythingThatCouldNotBeTranslatedCanBeSentBackToTheMachine() {
         String text = "A quiet villa with a garden";
         translations.lookupAndQueue("am", List.of(text));
