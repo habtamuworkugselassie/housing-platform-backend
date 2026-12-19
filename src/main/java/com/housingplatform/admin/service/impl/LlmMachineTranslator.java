@@ -67,12 +67,30 @@ public class LlmMachineTranslator implements MachineTranslator {
     @Value("${app.content-translation.api-base-url:}")
     private String ownApiBaseUrl;
 
-    @Value("${app.content-translation.model:${app.support-chat.model:gpt-4o-mini}}")
+    /** The model named for translation, if any; otherwise the service's own default below. */
+    @Value("${app.content-translation.model:}")
     private String model;
 
+    /** The model used on translation's own service when none is named. */
+    @Value("${app.content-translation.default-model:gemini-4-helium}")
+    private String ownDefaultModel;
+
+    @Value("${app.support-chat.model:gpt-4o-mini}")
+    private String chatModel;
+
     /**
-     * Translation's own address and key are a pair: with both set it uses them, otherwise the
-     * chat's. One without the other would send a key to a service it does not belong to.
+     * A model belongs to a service: the one named for translation wins; otherwise translation's own
+     * service gets its default, and the chat's service gets the chat's model.
+     */
+    private String model() {
+        if (StringUtils.hasText(model)) return model.trim();
+        return ownService() ? ownDefaultModel : chatModel;
+    }
+
+    /**
+     * Translation's own service is used when it has a key of its own (its address has a default,
+     * Google's Gemini). Without that key it uses the chat's service: a key is never sent to a
+     * service it does not belong to.
      */
     private boolean ownService() {
         return StringUtils.hasText(ownApiKey) && StringUtils.hasText(ownApiBaseUrl);
@@ -88,18 +106,11 @@ public class LlmMachineTranslator implements MachineTranslator {
 
     @PostConstruct
     void logConfig() {
-        boolean half = StringUtils.hasText(ownApiKey) != StringUtils.hasText(ownApiBaseUrl);
-        if (half) {
-            log.warn(
-                    "Content translation: CONTENT_TRANSLATION_API_BASE_URL and"
-                            + " CONTENT_TRANSLATION_API_KEY must both be set; only one is, so the"
-                            + " support chat's service is used.");
-        }
         log.info(
                 "Content translation: service={}, apiBaseUrl={}, model={}, apiKey={}",
                 ownService() ? "its own" : "the support chat's",
                 isConfigured() ? apiBaseUrl() : "none",
-                model,
+                model(),
                 PublicSupportChatServiceImpl.keyHint(isConfigured() ? apiKey() : null));
     }
 
@@ -115,7 +126,7 @@ public class LlmMachineTranslator implements MachineTranslator {
         for (int i = 0; i < texts.size(); i++) input.put(String.valueOf(i + 1), texts.get(i));
 
         Map<String, Object> body = new HashMap<>();
-        body.put("model", model);
+        body.put("model", model());
         body.put(
                 "messages",
                 List.of(

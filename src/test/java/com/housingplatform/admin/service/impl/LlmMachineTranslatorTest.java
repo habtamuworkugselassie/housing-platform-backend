@@ -24,6 +24,7 @@ class LlmMachineTranslatorTest {
     private final AtomicReference<String> chatAuth = new AtomicReference<>();
     private final AtomicReference<String> ownAuth = new AtomicReference<>();
     private final AtomicReference<String> ownBody = new AtomicReference<>();
+    private final AtomicReference<String> chatBody = new AtomicReference<>();
 
     private static final String ANSWER =
             "{\"choices\":[{\"message\":{\"content\":\"{\\\"1\\\":\\\"ሁለት ሊፍቶች\\\"}\"}}]}";
@@ -56,7 +57,7 @@ class LlmMachineTranslatorTest {
 
     @BeforeEach
     void start() throws Exception {
-        chat = server(chatAuth, null);
+        chat = server(chatAuth, chatBody);
         own = server(ownAuth, ownBody);
     }
 
@@ -72,7 +73,9 @@ class LlmMachineTranslatorTest {
         ReflectionTestUtils.setField(t, "chatApiBaseUrl", url(chat));
         ReflectionTestUtils.setField(t, "ownApiKey", ownKey);
         ReflectionTestUtils.setField(t, "ownApiBaseUrl", ownUrl);
-        ReflectionTestUtils.setField(t, "model", "a-model");
+        ReflectionTestUtils.setField(t, "model", "");
+        ReflectionTestUtils.setField(t, "ownDefaultModel", "own-model");
+        ReflectionTestUtils.setField(t, "chatModel", "chat-model");
         return t;
     }
 
@@ -84,7 +87,21 @@ class LlmMachineTranslatorTest {
         assertThat(t.translate("am", "Amharic", List.of("Two lifts"), 5000))
                 .containsExactly("ሁለት ሊፍቶች");
         assertThat(chatAuth.get()).isEqualTo("Bearer chat-key");
+        assertThat(chatBody.get()).contains("\"model\":\"chat-model\"");
         assertThat(ownAuth.get()).isNull();
+    }
+
+    @Test
+    void aModelNamedForTranslationIsUsedOnWhicheverServiceItHas() {
+        LlmMachineTranslator onChat = translator("", "");
+        ReflectionTestUtils.setField(onChat, "model", "named-model");
+        onChat.translate("am", "Amharic", List.of("Two lifts"), 5000);
+        assertThat(chatBody.get()).contains("\"model\":\"named-model\"");
+
+        LlmMachineTranslator onOwn = translator(url(own), "own-key");
+        ReflectionTestUtils.setField(onOwn, "model", "named-model");
+        onOwn.translate("am", "Amharic", List.of("Two lifts"), 5000);
+        assertThat(ownBody.get()).contains("\"model\":\"named-model\"");
     }
 
     @Test
@@ -94,7 +111,8 @@ class LlmMachineTranslatorTest {
         assertThat(t.translate("am", "Amharic", List.of("Two lifts"), 5000))
                 .containsExactly("ሁለት ሊፍቶች");
         assertThat(ownAuth.get()).isEqualTo("Bearer own-key");
-        assertThat(ownBody.get()).contains("\"model\":\"a-model\"").contains("Two lifts");
+        // Each service gets a model it knows: its own default, not the chat's.
+        assertThat(ownBody.get()).contains("\"model\":\"own-model\"").contains("Two lifts");
         assertThat(chatAuth.get()).isNull();
     }
 

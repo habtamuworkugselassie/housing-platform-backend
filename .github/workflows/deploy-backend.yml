@@ -148,9 +148,9 @@ jobs:
     #   SUPPORT_CHAT_MODEL — optional; default gpt-4o-mini if unset
     #   SUPPORT_CHAT_REVEAL_KEY — a Variable; `true` prints the whole AI key in the app's start-up
     #     log, to read back a key that was lost. Delete the variable again after reading.
-    #   CONTENT_TRANSLATION_API_BASE_URL + CONTENT_TRANSLATION_API_KEY — optional, set together with
-    #     CONTENT_TRANSLATION_MODEL: a service of its own for translation instead of the chat's
-    #   CONTENT_TRANSLATION_MODEL — optional; the model that translates typed content (default: the chat's)
+    #   CONTENT_TRANSLATION_API_KEY — optional; a Gemini key gives translation its own service
+    #     (Google's address and a Gemini model are the defaults). Without it, the chat's is used.
+    #   CONTENT_TRANSLATION_MODEL, CONTENT_TRANSLATION_API_BASE_URL — optional overrides of those
     #   The three SUPPORT_CHAT_* and CONTENT_TRANSLATION_MODEL are read from Secrets, or else from
     #   Variables of the same name. Keep the key itself under Secrets: a variable is shown in logs.
     #   CHAPA_SECRET_KEY / CHAPA_WEBHOOK_SECRET — optional while testing (application.yml has test
