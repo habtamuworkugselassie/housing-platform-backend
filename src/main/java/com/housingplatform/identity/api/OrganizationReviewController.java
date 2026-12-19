@@ -41,6 +41,9 @@ public class OrganizationReviewController {
             @Parameter(description = "Organization id", required = true) @PathVariable
                     UUID organizationId,
             @RequestBody ReviewDto reviewDto) {
+        // The reviewer is whoever is signed in, never an id sent with the review: a review cannot
+        // be written in someone else's name, and an app that sends no id is not left anonymous.
+        reviewDto.setUserId(UserContext.getCurrentUserIdOrNull());
         return ResponseEntity.ok(reviewService.createOrganizationReview(organizationId, reviewDto));
     }
 
