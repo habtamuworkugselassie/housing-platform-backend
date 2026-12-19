@@ -159,6 +159,20 @@ class ContentTranslationIT extends BaseIntegrationTest {
     }
 
     @Test
+    void whenTheServiceRefusesTheTextsKeepWaitingHoweverOftenItHappens() {
+        translations.lookupAndQueue("am", List.of("Two lifts"));
+        when(machine.isConfigured()).thenReturn(true);
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenThrow(new IllegalStateException("429 Too Many Requests"));
+
+        for (int i = 0; i < 8; i++) assertThat(translations.translatePending()).isZero();
+
+        // Too many requests is the service's trouble, not the text's: nothing has failed.
+        assertThat(repository.findAll())
+                .allMatch(r -> r.getStatus() == Status.PENDING && r.getAttempts() == 0);
+    }
+
+    @Test
     void withNoTranslationServiceNothingIsTranslatedAndNothingBreaks() {
         translations.lookupAndQueue("am", List.of("Two lifts"));
         when(machine.isConfigured()).thenReturn(false);

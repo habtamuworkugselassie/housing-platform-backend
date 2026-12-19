@@ -477,10 +477,14 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                                 batch.stream().map(ContentTranslation::getSourceText).toList(),
                                 60000);
             } catch (RuntimeException e) {
+                // The service could not be reached or refused (too many requests, no credit).
+                // That says nothing about the texts: they keep waiting and are not counted as
+                // tried, so a busy hour does not mark everything "could not be translated".
                 log.warn(
-                        "Machine translation failed for {} texts: {}",
+                        "Machine translation is not answering ({} texts wait): {}",
                         batch.size(),
                         e.getMessage());
+                return 0;
             }
         }
         int done = 0;
