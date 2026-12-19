@@ -2,6 +2,67 @@
 
 Spring Boot 3.2, PostgreSQL with Flyway. Deployed to production on every merge to `main`.
 
+One product in three repositories: this one, `housing-platform-frontend` (website) and
+`housing_platform_mobile` (app). Most features touch all three; the server goes first. Each has a
+`CLAUDE.md`; read the one of every repository you change.
+
+## Before building anything
+
+These exist because work was built twice or built the wrong way. They come before speed.
+
+1. **Look for it first.** The table below says where things are. If a request sounds like something
+   in it ("messages", "translations", "reports"), open that code before writing any. Say in two or
+   three lines what exists and what is missing, then build only what is missing.
+2. **Ask once when the request can be read two ways**, with the options and a recommendation, before
+   writing code. Do not build one reading and rebuild it after a correction. A request that is
+   clear is not a reason to ask.
+3. **Nothing the owner may want to change is a list in code.** No list of fields, entities,
+   endpoints, languages or record types. Read them from the entities (JPA metamodel) or from a
+   setting an admin edits. A new entity or field must need no change elsewhere.
+4. **Put code where its kind already lives.** No new top-level package under `com.housingplatform`
+   without asking: admin-managed things go in `admin` (translations are there).
+5. **Do the whole job in one pass:** server, website, app, tests, the Amharic, the docs. State what
+   was not done or not verified in the last lines of the reply.
+6. **Keep it short.** No restating the request, no narrating steps. Run the tests of what changed
+   while working and the full suite once before pushing.
+
+## Where things already are
+
+| Need | Use this, do not write another |
+|---|---|
+| The site's own text in Amharic | `admin` `UiTranslation*`: an admin types it; served at `/public/translations/{locale}` |
+| Typed content in Amharic (titles, descriptions) | `admin` `ContentTranslation*`. Fields come from the entities (`Entity.attribute`), all off until an admin switches them on; languages and timing are settings. `ContentTranslationEntityListener` queues on save, `ContentLocalizationAdvice` replaces on a read carrying `X-Content-Language`. Never for the portals, an account's own data or private writing |
+| Asking an AI service | The support chat's settings (`app.support-chat.*`, any OpenAI-compatible API). `LlmMachineTranslator` shows the call |
+| A private question to a company | `enquiry` (`ListingEnquiry`): `/enquiries`, `/enquiries/received`, `/enquiries/mine`; the sender's account is kept when signed in |
+| A chat between a buyer and an agent | `property` `PropertyConversation`: `/property-conversations`. Not the same as an enquiry |
+| A public rating | `property` `Review` for a property or a company; the reviewer is always the signed-in account. `/reviews/mine` is the company's own list |
+| Reporting content | `moderation` `ContentReport`: `/reports`, `/admin/reports` |
+| The signed-in user and their company | `UserContext`, `OrganizationService.getCurrentUserOrganization()` |
+| Who may call an endpoint | `@AuthPolicyScope` on the controller or method |
+| Stored files | `MediaStorageService` (see below) |
+| Money | The ledger (see below) |
+| Public addresses and slugs | `shared.seo.PublicPaths`, `OrganizationSlugListener` |
+
+Add a row when you add something another task could rebuild.
+
+## Checks that are easy to get wrong
+
+- Unit tests only: `mvn test`. Integration tests are named `*IT` and run only when named:
+  `mvn test -Dtest='*IT,*Test' -Dsurefire.failIfNoSpecifiedTests=false`. Run all of them when a
+  change touches every request or every save (an advice, a filter, an entity listener).
+- After moving or renaming a migration or a class, `mvn clean` first: stale files in `target` cause
+  "more than one migration with version N".
+- A Postgres built from the migrations: create an empty database with the `vector` extension, then
+  run the test with `-Dspring.datasource.url=jdbc:postgresql://localhost:5432/<db>`,
+  `-Dspring.flyway.enabled=true`, `-Dspring.jpa.hibernate.ddl-auto=none` and the PostgreSQL dialect.
+  Tests that assume an empty database (`MarketSampleDataIT`, one case of `ConfirmedSponsorSeedIT`)
+  fail there and are not a regression.
+- The next migration number is one above the highest in `db/migration` **on `main` and on the
+  branch**. Never edit a migration that is on `main`.
+- A test that saves in a new transaction needs `@Transactional(propagation = NOT_SUPPORTED)` and its
+  own clean-up, or `BaseIntegrationTest`'s transaction hides the rows.
+- The company's registered name is **Dream Team Trading PLC**.
+
 ## Things that have gone wrong before
 
 - **Tests run on H2 with `ddl-auto`, production runs the Flyway schema.** They differ: production has
@@ -46,6 +107,7 @@ The owner's rules for `ConfirmedSponsorSeedServiceImpl` and `seed/confirmed-spon
 ## How to work here
 
 - **Research before changing**, and reuse what exists: if a service already does it, call it.
+- When the owner states a rule or corrects a decision, write it in this file in the same change.
 - Run `mvn spotless:apply` and the affected tests before pushing.
 - Do not open a pull request unless asked, and never merge one: the owner merges.
 - Do not send email to a partner or a bank from a test, a seed or a script.
