@@ -51,7 +51,7 @@ class ApplicationReservationServiceTest {
 
     @BeforeEach
     void setUp() {
-        org = Organization.builder().name("Dream Teams Trading PLC").build();
+        org = Organization.builder().name("Dream Team Trading PLC").build();
         org.setId(UUID.randomUUID());
         pkg =
                 Sponsorship.builder()
@@ -118,7 +118,7 @@ class ApplicationReservationServiceTest {
         assertThat(r.outstanding()).isEqualByComparingTo("0");
         assertThat(r.getOrganization()).isSameAs(org);
         assertThat(r.getPackageName()).isEqualTo("Exclusive Sponsor");
-        assertThat(r.getCompany()).isEqualTo("Dream Teams Trading PLC");
+        assertThat(r.getCompany()).isEqualTo("Dream Team Trading PLC");
         assertThat(r.getContactName()).isEqualTo("Habtamu Worku");
         assertThat(r.getEmail()).isEqualTo("owner@example.com");
         assertThat(r.getSource()).isEqualTo(ApplicationReservationServiceImpl.SOURCE_ADMIN_GRANT);

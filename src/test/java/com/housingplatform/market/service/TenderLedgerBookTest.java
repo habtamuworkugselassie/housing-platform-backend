@@ -33,7 +33,7 @@ class TenderLedgerBookTest {
 
     @Test
     void anAwardIsAMemoEntryLinkedToTheTenderTheWinningBidAndTheProject() {
-        Organization developer = org("Dream Teams");
+        Organization developer = org("Dream Team");
         Organization bidder = org("Gemishu Construction");
         TenderBid bid =
                 TenderBid.builder()
@@ -62,7 +62,7 @@ class TenderLedgerBookTest {
                             assertThat(p.purpose()).isEqualTo(EntryPurpose.TENDER);
                             assertThat(p.amount()).isEqualByComparingTo("48000000");
                             assertThat(p.orderReference()).isEqualTo("TND-2026-0007");
-                            assertThat(p.payer().name()).isEqualTo("Dream Teams");
+                            assertThat(p.payer().name()).isEqualTo("Dream Team");
                             assertThat(p.payee().name()).isEqualTo("Gemishu Construction");
                             assertThat(p.links())
                                     .extracting(l -> l.type())

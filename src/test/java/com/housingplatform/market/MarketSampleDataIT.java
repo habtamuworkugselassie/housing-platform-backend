@@ -174,12 +174,12 @@ class MarketSampleDataIT extends BaseIntegrationTest {
     }
 
     @Test
-    void developerDemoGivesDreamTeamsProjectsBillsAndSupplierOrdersAndRemovesCleanly() {
+    void developerDemoGivesDreamTeamProjectsBillsAndSupplierOrdersAndRemovesCleanly() {
         sample.seed();
         Organization dev =
                 organizations.save(
                         Organization.builder()
-                                .name("Dream Teams Trading PLC")
+                                .name("Dream Team Trading PLC")
                                 .registrationNumber("DTT-" + java.util.UUID.randomUUID())
                                 .type(Organization.OrganizationType.REAL_ESTATE_COMPANY)
                                 .status(Organization.OrganizationStatus.APPROVED)

@@ -111,7 +111,7 @@ class PurchaseDepositServiceImplTest {
                         .blocksCompletion(true)
                         .issuedAt(LocalDateTime.now())
                         .buyerUserId(buyerId)
-                        .providerName("Dream Teams Trading PLC")
+                        .providerName("Dream Team Trading PLC")
                         .build();
         order.getAgreements().add(a);
     }

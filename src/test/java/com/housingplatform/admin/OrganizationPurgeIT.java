@@ -200,7 +200,7 @@ class OrganizationPurgeIT extends BaseIntegrationTest {
     void theOrganizerCannotBeDeleted() {
         Organization dt =
                 organizations.findAll().stream()
-                        .filter(o -> o.getName().equalsIgnoreCase("Dream Teams Trading PLC"))
+                        .filter(o -> o.getName().equalsIgnoreCase("Dream Team Trading PLC"))
                         .findFirst()
                         .orElse(null);
         if (dt == null) return;

@@ -34,7 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class OrganizationPurgeServiceImpl implements OrganizationPurgeService {
 
     /** The organizer runs the platform: deleting it would break the expo itself. */
-    static final String ORGANIZER = "Dream Teams Trading PLC";
+    static final String ORGANIZER = "Dream Team Trading PLC";
 
     private static final int CHUNK = 400;
 
