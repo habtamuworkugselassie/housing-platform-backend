@@ -1,8 +1,8 @@
-package com.housingplatform.translation.service.impl;
+package com.housingplatform.admin.service.impl;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.housingplatform.translation.service.MachineTranslator;
+import com.housingplatform.admin.service.MachineTranslator;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;

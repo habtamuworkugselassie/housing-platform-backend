@@ -1,6 +1,6 @@
-package com.housingplatform.translation.repository;
+package com.housingplatform.admin.repository;
 
-import com.housingplatform.translation.domain.UiTranslation;
+import com.housingplatform.admin.domain.UiTranslation;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

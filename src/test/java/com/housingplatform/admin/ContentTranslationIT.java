@@ -1,4 +1,4 @@
-package com.housingplatform.translation;
+package com.housingplatform.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -11,13 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.housingplatform.BaseIntegrationTest;
+import com.housingplatform.admin.domain.ContentTranslation;
+import com.housingplatform.admin.domain.ContentTranslation.Status;
+import com.housingplatform.admin.repository.ContentTranslationRepository;
+import com.housingplatform.admin.service.ContentTranslationService;
+import com.housingplatform.admin.service.MachineTranslator;
 import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.repository.MarketCategoryRepository;
-import com.housingplatform.translation.domain.ContentTranslation;
-import com.housingplatform.translation.domain.ContentTranslation.Status;
-import com.housingplatform.translation.repository.ContentTranslationRepository;
-import com.housingplatform.translation.service.ContentTranslationService;
-import com.housingplatform.translation.service.MachineTranslator;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;

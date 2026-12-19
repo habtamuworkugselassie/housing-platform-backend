@@ -1,10 +1,10 @@
-package com.housingplatform.translation.api;
+package com.housingplatform.admin.api;
 
+import com.housingplatform.admin.dto.ContentTranslationDtos.ContentEntry;
+import com.housingplatform.admin.dto.ContentTranslationDtos.ContentList;
+import com.housingplatform.admin.dto.ContentTranslationDtos.ContentSaveRequest;
+import com.housingplatform.admin.service.ContentTranslationService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
-import com.housingplatform.translation.dto.ContentTranslationDtos.ContentEntry;
-import com.housingplatform.translation.dto.ContentTranslationDtos.ContentList;
-import com.housingplatform.translation.dto.ContentTranslationDtos.ContentSaveRequest;
-import com.housingplatform.translation.service.ContentTranslationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.UUID;

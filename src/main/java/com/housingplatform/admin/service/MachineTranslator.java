@@ -1,4 +1,4 @@
-package com.housingplatform.translation.service;
+package com.housingplatform.admin.service;
 
 import java.util.List;
 

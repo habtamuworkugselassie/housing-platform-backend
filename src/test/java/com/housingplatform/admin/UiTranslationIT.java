@@ -1,4 +1,4 @@
-package com.housingplatform.translation;
+package com.housingplatform.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.housingplatform.BaseIntegrationTest;
+import com.housingplatform.admin.service.UiTranslationService;
 import com.housingplatform.shared.exception.BusinessException;
-import com.housingplatform.translation.service.UiTranslationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;

@@ -1,4 +1,4 @@
-package com.housingplatform.translation.api;
+package com.housingplatform.admin.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,8 +1,8 @@
-package com.housingplatform.translation.api;
+package com.housingplatform.admin.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.housingplatform.translation.service.ContentTranslationService;
+import com.housingplatform.admin.service.ContentTranslationService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

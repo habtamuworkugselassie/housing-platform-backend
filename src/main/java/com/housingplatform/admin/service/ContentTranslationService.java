@@ -1,8 +1,8 @@
-package com.housingplatform.translation.service;
+package com.housingplatform.admin.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.housingplatform.translation.dto.ContentTranslationDtos.ContentEntry;
-import com.housingplatform.translation.dto.ContentTranslationDtos.ContentList;
+import com.housingplatform.admin.dto.ContentTranslationDtos.ContentEntry;
+import com.housingplatform.admin.dto.ContentTranslationDtos.ContentList;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;

@@ -1,4 +1,4 @@
-package com.housingplatform.translation.domain;
+package com.housingplatform.admin.domain;
 
 import com.housingplatform.shared.domain.BaseEntity;
 import jakarta.persistence.*;

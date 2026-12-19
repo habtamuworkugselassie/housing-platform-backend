@@ -1,6 +1,6 @@
-package com.housingplatform.translation.service;
+package com.housingplatform.admin.service;
 
-import com.housingplatform.translation.dto.UiTranslationDtos.Entry;
+import com.housingplatform.admin.dto.UiTranslationDtos.Entry;
 import java.util.List;
 import java.util.Map;
 

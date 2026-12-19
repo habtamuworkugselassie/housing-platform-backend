@@ -1,6 +1,6 @@
-package com.housingplatform.translation.repository;
+package com.housingplatform.admin.repository;
 
-import com.housingplatform.translation.domain.ContentTranslation;
+import com.housingplatform.admin.domain.ContentTranslation;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

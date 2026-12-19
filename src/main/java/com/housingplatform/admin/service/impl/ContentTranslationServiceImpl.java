@@ -1,17 +1,17 @@
-package com.housingplatform.translation.service.impl;
+package com.housingplatform.admin.service.impl;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.housingplatform.admin.domain.ContentTranslation;
+import com.housingplatform.admin.domain.ContentTranslation.Origin;
+import com.housingplatform.admin.domain.ContentTranslation.Status;
+import com.housingplatform.admin.dto.ContentTranslationDtos.ContentEntry;
+import com.housingplatform.admin.dto.ContentTranslationDtos.ContentList;
+import com.housingplatform.admin.repository.ContentTranslationRepository;
+import com.housingplatform.admin.service.ContentTranslationService;
+import com.housingplatform.admin.service.MachineTranslator;
 import com.housingplatform.shared.exception.BusinessException;
-import com.housingplatform.translation.domain.ContentTranslation;
-import com.housingplatform.translation.domain.ContentTranslation.Origin;
-import com.housingplatform.translation.domain.ContentTranslation.Status;
-import com.housingplatform.translation.dto.ContentTranslationDtos.ContentEntry;
-import com.housingplatform.translation.dto.ContentTranslationDtos.ContentList;
-import com.housingplatform.translation.repository.ContentTranslationRepository;
-import com.housingplatform.translation.service.ContentTranslationService;
-import com.housingplatform.translation.service.MachineTranslator;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
