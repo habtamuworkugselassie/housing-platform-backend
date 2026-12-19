@@ -230,8 +230,9 @@ app:
       password: ${OUTREACH_IMAP_PASSWORD:}
   # Amharic for what people typed in English (titles, descriptions, addresses). It is translated
   # by machine through the same service as the support chat below; with no key there, nothing is
-  # translated and readers see the English. The languages, the kinds of text and when the machine
-  # is asked are set by an admin under Settings > Translations, not here.
+  # translated and readers see the English. The languages, which entity fields are translated
+  # (read from the entities; all off until an admin switches them on) and when the machine is
+  # asked are set under Settings > Translations, not here.
   content-translation:
     enabled: ${CONTENT_TRANSLATION_ENABLED:true}
     model: ${CONTENT_TRANSLATION_MODEL:${SUPPORT_CHAT_MODEL:${OPENAI_MODEL:gpt-4o-mini}}}

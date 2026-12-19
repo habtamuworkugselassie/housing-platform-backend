@@ -14,6 +14,10 @@ import com.housingplatform.admin.service.ContentTranslationService;
 import com.housingplatform.admin.service.MachineTranslator;
 import com.housingplatform.shared.exception.BusinessException;
 import jakarta.annotation.PreDestroy;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.metamodel.Attribute;
+import jakarta.persistence.metamodel.EntityType;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -21,9 +25,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -67,6 +73,11 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
 
     /** Texts a reader's request is translating right now: a second reader does not ask again. */
     private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
+
+    /** Text of entity fields saved since the last time it was queued. */
+    private final Queue<String> saved = new ConcurrentLinkedQueue<>();
+
+    @PersistenceContext private EntityManager entityManager;
 
     private final AtomicBoolean draining = new AtomicBoolean();
     private final ExecutorService worker =
@@ -130,10 +141,14 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
 
     @Override
     public Map<String, String> lookupAndQueue(String locale, Collection<String> texts) {
+        return lookup(locale, texts, true);
+    }
+
+    private Map<String, String> lookup(String locale, Collection<String> texts, boolean queueNew) {
         Map<String, String> out = new HashMap<>();
         if (!supports(locale) || texts == null || texts.isEmpty()) return out;
         String l = locale.trim();
-        List<ContentTranslation> waiting = find(l, texts, out);
+        List<ContentTranslation> waiting = find(l, texts, out, queueNew);
         if (waiting.isEmpty()) return out;
         if (config.translateOnRead() && machine.isConfigured()) translateNow(l, waiting, out);
         translateSoon();
@@ -145,7 +160,7 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
      * the rows that still wait for the machine.
      */
     private List<ContentTranslation> find(
-            String locale, Collection<String> texts, Map<String, String> known) {
+            String locale, Collection<String> texts, Map<String, String> known, boolean queueNew) {
         Map<String, String> byHash = new LinkedHashMap<>();
         for (String text : texts) {
             if (!translatable(text)) continue;
@@ -166,6 +181,7 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                 waiting.add(row);
             }
         }
+        if (!queueNew) return waiting;
         // What is left has never been seen: it waits for the machine. Two readers can ask for the
         // same text at once; the second insert is refused by the unique key and that is fine.
         byHash.forEach(
@@ -250,7 +266,8 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         Map<String, List<Consumer<String>>> targets = new LinkedHashMap<>();
         collect(body, l, (text, setter) -> add(targets, text, setter));
         if (targets.isEmpty()) return;
-        Map<String, String> known = lookupAndQueue(l, targets.keySet());
+        // Only text queued from an entity field is known; the rest of the response is not touched.
+        Map<String, String> known = lookup(l, targets.keySet(), false);
         known.forEach(
                 (source, translated) ->
                         targets.getOrDefault(source, List.of())
@@ -258,19 +275,101 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
     }
 
     @Override
-    public void queueSaved(JsonNode body) {
-        if (body == null || !enabled || !config.translateOnSave()) return;
-        boolean queued = false;
-        for (String locale : config.languages().keySet()) {
-            Map<String, List<Consumer<String>>> targets = new LinkedHashMap<>();
-            collect(body, locale, (text, setter) -> add(targets, text, setter));
-            if (targets.isEmpty()) continue;
-            queued |= !find(locale, targets.keySet(), new HashMap<>()).isEmpty();
-        }
-        if (queued) translateSoon();
+    public void textsSaved(Collection<String> texts) {
+        if (texts == null || texts.isEmpty() || !enabled || !config.translateOnSave()) return;
+        saved.addAll(texts);
+        if (!background) return;
+        worker.execute(this::drainSaved);
     }
 
-    /** Walks a response and hands over every piece of typed text in a field that is switched on. */
+    /** Queues what was saved since the last time, for every language, and asks the machine. */
+    public void drainSaved() {
+        List<String> texts = new ArrayList<>();
+        for (String t = saved.poll(); t != null; t = saved.poll()) texts.add(t);
+        if (texts.isEmpty()) return;
+        try {
+            if (queueForEveryLanguage(texts) > 0) translateSoon();
+        } catch (RuntimeException e) {
+            log.warn("Could not queue saved text for translation: {}", e.getMessage());
+        }
+    }
+
+    private int queueForEveryLanguage(Collection<String> texts) {
+        int waiting = 0;
+        for (String locale : config.languages().keySet()) {
+            waiting += find(locale, texts, new HashMap<>(), true).size();
+        }
+        return waiting;
+    }
+
+    @Override
+    public void queueExistingSoon() {
+        if (!background || !enabled) return;
+        worker.execute(
+                () -> {
+                    try {
+                        queueExisting();
+                    } catch (RuntimeException e) {
+                        log.warn(
+                                "Could not queue existing text for translation: {}",
+                                e.getMessage());
+                    }
+                    translateSoon();
+                });
+    }
+
+    @Override
+    public int queueExisting() {
+        if (!enabled) return 0;
+        int waiting = 0;
+        for (String field : config.enabledFields()) {
+            int dot = field.indexOf('.');
+            String entity = field.substring(0, dot);
+            String attribute = field.substring(dot + 1);
+            try {
+                List<String> values = newTx.execute(tx -> valuesOf(entity, attribute));
+                for (int from = 0; from < values.size(); from += 200) {
+                    waiting +=
+                            queueForEveryLanguage(
+                                    values.subList(from, Math.min(values.size(), from + 200)));
+                }
+            } catch (RuntimeException e) {
+                log.warn("Could not read {} for translation: {}", field, e.getMessage());
+            }
+        }
+        return waiting;
+    }
+
+    /** Every different value a text field of an entity holds. The names come from the entities. */
+    private List<String> valuesOf(String entity, String attribute) {
+        EntityType<?> type =
+                entityManager.getMetamodel().getEntities().stream()
+                        .filter(e -> e.getName().equals(entity))
+                        .findFirst()
+                        .orElse(null);
+        if (type == null) return List.of();
+        Attribute<?, ?> a;
+        try {
+            a = type.getAttribute(attribute);
+        } catch (IllegalArgumentException e) {
+            return List.of();
+        }
+        String query =
+                a.isCollection()
+                        ? "SELECT DISTINCT v FROM " + entity + " e JOIN e." + attribute + " v"
+                        : "SELECT DISTINCT e."
+                                + attribute
+                                + " FROM "
+                                + entity
+                                + " e WHERE e."
+                                + attribute
+                                + " IS NOT NULL";
+        return entityManager.createQuery(query, String.class).getResultList().stream()
+                .filter(ContentTranslationServiceImpl::translatable)
+                .toList();
+    }
+
+    /** Walks a response and hands over every piece of prose in it. */
     private void collect(JsonNode node, String locale, BiConsumer<String, Consumer<String>> found) {
         if (node instanceof ObjectNode object) {
             List<String> names = new ArrayList<>();
@@ -279,28 +378,23 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                 JsonNode value = object.get(name);
                 if (value.isTextual()) {
                     String text = value.asText();
-                    if (translatable(text)
-                            && config.fieldEnabled(name, text)
-                            && !hasOwn(object, name, locale))
+                    if (translatable(text) && !hasOwn(object, name, locale))
                         found.accept(text, t -> object.put(name, t));
-                    continue;
-                }
-                if (value instanceof ArrayNode array
-                        && !array.isEmpty()
-                        && array.get(0).isTextual()) {
-                    for (int i = 0; i < array.size(); i++) {
-                        if (!array.get(i).isTextual()) continue;
-                        String text = array.get(i).asText();
-                        if (!translatable(text) || !config.fieldEnabled(name, text)) continue;
-                        int at = i;
-                        found.accept(text, t -> array.set(at, t));
-                    }
                     continue;
                 }
                 collect(value, locale, found);
             }
         } else if (node instanceof ArrayNode array) {
-            array.forEach(item -> collect(item, locale, found));
+            for (int i = 0; i < array.size(); i++) {
+                JsonNode item = array.get(i);
+                if (item.isTextual()) {
+                    int at = i;
+                    if (translatable(item.asText()))
+                        found.accept(item.asText(), t -> array.set(at, t));
+                } else {
+                    collect(item, locale, found);
+                }
+            }
         }
     }
 

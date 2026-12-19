@@ -45,26 +45,4 @@ class ContentLocalizationAdviceTest {
         }
         assertThat(ContentLocalizationAdvice.localizable(null)).isFalse();
     }
-
-    @Test
-    void aSavedRecordIsTranslatedAtOnceButPrivateWritingIsNeverSentToTheMachine() {
-        assertThat(ContentLocalizationAdvice.authored("/api/v1/seller/listings")).isTrue();
-        assertThat(ContentLocalizationAdvice.authored("/api/v1/properties/3")).isTrue();
-        assertThat(ContentLocalizationAdvice.authored("/api/v1/developer/tenders")).isTrue();
-        assertThat(ContentLocalizationAdvice.authored("/api/v1/organizations/9")).isTrue();
-        for (String path :
-                new String[] {
-                    "/api/v1/enquiries",
-                    "/api/v1/market/orders",
-                    "/api/v1/market/quotes",
-                    "/api/v1/bids",
-                    "/api/v1/auth/login",
-                    "/api/v1/organizations/9/users",
-                    "/api/v1/properties/3/documents",
-                    "/api/v1/property-conversations/2/messages",
-                    "/api/v1/purchase-orders"
-                }) {
-            assertThat(ContentLocalizationAdvice.authored(path)).as(path).isFalse();
-        }
-    }
 }

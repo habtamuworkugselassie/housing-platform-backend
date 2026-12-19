@@ -9,15 +9,24 @@ import com.housingplatform.admin.repository.ContentTranslationFieldRepository;
 import com.housingplatform.admin.repository.ContentTranslationSettingsRepository;
 import com.housingplatform.admin.service.ContentTranslationConfig;
 import com.housingplatform.shared.exception.BusinessException;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.metamodel.Attribute;
+import jakarta.persistence.metamodel.EntityType;
+import jakarta.persistence.metamodel.PluralAttribute;
+import jakarta.persistence.metamodel.SingularAttribute;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -32,19 +41,7 @@ public class ContentTranslationConfigImpl implements ContentTranslationConfig {
 
     private static final Pattern CODE = Pattern.compile("^[a-z]{2,3}(-[A-Za-z]{2,4})?$");
 
-    /**
-     * The first guess for a field nobody has decided on: a name (of a person, a company, a
-     * building, a file), a code or an address of a page is not prose to translate. A category's or
-     * label's English name ({@code nameEn}) is.
-     */
-    private static final Pattern NOT_PROSE_FIELD =
-            Pattern.compile(
-                    "(?i)^(.*name|brand|slug|reference|.*ref|email|.*email|phone.*|.*phone|website"
-                            + "|.*url|.*uri|.*path|.*link|code|.*code|key|.*key|id|.*id|token.*"
-                            + "|status|.*status|type|.*type|kind|role.*|currency|locale|language"
-                            + "|sku|model|username|password|.*number|.*hash|.*mime.*|contenttype"
-                            + "|options|tags|createdby|updatedby|signature.*|.*by)$");
-
+    private final EntityManagerFactory entityManagerFactory;
     private final ContentTranslationSettingsRepository settingsRepository;
     private final ContentTranslationFieldRepository fieldRepository;
     private final TransactionTemplate newTx;
@@ -53,11 +50,14 @@ public class ContentTranslationConfigImpl implements ContentTranslationConfig {
     private volatile Map<String, String> languages;
     private final Map<String, Boolean> fields = new ConcurrentHashMap<>();
     private volatile boolean fieldsLoaded;
+    private volatile Set<String> entityFields = Set.of();
 
     public ContentTranslationConfigImpl(
             ContentTranslationSettingsRepository settingsRepository,
             ContentTranslationFieldRepository fieldRepository,
+            EntityManagerFactory entityManagerFactory,
             PlatformTransactionManager txManager) {
+        this.entityManagerFactory = entityManagerFactory;
         this.settingsRepository = settingsRepository;
         this.fieldRepository = fieldRepository;
         this.newTx = new TransactionTemplate(txManager);
@@ -119,50 +119,77 @@ public class ContentTranslationConfigImpl implements ContentTranslationConfig {
         return row().isTranslateOnRead();
     }
 
-    static boolean guess(String name) {
-        if (name.endsWith("NameEn") || name.equals("nameEn") || name.equals("labelEn")) return true;
-        return !NOT_PROSE_FIELD.matcher(name).matches();
+    /** Every text field of every entity, as {@code Entity.attribute}, read from the entities. */
+    Set<String> entityTextFields() {
+        Set<String> out = new TreeSet<>();
+        for (EntityType<?> entity : entityManagerFactory.getMetamodel().getEntities()) {
+            Class<?> type = entity.getJavaType();
+            // The translations themselves are not content to translate.
+            if (type == null
+                    || type.getPackageName().startsWith("com.housingplatform.admin.domain"))
+                continue;
+            for (Attribute<?, ?> attribute : entity.getAttributes()) {
+                boolean text;
+                if (attribute instanceof SingularAttribute<?, ?> one) {
+                    text = one.getJavaType() == String.class && !one.isId() && !one.isVersion();
+                } else {
+                    text =
+                            attribute instanceof PluralAttribute<?, ?, ?> many
+                                    && many.getElementType().getJavaType() == String.class;
+                }
+                if (text) out.add(entity.getName() + "." + attribute.getName());
+            }
+        }
+        return out;
     }
 
-    private void loadFields() {
+    /** Reads the list an admin keeps and adds the fields the entities have gained since. */
+    @EventListener(ApplicationReadyEvent.class)
+    public void loadFields() {
         if (fieldsLoaded) return;
         synchronized (fields) {
             if (fieldsLoaded) return;
+            Set<String> now = entityTextFields();
             newTx.executeWithoutResult(
-                    tx ->
-                            fieldRepository
-                                    .findAll()
-                                    .forEach(f -> fields.put(f.getName(), f.isEnabled())));
+                    tx -> {
+                        fieldRepository
+                                .findAll()
+                                .forEach(f -> fields.put(f.getName(), f.isEnabled()));
+                        List<ContentTranslationField> added = new ArrayList<>();
+                        for (String name : now) {
+                            if (fields.containsKey(name)) continue;
+                            // No field is named in code: a new one is listed switched off,
+                            // and an admin decides.
+                            boolean enabled = false;
+                            fields.put(name, enabled);
+                            added.add(
+                                    ContentTranslationField.builder()
+                                            .name(name)
+                                            .enabled(enabled)
+                                            .build());
+                        }
+                        fieldRepository.saveAllAndFlush(added);
+                    });
+            entityFields = now;
             fieldsLoaded = true;
         }
     }
 
     @Override
-    public boolean fieldEnabled(String name, String sample) {
-        if (name == null || name.isBlank() || name.length() > 120) return false;
+    public boolean fieldEnabled(String entity, String attribute) {
+        // Not ready yet (the application is still starting): nothing is translated.
+        return fieldsLoaded && Boolean.TRUE.equals(fields.get(entity + "." + attribute));
+    }
+
+    @Override
+    public Set<String> enabledFields() {
         loadFields();
-        Boolean known = fields.get(name);
-        if (known != null) return known;
-        boolean enabled = guess(name);
-        if (fields.putIfAbsent(name, enabled) == null) {
-            String shown =
-                    sample == null
-                            ? null
-                            : sample.length() > 300 ? sample.substring(0, 300) : sample;
-            try {
-                newTx.executeWithoutResult(
-                        tx ->
-                                fieldRepository.saveAndFlush(
-                                        ContentTranslationField.builder()
-                                                .name(name)
-                                                .enabled(enabled)
-                                                .sampleText(shown)
-                                                .build()));
-            } catch (RuntimeException e) {
-                log.debug("Content field already recorded: {}", name);
-            }
-        }
-        return fields.get(name);
+        Set<String> out = new TreeSet<>();
+        fields.forEach(
+                (name, enabled) -> {
+                    if (enabled && entityFields.contains(name)) out.add(name);
+                });
+        return out;
     }
 
     @Override
@@ -213,7 +240,11 @@ public class ContentTranslationConfigImpl implements ContentTranslationConfig {
         return newTx.execute(
                 tx ->
                         fieldRepository.findAll().stream()
-                                .sorted(Comparator.comparing(ContentTranslationField::getName))
+                                .filter(f -> entityFields.contains(f.getName()))
+                                .sorted(
+                                        Comparator.comparing(ContentTranslationField::isEnabled)
+                                                .reversed()
+                                                .thenComparing(ContentTranslationField::getName))
                                 .map(
                                         f ->
                                                 new FieldEntry(

@@ -22,19 +22,31 @@ public interface ContentTranslationService {
 
     /**
      * The known translations of these texts (English to translation). A text with none yet is
-     * translated on the spot when that is switched on and there is time; otherwise it is queued and
-     * left out, so the reader sees the English until it is ready.
+     * queued; it is translated on the spot when that is switched on and there is time, and
+     * otherwise left out, so the reader sees the English until it is ready.
      */
     Map<String, String> lookupAndQueue(String locale, Collection<String> texts);
 
-    /** Replaces the typed text in a response by its translation, where one is known. */
+    /**
+     * Replaces typed text in a response by its translation. Only text that came from an entity
+     * field an admin switched on is known here, so nothing else in the response changes.
+     */
     void localize(JsonNode body, String locale);
 
     /**
-     * A record was just created or edited: its text is queued for every language and the machine is
-     * asked at once, in the background, so it is ready before a reader opens it.
+     * Text of an entity field that is switched on was just saved (a property's title, say). It is
+     * queued for every language and the machine is asked at once, in the background.
      */
-    void queueSaved(JsonNode body);
+    void textsSaved(Collection<String> texts);
+
+    /** Queues, for every language, the text the switched-on entity fields hold today. */
+    int queueExisting();
+
+    /**
+     * {@link #queueExisting()} and then the machine, in the background: after a field or a language
+     * is added.
+     */
+    void queueExistingSoon();
 
     /** Translates a batch of the waiting rows; returns how many were done. */
     int translatePending();

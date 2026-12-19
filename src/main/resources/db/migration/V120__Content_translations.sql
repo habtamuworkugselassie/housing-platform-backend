@@ -40,8 +40,9 @@ CREATE TABLE IF NOT EXISTS content_translation_settings (
     version BIGINT NOT NULL DEFAULT 0
 );
 
--- Every kind of text the public pages read (a field of a response: title, description, city...),
--- found by itself the first time it is seen. An admin switches a field on or off.
+-- The text fields of the entities, as Entity.attribute (Property.title, Building.description).
+-- The application reads them from the entities and lists each one here, switched off; a new
+-- entity or field appears by itself. An admin switches a field on to have it translated.
 CREATE TABLE IF NOT EXISTS content_translation_field (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(120) NOT NULL,

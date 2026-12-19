@@ -6,8 +6,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What is translated and how, as an admin set it: the languages, the kinds of text (fields), and
- * when the machine is asked. Nothing of this is fixed in code.
+ * What is translated and how, as an admin set it: the languages, the text fields of the entities
+ * (read from the entities: {@code Property.title}, {@code Building.description}), and when the
+ * machine is asked.
  */
 public interface ContentTranslationConfig {
 
@@ -19,10 +20,13 @@ public interface ContentTranslationConfig {
     boolean translateOnRead();
 
     /**
-     * Whether text in this field of a response is translated. A field seen for the first time is
-     * recorded with a guess from its name (a name, a code or an address of a page is left alone).
+     * Whether this text field of an entity is translated ({@code Property}, {@code title}). The
+     * fields are read from the entities themselves; an admin switches each on or off.
      */
-    boolean fieldEnabled(String name, String sample);
+    boolean fieldEnabled(String entity, String attribute);
+
+    /** The entity fields switched on, as {@code Entity.attribute}. */
+    java.util.Set<String> enabledFields();
 
     SettingsEntry settings();
 

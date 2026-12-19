@@ -20,8 +20,10 @@ import com.housingplatform.admin.repository.ContentTranslationRepository;
 import com.housingplatform.admin.service.ContentTranslationConfig;
 import com.housingplatform.admin.service.ContentTranslationService;
 import com.housingplatform.admin.service.MachineTranslator;
+import com.housingplatform.admin.service.impl.ContentTranslationServiceImpl;
 import com.housingplatform.market.domain.MarketCategory;
 import com.housingplatform.market.repository.MarketCategoryRepository;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -31,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,27 +55,38 @@ class ContentTranslationIT extends BaseIntegrationTest {
     @Autowired MockMvc mockMvc;
     @MockBean MachineTranslator machine;
 
-    private UUID categoryId;
+    private final List<UUID> created = new ArrayList<>();
 
     @BeforeEach
     void empty() {
         repository.deleteAll();
         config.saveSettings(new SettingsEntry(List.of(new Language("am", "Amharic")), true, true));
-        config.fields()
-                .forEach(
-                        f ->
-                                config.setField(
-                                        f.name(),
-                                        !f.name().equals("name")
-                                                && !f.name().equals("slug")
-                                                && !f.name().equals("status")
-                                                && !f.name().equals("website")));
+        config.fields().stream()
+                .filter(f -> f.enabled())
+                .forEach(f -> config.setField(f.name(), false));
     }
 
     @AfterEach
     void clean() {
+        saved().drainSaved();
         repository.deleteAll();
-        if (categoryId != null) categories.deleteById(categoryId);
+        created.forEach(categories::deleteById);
+        created.clear();
+    }
+
+    private ContentTranslationServiceImpl saved() {
+        return (ContentTranslationServiceImpl) AopTestUtils.getTargetObject(translations);
+    }
+
+    private MarketCategory category(String name) {
+        MarketCategory c =
+                categories.saveAndFlush(
+                        MarketCategory.builder()
+                                .slug("it-" + UUID.randomUUID())
+                                .nameEn(name)
+                                .build());
+        created.add(c.getId());
+        return c;
     }
 
     private JsonNode listing() throws Exception {
@@ -88,19 +102,25 @@ class ContentTranslationIT extends BaseIntegrationTest {
 
     @Test
     void textIsQueuedFirstThenShownInAmharicOnceTheMachineHasTranslatedIt() throws Exception {
-        JsonNode first = listing();
-        translations.localize(first, "am");
+        JsonNode untouched = listing();
+        translations.localize(untouched, "am");
+        // Text of no switched-on field: nothing is queued and nothing changes.
+        assertThat(repository.findAll()).isEmpty();
 
-        // Nothing is known yet: the reader sees the English, and the typed text waits.
-        assertThat(first.at("/content/0/title").asText()).isEqualTo("Third-floor shop, 64 m²");
-        assertThat(repository.findAll())
-                .extracting(ContentTranslation::getSourceText)
-                .containsExactlyInAnyOrder(
+        translations.textsSaved(
+                List.of(
                         "Third-floor shop, 64 m²",
                         "A shop on the third floor.",
                         "Hawassa",
                         "Two lifts",
-                        "Parking");
+                        "Parking"));
+        saved().drainSaved();
+        JsonNode first = listing();
+        translations.localize(first, "am");
+
+        // Saved but not translated yet: the reader sees the English, and the text waits.
+        assertThat(first.at("/content/0/title").asText()).isEqualTo("Third-floor shop, 64 m²");
+        assertThat(repository.findAll()).hasSize(5);
         assertThat(repository.findAll()).allMatch(r -> r.getStatus() == Status.PENDING);
 
         when(machine.isConfigured()).thenReturn(true);
@@ -116,7 +136,8 @@ class ContentTranslationIT extends BaseIntegrationTest {
         assertThat(second.at("/content/0/title").asText()).isEqualTo("አማ: Third-floor shop, 64 m²");
         assertThat(second.at("/content/0/city").asText()).isEqualTo("አማ: Hawassa");
         assertThat(second.at("/content/0/amenities/1").asText()).isEqualTo("አማ: Parking");
-        // A name, a link, a code and a field whose Amharic the seller typed are left alone.
+        // What was never queued (a name, a link, a code) and a field whose Amharic the seller
+        // typed are left alone.
         assertThat(second.at("/content/0/name").asText()).isEqualTo("Merit Piassa Shops");
         assertThat(second.at("/content/0/slug").asText()).isEqualTo("third-floor-shop");
         assertThat(second.at("/content/0/status").asText()).isEqualTo("AVAILABLE");
@@ -165,13 +186,8 @@ class ContentTranslationIT extends BaseIntegrationTest {
 
     @Test
     void aReadWithTheLanguageHeaderIsInAmharicAndTheSameReadWithoutItIsNot() throws Exception {
-        MarketCategory category =
-                categories.saveAndFlush(
-                        MarketCategory.builder()
-                                .slug("it-" + UUID.randomUUID())
-                                .nameEn("Roofing sheets for testing")
-                                .build());
-        categoryId = category.getId();
+        MarketCategory category = category("Roofing sheets for testing");
+        UUID categoryId = category.getId();
         translations.lookupAndQueue("am", List.of("Roofing sheets for testing"));
         translations.save(repository.findAll().get(0).getId(), "የጣሪያ ቆርቆሮ");
 
@@ -197,6 +213,14 @@ class ContentTranslationIT extends BaseIntegrationTest {
                                 ((List<String>) call.getArgument(2))
                                         .stream().map(t -> "አማ: " + t).toList());
 
+        translations.textsSaved(
+                List.of(
+                        "Third-floor shop, 64 m²",
+                        "A shop on the third floor.",
+                        "Hawassa",
+                        "Two lifts",
+                        "Parking"));
+        saved().drainSaved();
         JsonNode first = listing();
         translations.localize(first, "am");
 
@@ -205,6 +229,8 @@ class ContentTranslationIT extends BaseIntegrationTest {
         assertThat(repository.findAll()).allMatch(r -> r.getStatus() == Status.DONE);
 
         config.saveSettings(new SettingsEntry(List.of(new Language("am", "Amharic")), true, false));
+        translations.textsSaved(List.of("A new flat by the park"));
+        saved().drainSaved();
         JsonNode other = json.readTree("{\"title\":\"A new flat by the park\"}");
         translations.localize(other, "am");
         // Switched off: the reader is not kept waiting, and the text waits for the background.
@@ -212,56 +238,76 @@ class ContentTranslationIT extends BaseIntegrationTest {
     }
 
     @Test
-    void aSavedRecordIsQueuedForEveryLanguageAnAdminAdded() throws Exception {
+    void savingAnEntityQueuesItsSwitchedOnFieldsForEveryLanguage() throws Exception {
         config.saveSettings(
                 new SettingsEntry(
                         List.of(new Language("am", "Amharic"), new Language("om", "Afaan Oromo")),
                         true,
                         true));
         assertThat(translations.supports("om")).isTrue();
+        config.setField("MarketCategory.nameEn", true);
 
-        translations.queueSaved(json.readTree("{\"title\":\"A new flat by the park\"}"));
+        MarketCategory c = category("Roofing sheets for the test");
+        saved().drainSaved();
 
+        // The name is queued; the slug, a field that is switched off, is not.
         assertThat(repository.findAll())
-                .extracting(ContentTranslation::getLocale)
-                .containsExactlyInAnyOrder("am", "om");
+                .extracting(r -> r.getLocale() + ":" + r.getSourceText())
+                .containsExactlyInAnyOrder(
+                        "am:Roofing sheets for the test", "om:Roofing sheets for the test");
 
         when(machine.isConfigured()).thenReturn(true);
         when(machine.translate(eq("om"), eq("Afaan Oromo"), any(), anyInt()))
-                .thenReturn(List.of("Mana haaraa paarkii bira"));
+                .thenReturn(List.of("Qorqoorroo baaxii qormaataaf"));
         when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
-                .thenReturn(List.of("በፓርኩ አጠገብ አዲስ ቤት"));
+                .thenReturn(List.of("ለሙከራ የጣሪያ ቆርቆሮ"));
         translations.translatePending();
         translations.translatePending();
+        assertThat(translations.lookupAndQueue("om", List.of("Roofing sheets for the test")))
+                .containsEntry("Roofing sheets for the test", "Qorqoorroo baaxii qormaataaf");
 
-        assertThat(translations.lookupAndQueue("om", List.of("A new flat by the park")))
-                .containsEntry("A new flat by the park", "Mana haaraa paarkii bira");
+        // Editing it queues the new wording.
+        c.setNameEn("Roofing sheets, edited");
+        categories.saveAndFlush(c);
+        saved().drainSaved();
+        assertThat(repository.findAll())
+                .extracting(ContentTranslation::getSourceText)
+                .contains("Roofing sheets, edited");
 
         config.saveSettings(new SettingsEntry(List.of(new Language("am", "Amharic")), false, true));
         assertThat(translations.supports("om")).isFalse();
-        translations.queueSaved(json.readTree("{\"title\":\"Another flat\"}"));
+        category("Never queued while saving is off");
+        saved().drainSaved();
         assertThat(repository.findAll())
                 .extracting(ContentTranslation::getSourceText)
-                .doesNotContain("Another flat");
+                .doesNotContain("Never queued while saving is off");
     }
 
     @Test
-    void aFieldIsFoundByItselfAndAnAdminSwitchesItOff() throws Exception {
-        String field = "highlights" + Math.abs(UUID.randomUUID().hashCode());
-        String body =
-                "{\"" + field + "\":\"Close to the ring road\",\"companyName\":\"Sunrise Homes\"}";
+    void theFieldsComeFromTheEntitiesAndNoneIsOnUntilAnAdminSaysSo() {
+        // Read from the entities, one switch per record type; nothing is named in the code.
+        assertThat(config.fields())
+                .extracting(f -> f.name())
+                .contains(
+                        "Property.title",
+                        "Building.description",
+                        "Tender.title",
+                        "MarketCategory.nameEn",
+                        "Organization.description")
+                .noneMatch(
+                        n -> n.startsWith("ContentTranslation") || n.startsWith("UiTranslation"));
+        assertThat(config.fields()).noneMatch(f -> f.enabled());
 
-        translations.localize(json.readTree(body), "am");
-        // Found without being named anywhere, and switched on; a name is found but left alone.
-        assertThat(config.fields()).anyMatch(f -> f.name().equals(field) && f.enabled());
-        assertThat(config.fields()).anyMatch(f -> f.name().equals("companyName") && !f.enabled());
+        category("Stays as it was typed");
+        saved().drainSaved();
+        assertThat(repository.findAll()).isEmpty();
+
+        // Switched on, what the field already holds is queued without saving anything again.
+        config.setField("MarketCategory.nameEn", true);
+        assertThat(config.enabledFields()).containsExactly("MarketCategory.nameEn");
+        translations.queueExisting();
         assertThat(repository.findAll())
                 .extracting(ContentTranslation::getSourceText)
-                .containsExactly("Close to the ring road");
-
-        config.setField(field, false);
-        repository.deleteAll();
-        translations.localize(json.readTree(body), "am");
-        assertThat(repository.findAll()).isEmpty();
+                .contains("Stays as it was typed");
     }
 }

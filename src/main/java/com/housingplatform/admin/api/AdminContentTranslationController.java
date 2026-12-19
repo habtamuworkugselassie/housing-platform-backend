@@ -12,6 +12,7 @@ import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -60,7 +61,10 @@ public class AdminContentTranslationController {
     @PutMapping("/settings")
     @Operation(summary = "Change the languages and when the machine is asked")
     public ResponseEntity<SettingsEntry> saveSettings(@RequestBody SettingsEntry settings) {
-        return ResponseEntity.ok(config.saveSettings(settings));
+        SettingsEntry saved = config.saveSettings(settings);
+        // A language just added starts with what the switched-on fields already hold.
+        translations.queueExistingSoon();
+        return ResponseEntity.ok(saved);
     }
 
     @GetMapping("/fields")
@@ -73,13 +77,20 @@ public class AdminContentTranslationController {
     @Operation(summary = "Switch the translation of a kind of text on or off")
     public ResponseEntity<FieldEntry> setField(
             @PathVariable String name, @RequestBody FieldRequest request) {
-        return ResponseEntity.ok(config.setField(name, request.enabled()));
+        FieldEntry field = config.setField(name, request.enabled());
+        // Switched on: what the field already holds is translated, not only what is saved next.
+        if (field.enabled()) translations.queueExistingSoon();
+        return ResponseEntity.ok(field);
     }
 
     @PostMapping("/run")
-    @Operation(summary = "Ask the machine now for everything that waits")
-    public ResponseEntity<Void> run() {
+    @Operation(
+            summary =
+                    "Queue what the switched-on fields hold today and ask the machine for"
+                            + " everything that waits")
+    public ResponseEntity<Map<String, Integer>> run() {
+        int waiting = translations.queueExisting();
         translations.translateSoon();
-        return ResponseEntity.accepted().build();
+        return ResponseEntity.accepted().body(Map.of("waiting", waiting));
     }
 }
