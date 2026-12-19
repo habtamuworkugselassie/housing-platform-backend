@@ -14,6 +14,14 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
 
     List<Review> findByOrganizationId(UUID organizationId);
 
+    /** Reviews of a company and of the properties it sells, newest first. */
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT r FROM Review r LEFT JOIN r.property p"
+                    + " WHERE r.organization.id = :organizationId"
+                    + " OR p.realEstateCompanyId = :organizationId ORDER BY r.createdAt DESC")
+    List<Review> findReceivedByOrganization(
+            @org.springframework.data.repository.query.Param("organizationId") UUID organizationId);
+
     @org.springframework.data.jpa.repository.Query(
             "SELECT AVG(r.rating) FROM Review r WHERE r.property.id = :propertyId")
     Double getAverageRatingForProperty(
