@@ -21,7 +21,7 @@ public interface MarketSampleDataService {
     SampleDataSummary seed();
 
     /**
-     * Adds construction projects, bills of quantities, supplier orders and a tender to Dream Teams
+     * Adds construction projects, bills of quantities, supplier orders and a tender to Dream Team
      * Trading PLC.
      */
     SampleDeveloperSummary seedDeveloper();

@@ -1,6 +1,6 @@
 # Receiving purchase-order payments: Chapa today, other providers tomorrow
 
-A practical guide for Dream Teams Trading PLC on how money from a property purchase order reaches
+A practical guide for Dream Team Trading PLC on how money from a property purchase order reaches
 the company, what the platform already does, what you must set up on the provider side, and how
 to extend it (full payment, instalments, paying realtors, other gateways).
 
@@ -12,7 +12,7 @@ Companion to `PROPERTY_PURCHASE_ORDERS.md` §10, which documents the code paths 
 
 | Payment | Who pays whom | How | Status in code |
 | --- | --- | --- | --- |
-| **Reservation deposit** (default 1 % of the price, ETB 5,000 – 250,000 / USD 100 – 2,500, due 3 days after the seller accepts) | buyer → **Dream Teams Trading PLC** | Chapa hosted checkout (cards, telebirr, CBE Birr, other wallets Chapa enables for your account) | **Done.** `POST /purchase-orders/{id}/deposit/checkout` → Chapa page → `confirm` / webhook → `PAID`. Blocks completion until paid or waived. |
+| **Reservation deposit** (default 1 % of the price, ETB 5,000 – 250,000 / USD 100 – 2,500, due 3 days after the seller accepts) | buyer → **Dream Team Trading PLC** | Chapa hosted checkout (cards, telebirr, CBE Birr, other wallets Chapa enables for your account) | **Done.** `POST /purchase-orders/{id}/deposit/checkout` → Chapa page → `confirm` / webhook → `PAID`. Blocks completion until paid or waived. |
 | **Balance of the purchase price** | buyer → seller (realtor / developer) | **Off-platform** (bank transfer, cheque, financing disbursement). The seller records a reference when they click *Confirm payment & complete sale*. | Manual. No money moves through the platform. |
 | **Bank-financed portion** | bank → seller | Loan disbursement handled by the bank after approval | Tracked as loan status only. |
 
@@ -54,7 +54,7 @@ Design principles you should keep for any provider:
    (`https://api.chapa.co/v1`) and accept Chapa's test cards and test wallet numbers.
 2. **Business verification (KYC)** unlocks the **live** key (`CHASECK-…`) and payouts. Chapa
    typically asks for: trade licence, TIN certificate, business registration, ID of the
-   authorised signatory, and the **settlement bank account** in the company's name. Use Dream Teams
+   authorised signatory, and the **settlement bank account** in the company's name. Use Dream Team
    Trading PLC's documents and the CBE account the sponsorship letters already quote, or whichever
    account you want deposits to land in.
 3. **Payment methods.** In the dashboard, enable what you want buyers to see on the checkout page:
@@ -113,7 +113,7 @@ one real ETB 5,000 deposit yourself before announcing it.
 
 ## 4. Where the money goes, and paying the realtor
 
-With the setup above, **every deposit lands in Dream Teams Trading PLC's account**, because the
+With the setup above, **every deposit lands in Dream Team Trading PLC's account**, because the
 platform is the Chapa merchant and the deposit is contractually owed to the provider (that is what
 the Reservation Deposit Terms say). What happens next is a business rule, not code:
 

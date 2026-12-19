@@ -51,7 +51,7 @@ public class MarketSampleDataServiceImpl implements MarketSampleDataService {
 
     static final String DEMO_MARK = "[sample] ";
 
-    static final String DEVELOPER_NAME = "Dream Teams Trading PLC";
+    static final String DEVELOPER_NAME = "Dream Team Trading PLC";
 
     private static final String IMG = "/api/v1/market/samples/";
 
@@ -140,7 +140,7 @@ public class MarketSampleDataServiceImpl implements MarketSampleDataService {
                         "Addis Ababa",
                         "Architectural design, permit drawings and supervision for residential and commercial projects.");
         Optional<Organization> existingDev =
-                dreamTeams()
+                dreamTeam()
                         .or(
                                 () ->
                                         organizations.findAll().stream()
@@ -704,7 +704,7 @@ public class MarketSampleDataServiceImpl implements MarketSampleDataService {
                                 .viewedAt(awarded.getPublishedAt().plusDays(1))
                                 .build()));
 
-        if (dreamTeams().isPresent())
+        if (dreamTeam().isPresent())
             developerDemo(
                     developer,
                     buyer,
@@ -720,14 +720,14 @@ public class MarketSampleDataServiceImpl implements MarketSampleDataService {
         return new SampleDataSummary(orgCount, created.size(), 1, 2, 2, 3);
     }
 
-    private Optional<Organization> dreamTeams() {
+    private Optional<Organization> dreamTeam() {
         return organizations.findByNameIgnoreCase(DEVELOPER_NAME).stream()
                 .filter(o -> o.getStatus() == Organization.OrganizationStatus.APPROVED)
                 .findFirst();
     }
 
     /**
-     * Adds construction projects, bills of quantities, supplier orders and a tender to Dream Teams
+     * Adds construction projects, bills of quantities, supplier orders and a tender to Dream Team
      * Trading PLC.
      */
     @Override
@@ -735,7 +735,7 @@ public class MarketSampleDataServiceImpl implements MarketSampleDataService {
     public SampleDeveloperSummary seedDeveloper() {
         if (!present()) throw new BusinessException("Add the marketplace sample data first");
         Organization dev =
-                dreamTeams()
+                dreamTeam()
                         .orElseThrow(
                                 () ->
                                         new BusinessException(
@@ -766,7 +766,7 @@ public class MarketSampleDataServiceImpl implements MarketSampleDataService {
     @Override
     @Transactional(readOnly = true)
     public boolean developerDemoPresent() {
-        return dreamTeams().map(this::developerDemoPresent).orElse(false);
+        return dreamTeam().map(this::developerDemoPresent).orElse(false);
     }
 
     private boolean developerDemoPresent(Organization dev) {

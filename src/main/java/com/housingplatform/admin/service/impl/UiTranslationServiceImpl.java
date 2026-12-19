@@ -1,10 +1,10 @@
-package com.housingplatform.translation.service.impl;
+package com.housingplatform.admin.service.impl;
 
+import com.housingplatform.admin.domain.UiTranslation;
+import com.housingplatform.admin.dto.UiTranslationDtos.Entry;
+import com.housingplatform.admin.repository.UiTranslationRepository;
+import com.housingplatform.admin.service.UiTranslationService;
 import com.housingplatform.shared.exception.BusinessException;
-import com.housingplatform.translation.domain.UiTranslation;
-import com.housingplatform.translation.dto.UiTranslationDtos.Entry;
-import com.housingplatform.translation.repository.UiTranslationRepository;
-import com.housingplatform.translation.service.UiTranslationService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

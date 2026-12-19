@@ -1,9 +1,9 @@
-package com.housingplatform.translation.api;
+package com.housingplatform.admin.api;
 
+import com.housingplatform.admin.dto.UiTranslationDtos.Entry;
+import com.housingplatform.admin.dto.UiTranslationDtos.SaveRequest;
+import com.housingplatform.admin.service.UiTranslationService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
-import com.housingplatform.translation.dto.UiTranslationDtos.Entry;
-import com.housingplatform.translation.dto.UiTranslationDtos.SaveRequest;
-import com.housingplatform.translation.service.UiTranslationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
