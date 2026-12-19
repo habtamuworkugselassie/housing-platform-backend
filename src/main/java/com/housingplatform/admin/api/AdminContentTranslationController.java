@@ -83,6 +83,14 @@ public class AdminContentTranslationController {
         return ResponseEntity.ok(field);
     }
 
+    @GetMapping("/progress")
+    @Operation(
+            summary =
+                    "How many texts wait, are translated or failed; the screen asks while a run goes on")
+    public ResponseEntity<Map<String, Long>> progress() {
+        return ResponseEntity.ok(translations.progress());
+    }
+
     @PostMapping("/{id}/retry")
     @Operation(summary = "Ask the machine again for one text, and say why if it cannot")
     public ResponseEntity<ContentEntry> retry(@PathVariable UUID id) {

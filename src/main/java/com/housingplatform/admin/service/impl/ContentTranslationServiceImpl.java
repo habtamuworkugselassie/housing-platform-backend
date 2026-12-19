@@ -545,10 +545,23 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
 
     @Override
     public long waiting() {
-        long waiting = 0;
+        return count(Status.PENDING);
+    }
+
+    @Override
+    public Map<String, Long> progress() {
+        Map<String, Long> out = new LinkedHashMap<>();
+        out.put("waiting", count(Status.PENDING));
+        out.put("translated", count(Status.DONE));
+        out.put("failed", count(Status.FAILED));
+        return out;
+    }
+
+    private long count(Status status) {
+        long n = 0;
         for (String locale : config.languages().keySet())
-            waiting += repository.countByLocaleAndStatus(locale, Status.PENDING);
-        return waiting;
+            n += repository.countByLocaleAndStatus(locale, status);
+        return n;
     }
 
     @Override

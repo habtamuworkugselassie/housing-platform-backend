@@ -57,6 +57,9 @@ public interface ContentTranslationService {
     /** How many texts wait for the machine, in every language. */
     long waiting();
 
+    /** How far the machine is, in every language: waiting, translated, failed. */
+    java.util.Map<String, Long> progress();
+
     ContentList list(String locale, String status, String query);
 
     /**

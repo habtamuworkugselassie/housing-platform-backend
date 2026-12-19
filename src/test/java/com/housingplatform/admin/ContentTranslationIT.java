@@ -291,6 +291,10 @@ class ContentTranslationIT extends BaseIntegrationTest {
         // Three batches of 20, 20 and 5: one was set aside by the batch error, the rest are done.
         assertThat(done).isGreaterThanOrEqualTo(25);
         assertThat(translations.waiting()).isEqualTo(45 - done);
+        assertThat(translations.progress())
+                .containsEntry("waiting", (long) (45 - done))
+                .containsEntry("translated", (long) done)
+                .containsEntry("failed", 0L);
         assertThat(calls.get()).isGreaterThanOrEqualTo(4);
     }
 
