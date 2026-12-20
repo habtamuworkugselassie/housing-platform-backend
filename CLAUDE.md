@@ -41,6 +41,7 @@ These exist because work was built twice or built the wrong way. They come befor
 | Who may call an endpoint | `@AuthPolicyScope` on the controller or method |
 | Stored files | `MediaStorageService` (see below) |
 | Money | The ledger (see below) |
+| A list a portal shows as a table | Return a Spring `Page` and take `Pageable` (`page`, `size`, `sort=field,asc`), a search as `q`, each filter as its own parameter: the website's one table (`shared/components/DataTable.vue`, `shared/api/pageQuery.js`) sends exactly that. A list that can grow past a few hundred rows must be paged, sorted and filtered here, not in the browser |
 | Public addresses and slugs | `shared.seo.PublicPaths`, `OrganizationSlugListener` |
 
 Add a row when you add something another task could rebuild.
