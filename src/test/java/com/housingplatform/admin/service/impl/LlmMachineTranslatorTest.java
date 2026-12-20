@@ -26,6 +26,8 @@ class LlmMachineTranslatorTest {
     private final AtomicReference<String> ownBody = new AtomicReference<>();
     private final AtomicReference<String> chatBody = new AtomicReference<>();
 
+    private final List<String> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     private static final String ANSWER =
             "{\"choices\":[{\"message\":{\"content\":\"{\\\"1\\\":\\\"ሁለት ሊፍቶች\\\"}\"}}]}";
 
@@ -41,9 +43,20 @@ class LlmMachineTranslatorTest {
                                 new String(
                                         exchange.getRequestBody().readAllBytes(),
                                         StandardCharsets.UTF_8));
-                    byte[] out = ANSWER.getBytes(StandardCharsets.UTF_8);
+                    String sent = body == null ? "" : String.valueOf(body.get());
+                    asked.add(sent.replaceAll(".*\\\"model\\\":\\\"([^\\\"]+)\\\".*", "$1"));
+                    // A model named "used-up" has no requests left today; "busy" is overloaded.
+                    int status =
+                            sent.contains("\"used-up\"")
+                                    ? 429
+                                    : sent.contains("\"busy\"") ? 503 : 200;
+                    byte[] out =
+                            (status == 429
+                                            ? "{\"error\":{\"details\":[{\"retryDelay\": \"48406s\"}]}}"
+                                            : status == 503 ? "{\"error\":{}}" : ANSWER)
+                                    .getBytes(StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().add("Content-Type", "application/json");
-                    exchange.sendResponseHeaders(200, out.length);
+                    exchange.sendResponseHeaders(status, out.length);
                     exchange.getResponseBody().write(out);
                     exchange.close();
                 });
@@ -135,5 +148,43 @@ class LlmMachineTranslatorTest {
         ReflectionTestUtils.setField(t, "chatApiKey", "");
 
         assertThat(t.isConfigured()).isTrue();
+    }
+
+    @Test
+    void whenAModelIsUsedUpOrOverloadedTheNextIsAskedAndTheFirstIsLeftToRest() {
+        LlmMachineTranslator t = translator(url(own), "own-key");
+        ReflectionTestUtils.setField(t, "model", "used-up, busy ,good-model");
+
+        assertThat(t.translate("am", "Amharic", List.of("Two lifts"), 5000))
+                .containsExactly("ሁለት ሊፍቶች");
+        assertThat(asked).containsExactly("used-up", "busy", "good-model");
+
+        // The next call does not spend time on the two that cannot answer.
+        asked.clear();
+        t.translate("am", "Amharic", List.of("Two lifts"), 5000);
+        assertThat(asked).containsExactly("good-model");
+
+        // The service's own "retry in" is kept: about 13 hours for the daily limit, a minute for
+        // an overloaded model.
+        assertThat(LlmMachineTranslator.restMs(429, "{\"retryDelay\": \"48406s\"}"))
+                .isEqualTo(48406000L);
+        assertThat(LlmMachineTranslator.restMs(503, "{}")).isEqualTo(60000L);
+    }
+
+    @Test
+    void whenEveryModelRefusesTheCallFailsSoTheTextsKeepWaiting() {
+        LlmMachineTranslator t = translator(url(own), "own-key");
+        ReflectionTestUtils.setField(t, "model", "used-up,busy");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> t.translate("am", "Amharic", List.of("Two lifts"), 5000))
+                .isInstanceOf(org.springframework.web.client.RestClientResponseException.class);
+
+        // While they all rest the service is left alone: the same refusal, without a request.
+        asked.clear();
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> t.translate("am", "Amharic", List.of("Two lifts"), 5000))
+                .isInstanceOf(org.springframework.web.client.RestClientResponseException.class);
+        assertThat(asked).isEmpty();
     }
 }

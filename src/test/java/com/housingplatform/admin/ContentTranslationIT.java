@@ -110,8 +110,8 @@ class ContentTranslationIT extends BaseIntegrationTest {
         translations.localize(untouched, "am");
         assertThat(repository.findAll()).isEmpty();
 
-        // With it on, what a visitor reads is queued by itself: the sentences, not a single word
-        // (it may be a value the apps compare), a slug, a code or a link.
+        // With it on, what a visitor reads is queued by itself: sentences, names and one-word
+        // labels, but not a slug, a code or a link (values the apps compare).
         config.saveSettings(new SettingsEntry(List.of(new Language("am", "Amharic")), true, true));
         JsonNode first = listing();
         translations.localize(first, "am");
@@ -121,13 +121,20 @@ class ContentTranslationIT extends BaseIntegrationTest {
                         "Third-floor shop, 64 m²",
                         "A shop on the third floor.",
                         "Merit Piassa Shops",
-                        "Two lifts");
+                        "Two lifts",
+                        "Hawassa",
+                        "Parking");
         // Not translated yet: the reader sees the English, and the text waits.
         assertThat(first.at("/content/0/title").asText()).isEqualTo("Third-floor shop, 64 m²");
 
-        // A single word is translated through its field, when that is switched on.
-        translations.textsSaved(List.of("Hawassa", "Parking"));
+        // A switched-on field queues what it holds too, a word in small letters included.
+        translations.textsSaved(List.of("Hawassa", "parking for visitors"));
         saved().drainSaved();
+        assertThat(repository.findAll()).hasSize(7);
+        repository.deleteAll(
+                repository.findAll().stream()
+                        .filter(r -> r.getSourceText().equals("parking for visitors"))
+                        .toList());
         assertThat(repository.findAll()).hasSize(6);
         assertThat(repository.findAll()).allMatch(r -> r.getStatus() == Status.PENDING);
 
@@ -265,7 +272,7 @@ class ContentTranslationIT extends BaseIntegrationTest {
     @Test
     void aRunGoesOnPastABusyServiceAndABatchItCannotDoUntilNothingWaits() {
         List<String> texts = new java.util.ArrayList<>();
-        for (int i = 0; i < 45; i++) texts.add("Bright flat number " + i + " near the park");
+        for (int i = 0; i < 100; i++) texts.add("Bright flat number " + i + " near the park");
         translations.lookupAndQueue("am", texts);
         when(machine.isConfigured()).thenReturn(true);
         java.util.concurrent.atomic.AtomicInteger calls =
@@ -293,11 +300,11 @@ class ContentTranslationIT extends BaseIntegrationTest {
                 org.springframework.test.util.AopTestUtils.getTargetObject(translations);
         int done = impl.drain(0);
 
-        // Three batches of 20, 20 and 5: one was set aside by the batch error, the rest are done.
+        // Batches of 30: one was set aside by the batch error, the rest are done.
         assertThat(done).isGreaterThanOrEqualTo(25);
-        assertThat(translations.waiting()).isEqualTo(45 - done);
+        assertThat(translations.waiting()).isEqualTo(100 - done);
         assertThat(translations.progress())
-                .containsEntry("waiting", (long) (45 - done))
+                .containsEntry("waiting", (long) (100 - done))
                 .containsEntry("translated", (long) done)
                 .containsEntry("failed", 0L);
         assertThat(calls.get()).isGreaterThanOrEqualTo(4);
@@ -317,6 +324,72 @@ class ContentTranslationIT extends BaseIntegrationTest {
         assertThat(translations.translatePending()).isZero();
         org.mockito.Mockito.verify(machine, org.mockito.Mockito.times(1))
                 .translate(eq("am"), eq("Amharic"), any(), anyInt());
+    }
+
+    @Test
+    void afterAFailedTryWhileReadingTheNextReadersDoNotAskTheMachineAgain() {
+        when(machine.isConfigured()).thenReturn(true);
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenThrow(new IllegalStateException("429 Too Many Requests"));
+
+        // Three page views, each with text never seen: only the first asks the machine. The
+        // others leave it to the background run, so views cannot use up the service's requests.
+        translations.lookupAndQueue("am", List.of("A sunny flat by the river"));
+        translations.lookupAndQueue("am", List.of("A quiet office on the fifth floor"));
+        translations.lookupAndQueue("am", List.of("A warehouse near the ring road"));
+
+        org.mockito.Mockito.verify(machine, org.mockito.Mockito.times(1))
+                .translate(eq("am"), eq("Amharic"), any(), anyInt());
+        assertThat(translations.waiting()).isEqualTo(3);
+    }
+
+    @Test
+    void anEmailAddressOrALinkInsideASentenceIsNeverTranslated() {
+        String text =
+                "Write to contact@meritproperties.et or see https://meritproperties.et/shops.";
+        translations.lookupAndQueue("am", List.of(text, "contact@meritproperties.et"));
+        // An address on its own is not text to translate at all.
+        assertThat(repository.findAll()).hasSize(1);
+        when(machine.isConfigured()).thenReturn(true);
+
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenReturn(
+                        List.of(
+                                "ወደ ኮንታክት@ሜሪትፕሮፐርቲስ.et ይጻፉ ወይም https://meritproperties.et/shops ይመልከቱ።"));
+        assertThat(translations.translatePending()).isZero();
+
+        String good =
+                "ወደ contact@meritproperties.et ይጻፉ ወይም https://meritproperties.et/shops ይመልከቱ።";
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt())).thenReturn(List.of(good));
+        assertThat(translations.translatePending()).isEqualTo(1);
+        assertThat(translations.lookupAndQueue("am", List.of(text))).containsEntry(text, good);
+    }
+
+    @Test
+    void anAnswerWithLettersOfAnotherScriptIsRefused() {
+        translations.lookupAndQueue("am", List.of("Blue Nile Cable"));
+        when(machine.isConfigured()).thenReturn(true);
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenReturn(List.of("ብሉ ናይል ಕೇብል"));
+        assertThat(translations.translatePending()).isZero();
+
+        when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
+                .thenReturn(List.of("ብሉ ናይል ኬብል"));
+        assertThat(translations.translatePending()).isEqualTo(1);
+    }
+
+    @Test
+    void textSentBackToBeDoneAgainKeepsShowingItsEarlierWording() {
+        translations.lookupAndQueue("am", List.of("Merit Properties PLC"));
+        when(machine.isConfigured()).thenReturn(false);
+        ContentTranslation row = repository.findAll().get(0);
+        row.setTranslatedText("Merit Properties PLC ድርጅት");
+        row.setStatus(Status.PENDING);
+        repository.saveAndFlush(row);
+
+        assertThat(translations.lookupAndQueue("am", List.of("Merit Properties PLC")))
+                .containsEntry("Merit Properties PLC", "Merit Properties PLC ድርጅት");
+        assertThat(translations.waiting()).isEqualTo(1);
     }
 
     @Test

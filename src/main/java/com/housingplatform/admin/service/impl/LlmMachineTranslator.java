@@ -37,8 +37,12 @@ public class LlmMachineTranslator implements MachineTranslator {
             written in, for buyers reading listings.
 
             Rules:
-            - Keep the names of companies, buildings, projects, brands and product models in Latin \
-            letters exactly as written (Merit Piassa Shops, Power Blue Nile, CAT 6 UTP).
+            - Write the names of companies, banks, buildings, projects and brands in that \
+            language's own letters, the way they sound or the way the name is already known there \
+            (in Amharic, Merit Properties PLC is ሜሪት ፕሮፐርቲስ ኃ.የተ.የግ.ማ, Commercial Bank of \
+            Ethiopia is የኢትዮጵያ ንግድ ባንክ, Green Village Commercial Center is ግሪን ቪሌጅ የንግድ ማዕከል). \
+            Never leave such a name in Latin letters.
+            - Keep product model codes and technical marks in Latin letters (CAT 6 UTP, G+7).
             - Write well-known places the way that language writes them (in Amharic, Addis Ababa \
             is አዲስ አበባ, Bole is ቦሌ, Piassa is ፒያሳ).
             - Keep every number, unit, measurement, price, code and reference unchanged (64 m², \
@@ -49,6 +53,8 @@ public class LlmMachineTranslator implements MachineTranslator {
             {{/section}}, ${amount}, {1}, %%s. Copy every placeholder exactly, character for \
             character, and never translate, rename or remove one. Translate only the words \
             around them, and place each placeholder where the sentence needs it.
+            - Never translate or rewrite an email address, a web link or a phone number: copy it \
+            exactly (contact@meritproperties.et, https://example.et, +251911975548).
             - Keep Markdown marks (#, **, -, |) as they are.
             - The input is a JSON object whose keys are numbers. Answer with one JSON object with \
             the same keys and the translation as each value, and nothing else.
@@ -77,19 +83,36 @@ public class LlmMachineTranslator implements MachineTranslator {
     private String model;
 
     /** The model used on translation's own service when none is named. */
-    @Value("${app.content-translation.default-model:gemini-4-helium}")
+    @Value("${app.content-translation.default-model:gemini-flash-lite-latest}")
     private String ownDefaultModel;
 
     @Value("${app.support-chat.model:gpt-4o-mini}")
     private String chatModel;
 
+    /** A model the service refused (used up for the day, overloaded, gone) and until when. */
+    private final Map<String, Long> resting = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private volatile org.springframework.web.client.RestClientResponseException lastRefusal;
+
+    private static final java.util.regex.Pattern RETRY_SECONDS =
+            java.util.regex.Pattern.compile("\"retryDelay\"\\s*:\\s*\"(\\d+)(?:\\.\\d+)?s\"");
+
     /**
-     * A model belongs to a service: the one named for translation wins; otherwise translation's own
-     * service gets its default, and the chat's service gets the chat's model.
+     * The models to use, in order. Several may be named, separated by commas: when one is used up
+     * for the day or overloaded, the next is asked, so translation does not stop on one model's
+     * limit. A model belongs to a service: those named for translation win; otherwise translation's
+     * own service gets its defaults, and the chat's service gets the chat's model.
      */
+    List<String> models() {
+        String named =
+                StringUtils.hasText(model) ? model : ownService() ? ownDefaultModel : chatModel;
+        List<String> out = new ArrayList<>();
+        for (String m : named.split(",")) if (StringUtils.hasText(m)) out.add(m.trim());
+        return out;
+    }
+
     private String model() {
-        if (StringUtils.hasText(model)) return model.trim();
-        return ownService() ? ownDefaultModel : chatModel;
+        return String.join(", ", models());
     }
 
     /**
@@ -130,8 +153,58 @@ public class LlmMachineTranslator implements MachineTranslator {
         Map<String, String> input = new LinkedHashMap<>();
         for (int i = 0; i < texts.size(); i++) input.put(String.valueOf(i + 1), texts.get(i));
 
+        // The models that are not resting, in order; when all rest, the one free soonest is
+        // asked anyway, so a limit that was lifted early is noticed.
+        long now = System.currentTimeMillis();
+        resting.values().removeIf(until -> until <= now);
+        List<String> ready = models().stream().filter(m -> !resting.containsKey(m)).toList();
+        // Every model rests: the service is not asked again until one is due. The refusal is
+        // passed on, so the texts keep waiting and nothing is counted against them.
+        if (ready.isEmpty() && lastRefusal != null) throw lastRefusal;
+        org.springframework.web.client.RestClientResponseException refused = null;
+        for (String name : ready) {
+            try {
+                return parse(ask(name, languageName, input, timeoutMs), texts.size());
+            } catch (org.springframework.web.client.RestClientResponseException e) {
+                int status = e.getStatusCode().value();
+                if (status != 429 && status != 404 && status < 500) throw e;
+                // This model cannot answer now: it rests, and the next one is asked.
+                long rest = restMs(status, e.getResponseBodyAsString());
+                resting.put(name, System.currentTimeMillis() + rest);
+                log.warn(
+                        "Translation model {} rests for {} s: {} {}",
+                        name,
+                        rest / 1000,
+                        status,
+                        brief(e.getResponseBodyAsString()));
+                refused = e;
+                lastRefusal = e;
+            }
+        }
+        if (refused != null) throw refused;
+        throw new IllegalStateException("No translation model is set.");
+    }
+
+    /** How long a refused model is left alone: what the service says, or a sensible guess. */
+    static long restMs(int status, String body) {
+        if (body != null) {
+            java.util.regex.Matcher m = RETRY_SECONDS.matcher(body);
+            if (m.find()) return Math.min(Long.parseLong(m.group(1)), 86400L) * 1000L;
+        }
+        if (status == 404) return 6 * 3600 * 1000L; // the model is gone or misnamed
+        if (status == 429) return 5 * 60 * 1000L;
+        return 60 * 1000L; // overloaded
+    }
+
+    private static String brief(String body) {
+        String b = body == null ? "" : body.replaceAll("\\s+", " ").trim();
+        return b.length() > 240 ? b.substring(0, 240) + "..." : b;
+    }
+
+    private String ask(
+            String modelName, String languageName, Map<String, String> input, int timeoutMs) {
         Map<String, Object> body = new HashMap<>();
-        body.put("model", model());
+        body.put("model", modelName);
         body.put(
                 "messages",
                 List.of(
@@ -155,7 +228,7 @@ public class LlmMachineTranslator implements MachineTranslator {
                         .body(body)
                         .retrieve()
                         .body(String.class);
-        return parse(raw, texts.size());
+        return raw;
     }
 
     /** The translations in order; null where the answer has no usable value for a text. */
