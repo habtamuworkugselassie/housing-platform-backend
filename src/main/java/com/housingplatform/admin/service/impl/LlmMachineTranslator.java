@@ -37,8 +37,12 @@ public class LlmMachineTranslator implements MachineTranslator {
             written in, for buyers reading listings.
 
             Rules:
-            - Keep the names of companies, buildings, projects, brands and product models in Latin \
-            letters exactly as written (Merit Piassa Shops, Power Blue Nile, CAT 6 UTP).
+            - Write the names of companies, banks, buildings, projects and brands in that \
+            language's own letters, the way they sound or the way the name is already known there \
+            (in Amharic, Merit Properties PLC is ሜሪት ፕሮፐርቲስ ኃ.የተ.የግ.ማ, Commercial Bank of \
+            Ethiopia is የኢትዮጵያ ንግድ ባንክ, Green Village Commercial Center is ግሪን ቪሌጅ የንግድ ማዕከል). \
+            Never leave such a name in Latin letters.
+            - Keep product model codes and technical marks in Latin letters (CAT 6 UTP, G+7).
             - Write well-known places the way that language writes them (in Amharic, Addis Ababa \
             is አዲስ አበባ, Bole is ቦሌ, Piassa is ፒያሳ).
             - Keep every number, unit, measurement, price, code and reference unchanged (64 m², \
@@ -49,6 +53,8 @@ public class LlmMachineTranslator implements MachineTranslator {
             {{/section}}, ${amount}, {1}, %%s. Copy every placeholder exactly, character for \
             character, and never translate, rename or remove one. Translate only the words \
             around them, and place each placeholder where the sentence needs it.
+            - Never translate or rewrite an email address, a web link or a phone number: copy it \
+            exactly (contact@meritproperties.et, https://example.et, +251911975548).
             - Keep Markdown marks (#, **, -, |) as they are.
             - The input is a JSON object whose keys are numbers. Answer with one JSON object with \
             the same keys and the translation as each value, and nothing else.

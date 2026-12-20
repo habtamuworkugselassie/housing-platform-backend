@@ -65,11 +65,16 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
 
     /**
      * A place in a template where a value is filled in later: {{buyerName}}, {{#section}} and
-     * {{/section}}, ${amount}, {1}, %s. A translation must carry every one exactly as written, or
-     * the value would be missing from what the reader gets.
+     * {{/section}}, ${amount}, {1}, %s; and an email address or a link. A translation must carry
+     * every one exactly as written, or the value would be missing from what the reader gets.
      */
     private static final Pattern PLACEHOLDER =
-            Pattern.compile("\\{\\{[#^/]?\\s*[\\w.]+\\s*}}|\\$\\{[\\w.]+}|\\{\\d+}|%\\d*\\$?[sd]");
+            Pattern.compile(
+                    "\\{\\{[#^/]?\\s*[\\w.]+\\s*}}|\\$\\{[\\w.]+}|\\{\\d+}|%\\d*\\$?[sd]"
+                            // An email address or a link inside a sentence is kept the same way:
+                            // translated, it would reach nobody.
+                            + "|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+"
+                            + "|https?://[A-Za-z0-9\\-._~:/?#\\[\\]@!$&'()*+,;=%]*[A-Za-z0-9/]");
 
     /** How long a text the service failed on steps aside for the others. */
     private static final long HOLD_BACK_MS = 10 * 60 * 1000L;
@@ -95,6 +100,8 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
     private final Map<UUID, Long> heldBack = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final Pattern FILE_NAME = Pattern.compile("\\.[A-Za-z0-9]{2,5}$");
+
+    private static final Pattern ONE_WORD_LABEL = Pattern.compile("^[A-Z][a-z]{2,}$");
 
     private static final Pattern NOT_PROSE =
             Pattern.compile("^(https?://\\S+|\\S+@\\S+\\.\\S+|[A-Z0-9_\\-]+)$");
@@ -198,6 +205,9 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         boolean ethiopic = "am".equals(code) || "ti".equals(code);
         if (ethiopic && !ETHIOPIC.matcher(translated).find())
             return "The machine's answer is not written in the language.";
+        // A letter of some other writing system slipped in (it happens inside a long name).
+        if (ethiopic && foreignLetter(translated))
+            return "The machine's answer has letters of another script in it.";
         return null;
     }
 
@@ -211,6 +221,18 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                 && translated.trim().equals(source.trim())
                 && source.trim().length() <= 120
                 && placeholders(source).isEmpty();
+    }
+
+    private static boolean foreignLetter(String text) {
+        return text.codePoints()
+                .filter(Character::isLetter)
+                .mapToObj(Character.UnicodeScript::of)
+                .anyMatch(
+                        script ->
+                                script != Character.UnicodeScript.ETHIOPIC
+                                        && script != Character.UnicodeScript.LATIN
+                                        && script != Character.UnicodeScript.COMMON
+                                        && script != Character.UnicodeScript.INHERITED);
     }
 
     /** Text worth translating: English prose, not a link, a code or text already in Amharic. */
@@ -235,7 +257,10 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
      */
     static boolean readsAsProse(String text) {
         String t = text == null ? "" : text.trim();
-        return translatable(t) && t.indexOf(' ') > 0 && !FILE_NAME.matcher(t).find();
+        if (!translatable(t) || FILE_NAME.matcher(t).find()) return false;
+        // Several words, or one word written as a name or a label is (Gerji, Parking): a value
+        // the apps compare is in capitals or in small letters (AVAILABLE, project, m2).
+        return t.indexOf(' ') > 0 || ONE_WORD_LABEL.matcher(t).matches();
     }
 
     private Map<String, String> lookup(
@@ -276,6 +301,9 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
                     && !row.getTranslatedText().isBlank()) {
                 known.put(source, row.getTranslatedText());
             } else if (row.getStatus() == Status.PENDING) {
+                // Sent back to be done again: the earlier wording is shown meanwhile.
+                if (row.getTranslatedText() != null && !row.getTranslatedText().isBlank())
+                    known.put(source, row.getTranslatedText());
                 waiting.add(row);
             }
         }
@@ -740,7 +768,7 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
         if (!t.isEmpty() && !placeholders(row.getSourceText()).equals(placeholders(t))) {
             List<String> needed = placeholders(row.getSourceText());
             throw new BusinessException(
-                    "Keep every placeholder exactly as it is in the English: "
+                    "Keep every placeholder, email address and link exactly as it is in the English: "
                             + String.join(" ", new java.util.LinkedHashSet<>(needed)));
         }
         if (t.isEmpty()) {
