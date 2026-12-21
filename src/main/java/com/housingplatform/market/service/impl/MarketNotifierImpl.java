@@ -256,6 +256,20 @@ public class MarketNotifierImpl implements MarketNotifier {
     }
 
     @Override
+    public void tenderReopened(Tender t, Organization org) {
+        String title = "Tender reopened for bids: " + t.getReference();
+        String body =
+                t.getDeveloper().getName()
+                        + " has reopened \""
+                        + t.getTitle()
+                        + "\" for bids. The new submission deadline is "
+                        + t.getSubmissionDeadline().format(OPENING)
+                        + ".";
+        notifyOrganization(org, title, body, "/workspace/bids/" + t.getId());
+        mailOrganization(org, title, body, "Submit your bid", "/workspace/bids/" + t.getId());
+    }
+
+    @Override
     public void tenderReminder(Tender t, Organization org) {
         String title = "Tender closing soon: " + t.getReference();
         String body =

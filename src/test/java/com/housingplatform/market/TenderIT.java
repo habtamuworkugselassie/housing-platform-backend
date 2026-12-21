@@ -2,6 +2,8 @@ package com.housingplatform.market;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 
 import com.housingplatform.BaseIntegrationTest;
 import com.housingplatform.identity.domain.Organization;
@@ -34,6 +36,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 /** Tender state machine, auto-invitation matching, sealed bids, versioning, scoring and award. */
 class TenderIT extends BaseIntegrationTest {
+
+    @org.springframework.boot.test.mock.mockito.SpyBean
+    private com.housingplatform.market.service.MarketNotifier notifier;
 
     @Autowired MarketCategoryService categories;
     @Autowired MarketListingService listings;
@@ -355,8 +360,20 @@ class TenderIT extends BaseIntegrationTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("24 hours");
 
+        // A contractor verified since the first round fits only now.
+        Organization late =
+                organizations.save(
+                        org("Late Structures", Organization.OrganizationType.CONTRACTOR, true));
+        org.mockito.Mockito.clearInvocations(notifier);
         LocalDateTime deadline = LocalDateTime.now().plusDays(7);
         TenderResponse open = tenders.reopen(t.getId(), deadline, null);
+        // Those invited the first time are told it is open again; nobody is told twice.
+        org.mockito.Mockito.verify(notifier).tenderReopened(any(), eq(contractorA));
+        org.mockito.Mockito.verify(notifier).tenderReopened(any(), eq(contractorB));
+        org.mockito.Mockito.verify(notifier, org.mockito.Mockito.never())
+                .tenderInvitation(any(), eq(contractorA));
+        org.mockito.Mockito.verify(notifier, org.mockito.Mockito.never())
+                .tenderReopened(any(), eq(late));
         assertThat(open.getStatus()).isEqualTo(Tender.Status.OPEN);
         assertThat(open.getSubmissionDeadline()).isEqualTo(deadline);
         assertThat(tenders.load(t.getId()).isOpened()).isFalse();

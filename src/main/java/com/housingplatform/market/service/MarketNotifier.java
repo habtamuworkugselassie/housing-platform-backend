@@ -31,6 +31,9 @@ public interface MarketNotifier {
 
     void tenderReminder(Tender t, Organization org);
 
+    /** A company invited to a tender is told it takes bids again, and until when. */
+    void tenderReopened(Tender t, Organization org);
+
     /**
      * Tells the company that posted the tender that a bid came in, in the app and by email, as a
      * seller hears about a new order or quote request. Bids are sealed until the opening date, so

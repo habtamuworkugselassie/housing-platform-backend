@@ -419,7 +419,11 @@ public class TenderServiceImpl implements TenderService {
         t.setStatus(Tender.Status.OPEN);
         TenderService.record(t, Tender.Status.OPEN, "Reopened for bids");
         Tender saved = tenders.save(t);
-        // Those who can bid hear of it as they did when it was first published.
+        // Everyone invited the first time is told it takes bids again and until when (in the app
+        // and by email). A company that fits only now is invited as on a first publish, and gets
+        // the invitation, not both messages.
+        for (TenderInvitation i : invitations.findByTenderIdOrderByCreatedAtAsc(saved.getId()))
+            notifier.tenderReopened(saved, i.getOrganization());
         matcher.notifyPending(saved);
         matcher.inviteEligible(saved);
         return toResponse(saved, true);
