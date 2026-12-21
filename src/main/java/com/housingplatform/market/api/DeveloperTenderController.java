@@ -66,6 +66,15 @@ public class DeveloperTenderController {
         return ResponseEntity.ok(tenders.close(id));
     }
 
+    @PostMapping("/{id}/reopen")
+    @Operation(
+            summary = "Take bids again until a new deadline (not once bids were opened and read)")
+    public ResponseEntity<TenderResponse> reopen(
+            @PathVariable UUID id, @Valid @RequestBody ReopenRequest body) {
+        return ResponseEntity.ok(
+                tenders.reopen(id, body.getSubmissionDeadline(), body.getOpeningAt()));
+    }
+
     @PostMapping("/{id}/invite")
     public ResponseEntity<TenderResponse> invite(
             @PathVariable UUID id, @Valid @RequestBody InviteRequest body) {

@@ -244,6 +244,12 @@ public final class TenderDtos {
     }
 
     @Data
+    public static class ReopenRequest {
+        @NotNull private LocalDateTime submissionDeadline;
+        private LocalDateTime openingAt;
+    }
+
+    @Data
     public static class AwardRequest {
         @NotNull private UUID bidId;
         private String reason;

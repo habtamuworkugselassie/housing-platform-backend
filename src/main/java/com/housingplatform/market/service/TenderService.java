@@ -56,6 +56,10 @@ public interface TenderService {
      */
     TenderResponse close(UUID id);
 
+    /** Takes bids again until a new deadline; refused once bids were opened and read. */
+    TenderResponse reopen(
+            UUID id, java.time.LocalDateTime submissionDeadline, java.time.LocalDateTime openingAt);
+
     TenderResponse invite(UUID id, List<UUID> organizationIds);
 
     List<InvitationResponse> invitationsOf(UUID id);

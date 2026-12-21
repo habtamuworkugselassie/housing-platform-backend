@@ -373,6 +373,62 @@ public class TenderServiceImpl implements TenderService {
         return toResponse(t, true);
     }
 
+    /**
+     * Takes bids again on a tender whose deadline passed: a new deadline, and the bids are sealed
+     * until it. Once bids have been opened and read, the prices are known to the developer, and
+     * letting others bid after that would not be a fair tender: such a tender is cancelled and
+     * posted again instead. With no bid received there is nothing to protect, so it can be reopened
+     * whatever its state.
+     */
+    @Override
+    @Transactional
+    public TenderResponse reopen(
+            UUID id, LocalDateTime submissionDeadline, LocalDateTime openingAt) {
+        Tender t = loadOwn(id);
+        if (t.getStatus() != Tender.Status.CLOSED
+                && t.getStatus() != Tender.Status.UNDER_EVALUATION)
+            throw new BusinessException(
+                    "Only a tender whose deadline has passed and that is not awarded or cancelled"
+                            + " can be reopened");
+        long received =
+                bids.countByTenderIdAndStatusIn(
+                        t.getId(),
+                        List.of(
+                                TenderBid.Status.SUBMITTED,
+                                TenderBid.Status.SHORTLISTED,
+                                TenderBid.Status.REJECTED));
+        if (t.isOpened() && received > 0)
+            throw new BusinessException(
+                    "The bids of this tender have been opened, so it cannot take new bids. Cancel it"
+                            + " and post it again.");
+        if (submissionDeadline == null)
+            throw new BusinessException("Set a new submission deadline");
+        if (submissionDeadline.isBefore(LocalDateTime.now().plusHours(24)))
+            throw new BusinessException("The submission deadline must be at least 24 hours away");
+        t.setSubmissionDeadline(submissionDeadline);
+        t.setOpeningAt(openingAt == null ? submissionDeadline : openingAt);
+        // Dates that only made sense for the first round are dropped rather than left in the past.
+        if (t.getQuestionsDeadline() != null
+                && !t.getQuestionsDeadline().isAfter(LocalDateTime.now()))
+            t.setQuestionsDeadline(null);
+        if (t.getExpectedAwardAt() != null
+                && t.getExpectedAwardAt().isBefore(submissionDeadline.toLocalDate()))
+            t.setExpectedAwardAt(null);
+        validateDates(t);
+        t.setOpenedAt(null);
+        t.setStatus(Tender.Status.OPEN);
+        TenderService.record(t, Tender.Status.OPEN, "Reopened for bids");
+        Tender saved = tenders.save(t);
+        // Everyone invited the first time is told it takes bids again and until when (in the app
+        // and by email). A company that fits only now is invited as on a first publish, and gets
+        // the invitation, not both messages.
+        for (TenderInvitation i : invitations.findByTenderIdOrderByCreatedAtAsc(saved.getId()))
+            notifier.tenderReopened(saved, i.getOrganization());
+        matcher.notifyPending(saved);
+        matcher.inviteEligible(saved);
+        return toResponse(saved, true);
+    }
+
     @Override
     @Transactional
     public TenderResponse invite(UUID id, List<UUID> organizationIds) {
