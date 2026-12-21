@@ -95,6 +95,14 @@ public class Tender extends BaseAuditEntity {
     @Builder.Default
     private boolean budgetVisible = false;
 
+    /**
+     * Sample data, there to show how tenders look. It behaves like any tender on screen, but it
+     * never sends an email: the companies it would reach are real.
+     */
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean sample = false;
+
     /** Comma-separated {@link Organization.OrganizationType} names. */
     @Column(name = "eligible_org_types", nullable = false, length = 500)
     @Builder.Default

@@ -36,6 +36,7 @@ These exist because work was built twice or built the wrong way. They come befor
 | A private question to a company | `enquiry` (`ListingEnquiry`): `/enquiries`, `/enquiries/received`, `/enquiries/mine`; the sender's account is kept when signed in |
 | A chat between a buyer and an agent | `property` `PropertyConversation`: `/property-conversations`. Not the same as an enquiry |
 | A public rating | `property` `Review` for a property or a company; the reviewer is always the signed-in account. `/reviews/mine` is the company's own list |
+| A tender and who is invited to it | `market` `Tender*`. `TenderMatcherImpl.matches` decides: an approved company of a kind the tender takes, verified to its level (no listing needed); a company's own preferences can switch invitations off or name its only categories. `TenderSchedulerImpl` closes and opens by the clock and invites companies that come to fit an open tender. A sample tender (`Tender.sample`, set by `MarketSampleDataServiceImpl`) never sends an email: `MarketNotifierImpl` |
 | Reporting content | `moderation` `ContentReport`: `/reports`, `/admin/reports` |
 | The signed-in user and their company | `UserContext`, `OrganizationService.getCurrentUserOrganization()` |
 | Who may call an endpoint | `@AuthPolicyScope` on the controller or method |
