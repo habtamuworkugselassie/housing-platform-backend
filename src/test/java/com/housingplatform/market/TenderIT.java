@@ -335,6 +335,68 @@ class TenderIT extends BaseIntegrationTest {
     }
 
     @Test
+    void aTenderPastItsDeadlineWithNoBidsCanTakeBidsAgain() {
+        actAs(developer);
+        TenderResponse t =
+                tenders.publish(
+                        tenders.create(
+                                        tender(
+                                                "Nobody bid in time",
+                                                LocalDateTime.now().plusDays(5)))
+                                .getId());
+        // The deadline passes with no bid: it is closed and opened, "under evaluation" with
+        // nothing to evaluate.
+        tenders.close(t.getId());
+        tenders.openBids(tenders.load(t.getId()));
+        assertThat(tenders.load(t.getId()).getStatus()).isEqualTo(Tender.Status.UNDER_EVALUATION);
+
+        // A new deadline must leave bidders a day at least.
+        assertThatThrownBy(() -> tenders.reopen(t.getId(), LocalDateTime.now().plusHours(2), null))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("24 hours");
+
+        LocalDateTime deadline = LocalDateTime.now().plusDays(7);
+        TenderResponse open = tenders.reopen(t.getId(), deadline, null);
+        assertThat(open.getStatus()).isEqualTo(Tender.Status.OPEN);
+        assertThat(open.getSubmissionDeadline()).isEqualTo(deadline);
+        assertThat(tenders.load(t.getId()).isOpened()).isFalse();
+
+        // It takes bids again, and they are sealed until the new opening.
+        actAs(contractorA);
+        assertThat(bids.submit(t.getId(), bid("47000000", 290)).getStatus())
+                .isEqualTo(TenderBid.Status.SUBMITTED);
+        actAs(developer);
+        assertThat(tenders.bidsOf(t.getId())).allMatch(b -> b.getTotalAmount() == null);
+    }
+
+    @Test
+    void aTenderWhoseBidsWereOpenedCannotTakeNewBidsAndOnlyItsOwnerReopens() {
+        actAs(developer);
+        TenderResponse t =
+                tenders.publish(
+                        tenders.create(tender("Bids were read", LocalDateTime.now().plusDays(5)))
+                                .getId());
+        actAs(contractorA);
+        bids.submit(t.getId(), bid("48000000", 300));
+
+        // Another company cannot reopen it.
+        assertThatThrownBy(() -> tenders.reopen(t.getId(), LocalDateTime.now().plusDays(7), null))
+                .isInstanceOf(RuntimeException.class);
+
+        actAs(developer);
+        // Still open: nothing to reopen.
+        assertThatThrownBy(() -> tenders.reopen(t.getId(), LocalDateTime.now().plusDays(7), null))
+                .isInstanceOf(BusinessException.class);
+        tenders.close(t.getId());
+        tenders.openBids(tenders.load(t.getId()));
+        // The price is known to the developer now: letting others bid would not be fair.
+        assertThatThrownBy(() -> tenders.reopen(t.getId(), LocalDateTime.now().plusDays(7), null))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("opened");
+        assertThat(tenders.load(t.getId()).getStatus()).isEqualTo(Tender.Status.UNDER_EVALUATION);
+    }
+
+    @Test
     void onlyApprovedDevelopersPostAndDatesAreValidated() {
         actAs(contractorA);
         assertThatThrownBy(() -> tenders.create(tender("Nope", LocalDateTime.now().plusDays(5))))
