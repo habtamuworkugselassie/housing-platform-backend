@@ -1,12 +1,14 @@
 package com.housingplatform.moderation;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.housingplatform.BaseIntegrationTest;
 import com.housingplatform.moderation.domain.ContentReport;
 import com.housingplatform.moderation.dto.ContentReportRequest;
 import com.housingplatform.moderation.dto.ContentReportResponse;
 import com.housingplatform.moderation.service.ContentReportService;
+import com.housingplatform.shared.exception.BusinessException;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -85,6 +87,23 @@ class ContentReportIT extends BaseIntegrationTest {
         service.submit(review(target));
         service.submit(review(target));
 
+        assertThat(service.countOpen()).isEqualTo(before + 1);
+    }
+
+    @Test
+    void somethingElseWithNothingWrittenIsRefusedSoTheAdminIsNeverLeftGuessing() {
+        long before = service.countOpen();
+        ContentReportRequest nothingSaid = review("rev-" + UUID.randomUUID());
+        nothingSaid.setReason(ContentReport.Reason.OTHER);
+        nothingSaid.setDetails("   ");
+
+        assertThatThrownBy(() -> service.submit(nothingSaid))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("write what is wrong");
+        assertThat(service.countOpen()).isEqualTo(before);
+
+        nothingSaid.setDetails("The phone number belongs to someone else.");
+        service.submit(nothingSaid);
         assertThat(service.countOpen()).isEqualTo(before + 1);
     }
 }
