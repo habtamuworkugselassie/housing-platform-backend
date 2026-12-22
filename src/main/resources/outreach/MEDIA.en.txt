@@ -4,7 +4,7 @@ Dear {{contact_name}},
 
 {{hook}}
 
-The Ethio Build Connect Expo takes place 9-13 January 2027 at the Addis Convention Center, with developers, banks, contractors and thousands of buyers, plus a year-round marketplace at {{site_url}}.
+The Ethio Build Connect Expo takes place {{expo_dates}} at the Addis Convention Center, with developers, banks, contractors and thousands of buyers, plus a year-round marketplace at {{site_url}}.
 
 What we propose:
 - Official media partner status: logo on all materials, press access and interview slots with exhibitors and speakers.

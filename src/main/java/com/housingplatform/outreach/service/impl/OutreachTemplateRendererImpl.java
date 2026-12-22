@@ -7,6 +7,7 @@ import com.housingplatform.outreach.dto.RenderedTemplate;
 import com.housingplatform.outreach.service.OutreachProperties;
 import com.housingplatform.outreach.service.OutreachTemplateRenderer;
 import com.housingplatform.shared.mail.MailLocale;
+import com.housingplatform.shared.service.ExpoDatesService;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
 public class OutreachTemplateRendererImpl implements OutreachTemplateRenderer {
 
     private final OutreachProperties props;
+    private final ExpoDatesService expoDates;
 
     @Override
     public OutreachProperties props() {
@@ -62,6 +64,7 @@ public class OutreachTemplateRendererImpl implements OutreachTemplateRenderer {
         v.put("sender_phone", props.getSenderPhone());
         v.put("sender_email", props.getSenderEmail());
         v.put("first_subject", nz(firstSubject));
+        v.putAll(expoDates.current().placeholders());
         return v;
     }
 

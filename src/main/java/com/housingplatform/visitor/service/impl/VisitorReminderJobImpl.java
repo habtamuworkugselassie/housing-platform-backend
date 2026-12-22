@@ -1,5 +1,7 @@
 package com.housingplatform.visitor.service.impl;
 
+import com.housingplatform.shared.service.ExpoDates;
+import com.housingplatform.shared.service.ExpoDatesService;
 import com.housingplatform.visitor.domain.VisitorRegistration;
 import com.housingplatform.visitor.repository.VisitorRegistrationRepository;
 import com.housingplatform.visitor.service.VisitorBadgeMailService;
@@ -22,18 +24,19 @@ public class VisitorReminderJobImpl implements VisitorReminderJob {
     private final VisitorRegistrationRepository repository;
     private final VisitorBadgeMailService mail;
 
-    @Value("${app.visitor.reminder-from:2027-01-07}")
-    private String reminderFrom;
+    private final ExpoDatesService expoDates;
 
-    @Value("${app.visitor.reminder-until:2027-01-12}")
-    private String reminderUntil;
+    /** Reminders go out from this many days before the Expo opens until the day before it ends. */
+    @Value("${app.visitor.reminder-days-before:2}")
+    private int daysBefore;
 
     @Override
     @Scheduled(cron = "0 15 8-18 * * *", zone = "Africa/Addis_Ababa")
     public void run() {
         LocalDate today = LocalDate.now(ZoneId.of("Africa/Addis_Ababa"));
-        if (today.isBefore(LocalDate.parse(reminderFrom))
-                || today.isAfter(LocalDate.parse(reminderUntil))) return;
+        ExpoDates expo = expoDates.current();
+        if (today.isBefore(expo.start().minusDays(daysBefore))
+                || today.isAfter(expo.end().minusDays(1))) return;
         List<VisitorRegistration> due =
                 repository.findTop200ByStatusAndReminderSentAtIsNullOrderByCreatedAtAsc(
                         VisitorRegistration.Status.REGISTERED);

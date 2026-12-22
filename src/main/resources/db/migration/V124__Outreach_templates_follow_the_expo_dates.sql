@@ -1,0 +1,4 @@
+-- The outreach templates named the Expo date in words. The date is now a setting a super admin
+-- edits, so the stored templates hold its placeholders instead and follow a change of date.
+UPDATE outreach_template SET subject = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(subject, '9-13 January 2027', '{{expo_dates}}'), 'this January', 'this {{expo_month}}'), 'ከጃንዋሪ 9 እስከ 13 ቀን 2027', '{{expo_from_to_am}}'), 'ከጥር 1 እስከ 5 ቀን 2019 ዓ.ም', '{{expo_ethiopian_from_to_am}}'), 'በጃንዋሪ', 'በ{{expo_month_am}}');
+UPDATE outreach_template SET body = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(body, '9-13 January 2027', '{{expo_dates}}'), 'this January', 'this {{expo_month}}'), 'ከጃንዋሪ 9 እስከ 13 ቀን 2027', '{{expo_from_to_am}}'), 'ከጥር 1 እስከ 5 ቀን 2019 ዓ.ም', '{{expo_ethiopian_from_to_am}}'), 'በጃንዋሪ', 'በ{{expo_month_am}}');

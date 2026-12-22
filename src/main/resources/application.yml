@@ -174,8 +174,7 @@ app:
     logo-url: ${MAIL_LOGO_URL:}
   visitor:
     # Window in which registered visitors get the "this week" reminder with their badge (Addis dates).
-    reminder-from: ${VISITOR_REMINDER_FROM:2027-01-07}
-    reminder-until: ${VISITOR_REMINDER_UNTIL:2027-01-12}
+    reminder-days-before: ${VISITOR_REMINDER_DAYS_BEFORE:2}
   lead-nudge:
     # Exhibitor and partner leads that chose a package but never reserved get "Reserve your
     # place" by email: first after FIRST business days, once more AGAIN business days after any

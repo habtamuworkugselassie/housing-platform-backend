@@ -14,6 +14,7 @@ import com.housingplatform.outreach.repository.OutreachMessageRepository;
 import com.housingplatform.outreach.service.*;
 import com.housingplatform.outreach.service.impl.OutreachSchedulerImpl;
 import com.housingplatform.outreach.service.impl.OutreachTemplateRendererImpl;
+import com.housingplatform.shared.service.FixedExpoDates;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -42,7 +43,7 @@ class OutreachSchedulerTest {
                 mock(OutreachMessageRepository.class),
                 mock(OutreachService.class),
                 mailer,
-                new OutreachTemplateRendererImpl(props),
+                new OutreachTemplateRendererImpl(props, new FixedExpoDates()),
                 mock(OutreachReplyReader.class),
                 mock(ExhibitionInterestRepository.class));
     }

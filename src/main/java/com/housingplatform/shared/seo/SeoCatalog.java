@@ -111,9 +111,9 @@ public final class SeoCatalog {
                 m,
                 "register-visitor",
                 "Register to Visit - Ethio Build Connect Expo 2027",
-                "Free visitor registration for the Ethio Build Connect Expo, 9-13 January 2027 at the Addis International Convention Center. Get your QR entry badge by email.",
+                "Free visitor registration for the Ethio Build Connect Expo, {{expo_dates}} at the Addis International Convention Center. Get your QR entry badge by email.",
                 "ለመጎብኘት ይመዝገቡ - ኢትዮ ቢልድ ኮኔክት ኤክስፖ 2027",
-                "ለኢትዮ ቢልድ ኮኔክት ኤክስፖ (ጥር 01–05, 2019 ዓ.ም፣ አዲስ ዓለም አቀፍ ኮንቬንሽን ሴንተር) ነፃ የጎብኚ ምዝገባ። የQR መግቢያ ባጅዎን በኢሜይል ያግኙ።");
+                "ለኢትዮ ቢልድ ኮኔክት ኤክስፖ ({{expo_ethiopian_dates_am}}፣ አዲስ ዓለም አቀፍ ኮንቬንሽን ሴንተር) ነፃ የጎብኚ ምዝገባ። የQR መግቢያ ባጅዎን በኢሜይል ያግኙ።");
         put(
                 m,
                 "directory/developers",

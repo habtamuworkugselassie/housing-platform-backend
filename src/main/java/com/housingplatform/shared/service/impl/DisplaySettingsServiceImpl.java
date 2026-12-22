@@ -9,9 +9,11 @@ import com.housingplatform.identity.service.OrganizationService;
 import com.housingplatform.shared.domain.SiteSetting;
 import com.housingplatform.shared.dto.DisplaySettingsResponse;
 import com.housingplatform.shared.dto.DisplaySettingsUpdateRequest;
+import com.housingplatform.shared.dto.ExpoDatesResponse;
 import com.housingplatform.shared.dto.FooterContactResponse;
 import com.housingplatform.shared.repository.SiteSettingRepository;
 import com.housingplatform.shared.service.DisplaySettingsService;
+import com.housingplatform.shared.service.ExpoDatesService;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +81,7 @@ public class DisplaySettingsServiceImpl implements DisplaySettingsService {
 
     private final SiteSettingRepository siteSettingRepository;
     private final OrganizationService organizationService;
+    private final ExpoDatesService expoDatesService;
 
     @Override
     @Transactional(readOnly = true)
@@ -128,6 +131,7 @@ public class DisplaySettingsServiceImpl implements DisplaySettingsService {
                 .exhibitionLiveAutoSimulcast(
                         parseBoolean(map, KEY_EXHIBITION_LIVE_AUTO_SIMULCAST, false))
                 .footer(resolveFooterContact(map))
+                .expo(ExpoDatesResponse.of(expoDatesService.current()))
                 .build();
     }
 

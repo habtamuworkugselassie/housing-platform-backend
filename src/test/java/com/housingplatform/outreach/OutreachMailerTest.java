@@ -12,6 +12,7 @@ import com.housingplatform.outreach.service.OutreachMailer;
 import com.housingplatform.outreach.service.OutreachPackages;
 import com.housingplatform.outreach.service.OutreachProperties;
 import com.housingplatform.outreach.service.impl.OutreachMailerImpl;
+import com.housingplatform.shared.service.FixedExpoDates;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
@@ -40,7 +41,7 @@ class OutreachMailerTest {
                 .contains("&#9670;</td>")
                 .contains("Exhibit: a stand")
                 .contains("<a href=\"https://ethiobuildconnect.et/#sponsorship\"")
-                .contains("9–13 January 2027")
+                .contains("{{expo_dates}}")
                 .contains("Addis International Convention Center")
                 .contains("Sponsorship packages")
                 .contains("ETB 5,000,000")
@@ -88,7 +89,7 @@ class OutreachMailerTest {
         props.setSenderEmail("partnerships@ethiobuildconnect.et");
         props.setSenderName("Ethio Build Connect");
         props.setReplyTo("ethiobuildconnectexpo@gmail.com");
-        OutreachMailer mailer = new OutreachMailerImpl(sender, props);
+        OutreachMailer mailer = new OutreachMailerImpl(sender, props, new FixedExpoDates());
         ReflectionTestUtils.setField(mailer, "defaultFrom", "noreply@ethiobuildconnect.et");
         ReflectionTestUtils.setField(mailer, "logoUrl", "");
 
@@ -124,7 +125,8 @@ class OutreachMailerTest {
     @Test
     void unconfiguredWhenNoSenderAtAll() {
         OutreachMailer mailer =
-                new OutreachMailerImpl(mock(JavaMailSender.class), new OutreachProperties());
+                new OutreachMailerImpl(
+                        mock(JavaMailSender.class), new OutreachProperties(), new FixedExpoDates());
         ReflectionTestUtils.setField(mailer, "defaultFrom", "");
         assertThat(mailer.configured()).isFalse();
         verifyNoSend();
@@ -142,7 +144,7 @@ class OutreachMailerTest {
         OutreachProperties props = new OutreachProperties();
         props.setSenderEmail("partnerships@ethiobuildconnect.et");
         props.setReplyTo("ethiobuildconnectexpo@gmail.com");
-        OutreachMailer mailer = new OutreachMailerImpl(sender, props);
+        OutreachMailer mailer = new OutreachMailerImpl(sender, props, new FixedExpoDates());
         ReflectionTestUtils.setField(mailer, "logoUrl", "");
         mailer.send(
                 "me@example.com",
@@ -157,5 +159,32 @@ class OutreachMailerTest {
         verify(sender).send(captor.capture());
         assertThat(captor.getValue().getRecipients(jakarta.mail.Message.RecipientType.BCC))
                 .isNull();
+    }
+
+    @Test
+    void theMailNamesTheExpoDateOfTheSetting() {
+        FixedExpoDates expo = new FixedExpoDates();
+        OutreachMailer mailer =
+                new OutreachMailerImpl(mock(JavaMailSender.class), new OutreachProperties(), expo);
+        assertThat(
+                        mailer.html(
+                                "Subject",
+                                "Hello\n\nSignature\n\nOpt out",
+                                "en",
+                                false,
+                                "https://x"))
+                .contains("9–13 January 2027")
+                .doesNotContain("{{expo_");
+        expo.update(java.time.LocalDate.of(2027, 2, 20), java.time.LocalDate.of(2027, 2, 24));
+        assertThat(
+                        mailer.html(
+                                "Subject",
+                                "Hello\n\nSignature\n\nOpt out",
+                                "en",
+                                false,
+                                "https://x"))
+                .contains("20–24 February 2027");
+        assertThat(mailer.html("ርዕስ", "ሰላም\n\nፊርማ\n\nአልፈልግም", "am", false, "https://x"))
+                .contains("ፌብሩዋሪ 20–24, 2027 (የካቲት 13–17, 2019 ዓ.ም)");
     }
 }

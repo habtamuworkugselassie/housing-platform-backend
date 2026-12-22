@@ -457,8 +457,9 @@ A sponsor can pay the deposit (`RESERVATION_DEPOSIT_PERCENT`, default 30) or the
 the existing Chapa checkout from the reservation page (`/reserve/<reference>?email=...`). A paid
 deposit makes the booth hold permanent; full payment marks the booths sold. The Chapa webhook is
 shared with property deposits, and pending checkouts are re-verified every 15 minutes in case a
-webhook is missed. Registered visitors get a "this week" reminder with their badge between
-`VISITOR_REMINDER_FROM` and `VISITOR_REMINDER_UNTIL` (defaults 7–12 January 2027), 200 per hour.
+webhook is missed. Registered visitors get a "this week" reminder with their badge from
+`VISITOR_REMINDER_DAYS_BEFORE` days (default 2) before the Expo opens until the day before it ends,
+200 per hour. The Expo's dates are a setting a super admin edits (Admin > Settings).
 
 
 ## 15. Exhibitor self-service (portal at /exhibitor)

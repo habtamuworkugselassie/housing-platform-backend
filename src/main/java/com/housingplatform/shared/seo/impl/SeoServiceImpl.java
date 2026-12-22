@@ -24,6 +24,8 @@ import com.housingplatform.shared.seo.SeoCatalog;
 import com.housingplatform.shared.seo.SeoJsonLd;
 import com.housingplatform.shared.seo.SeoPage;
 import com.housingplatform.shared.seo.SeoService;
+import com.housingplatform.shared.service.ExpoDates;
+import com.housingplatform.shared.service.ExpoDatesService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,6 +68,7 @@ public class SeoServiceImpl implements SeoService {
     private final MarketListingService listings;
     private final TenderService tenders;
     private final PublicIndex index;
+    private final ExpoDatesService expoDates;
 
     /**
      * The page for a request path such as {@code /am/directory/banks}; empty when the path is not
@@ -130,8 +133,10 @@ public class SeoServiceImpl implements SeoService {
             alternates.put("x-default", alternates.get("en"));
         }
         boolean translated = !am || e.hasAmharic();
-        String title = am && e.hasAmharic() ? e.titleAm() : e.titleEn();
-        String description = am && e.hasAmharic() ? e.descriptionAm() : e.descriptionEn();
+        ExpoDates expo = expoDates.current();
+        String title = expo.fill(am && e.hasAmharic() ? e.titleAm() : e.titleEn());
+        String description =
+                expo.fill(am && e.hasAmharic() ? e.descriptionAm() : e.descriptionEn());
         String canonicalPath = (am ? "/am" : "") + urlPath;
         String heading = title.replaceFirst(" - Ethio Build Connect.*$", "");
         String canonical = BASE_URL + canonicalPath;

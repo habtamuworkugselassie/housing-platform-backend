@@ -59,6 +59,9 @@ public class DisplaySettingsResponse {
     @JsonProperty("exhibitionLiveAutoSimulcast")
     boolean exhibitionLiveAutoSimulcast;
 
+    /** The Expo's dates, as a super admin set them, in every form the site writes them. */
+    ExpoDatesResponse expo;
+
     /** Products & services marketplace pages are linked and indexable. */
     @JsonProperty("marketplaceListingsVisible")
     boolean marketplaceListingsVisible;

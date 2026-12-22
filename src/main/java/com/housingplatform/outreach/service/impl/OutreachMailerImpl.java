@@ -6,6 +6,7 @@ import com.housingplatform.outreach.service.OutreachHtml;
 import com.housingplatform.outreach.service.OutreachMailer;
 import com.housingplatform.outreach.service.OutreachPackages;
 import com.housingplatform.outreach.service.OutreachProperties;
+import com.housingplatform.shared.service.ExpoDatesService;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +28,7 @@ public class OutreachMailerImpl implements OutreachMailer {
 
     private final JavaMailSender mailSender;
     private final OutreachProperties props;
+    private final ExpoDatesService expoDates;
 
     @Value("${app.mail.from:${spring.mail.username:}}")
     private String defaultFrom;
@@ -184,8 +186,17 @@ public class OutreachMailerImpl implements OutreachMailer {
                 logoUrl == null || logoUrl.isBlank()
                         ? site + "/images/branding/ethio-build-connect-wordmark.png"
                         : logoUrl;
-        return OutreachHtml.render(
-                subject, bodyText, locale, includePackages, registerUrl, site, logo);
+        return expoDates
+                .current()
+                .fill(
+                        OutreachHtml.render(
+                                subject,
+                                bodyText,
+                                locale,
+                                includePackages,
+                                registerUrl,
+                                site,
+                                logo));
     }
 
     private static String domainOf(String email) {

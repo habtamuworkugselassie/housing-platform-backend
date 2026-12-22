@@ -65,7 +65,7 @@ public class ExhibitionInterestMailServiceImpl implements ExhibitionInterestMail
                         .title("Thank you for registering your interest")
                         .greeting("Hello,")
                         .paragraph(
-                                "We received your interest in the Ethio Build Connect Expo, 9-13 January 2027 at"
+                                "We received your interest in the Ethio Build Connect Expo, {{expo_dates}} at"
                                         + " the Addis Convention Center, Addis Ababa.");
         details(m, i);
         String closingEn =
@@ -91,7 +91,7 @@ public class ExhibitionInterestMailServiceImpl implements ExhibitionInterestMail
                         .title("ፍላጎትዎን ስለመዘገቡ እናመሰግናለን")
                         .greeting("ሰላም፣")
                         .paragraph(
-                                "ከጥር 1 እስከ 5 ቀን 2019 ዓ.ም (9-13 ጃንዋሪ 2027) በአዲስ ኮንቬንሽን ሴንተር፣ አዲስ አበባ"
+                                "{{expo_ethiopian_from_to_am}} ({{expo_dates_am}}) በአዲስ ኮንቬንሽን ሴንተር፣ አዲስ አበባ"
                                         + " በሚካሄደው የኢትዮ ቢልድ ኮኔክት ኤክስፖ ላይ ያሳዩት ፍላጎት ደርሶናል።")
                         .detail("ፍላጎት", labelAm(i.getInterestType()))
                         .detail("ኢሜይል", i.getEmail())
