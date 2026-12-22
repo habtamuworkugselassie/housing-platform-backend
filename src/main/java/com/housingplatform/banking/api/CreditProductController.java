@@ -27,7 +27,7 @@ public class CreditProductController {
     private final FinancingOfferService financingOfferService;
 
     @GetMapping
-    @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
+    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
     @Operation(
             summary = "List credit products",
             description = "Retrieve all credit products for a bank. Public access.")
@@ -61,7 +61,7 @@ public class CreditProductController {
     }
 
     @GetMapping("/{productId}")
-    @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
+    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
     @Operation(
             summary = "Get credit product",
             description = "Retrieve a specific credit product. Public access.")
@@ -95,7 +95,7 @@ public class CreditProductController {
     }
 
     @GetMapping("/{productId}/financing-offers")
-    @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
+    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
     @Operation(
             summary = "Get financing offers",
             description = "Retrieve all financing offers for a credit product. Public access.")

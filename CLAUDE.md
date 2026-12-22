@@ -79,7 +79,8 @@ Add a row when you add something another task could rebuild.
   `UNSECURED` can still be closed by a URL rule in `OAuth2ResourceServerConfig`, which runs first:
   `/organizations/**` closed `/organizations/by-slug/{slug}` and visitors were told to sign in on
   every company page. Mark a handler `UNSECURED` only when it is public; `PublicEndpointsOpenIT` asks
-  every such GET as a visitor.
+  every such GET as a visitor. A bank's loan products and a profile picture's file are public reads
+  (the owner's decision) and are opened in both places.
 - **A GitHub secret reaches the app only if `deploy/docker-compose.prod.yml` passes it.** The deploy
   exports secrets on the droplet; the app container gets `deploy/.env` plus the names listed under
   `environment:`. A new setting that comes from a secret needs a line there (a name with no value).
