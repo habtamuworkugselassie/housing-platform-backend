@@ -7,6 +7,7 @@ import com.housingplatform.moderation.dto.ContentReportRequest;
 import com.housingplatform.moderation.dto.ContentReportResponse;
 import com.housingplatform.moderation.repository.ContentReportRepository;
 import com.housingplatform.moderation.service.ContentReportService;
+import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.security.UserContext;
 import java.time.LocalDateTime;
@@ -30,6 +31,13 @@ public class ContentReportServiceImpl implements ContentReportService {
     public void submit(ContentReportRequest request) {
         UUID reporter = UserContext.getCurrentUserIdOrNull();
         String targetId = request.getTargetId().trim();
+        // "Something else" with nothing written tells the admin nothing: they see a name and no
+        // fault. The other reasons say what is wrong by themselves.
+        if (request.getReason() == ContentReport.Reason.OTHER
+                && blankToNull(request.getDetails()) == null) {
+            throw new BusinessException(
+                    "Please write what is wrong, so our team knows what to look at.");
+        }
         if (reporter != null
                 && reports.existsByReporterUserIdAndTargetTypeAndTargetIdAndStatus(
                         reporter, request.getTargetType(), targetId, ContentReport.Status.OPEN)) {

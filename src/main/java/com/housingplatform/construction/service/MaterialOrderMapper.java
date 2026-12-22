@@ -25,7 +25,7 @@ public interface MaterialOrderMapper {
     @Mapping(
             target = "orderDate",
             expression =
-                    "java(request.getOrderDate() != null ? request.getOrderDate() : LocalDate.now())")
+                    "java(request.getOrderDate() != null ? request.getOrderDate() : com.housingplatform.shared.util.PlatformTime.today())")
     @Mapping(target = "subtotal", ignore = true)
     @Mapping(target = "items", ignore = true)
     @Mapping(target = "createdAt", ignore = true)

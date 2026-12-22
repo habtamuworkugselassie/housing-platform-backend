@@ -11,7 +11,6 @@ import com.housingplatform.property.dto.MarketStatisticsSnapshot;
 import com.housingplatform.property.service.MarketStatisticsService;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -108,7 +107,7 @@ public class MarketStatisticsServiceImpl implements MarketStatisticsService {
                 headline.values().stream().mapToInt(MarketCategoryRow::listingCount).sum();
 
         return new MarketStatisticsResponse(
-                LocalDate.now(),
+                com.housingplatform.shared.util.PlatformTime.today(),
                 "ETB",
                 MINIMUM_SAMPLE_SIZE,
                 totalListings,

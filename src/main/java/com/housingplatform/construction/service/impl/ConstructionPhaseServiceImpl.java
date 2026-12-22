@@ -11,7 +11,6 @@ import com.housingplatform.construction.service.ConstructionPhaseMapper;
 import com.housingplatform.construction.service.ConstructionPhaseService;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -97,11 +96,11 @@ public class ConstructionPhaseServiceImpl implements ConstructionPhaseService {
         if (status == ConstructionPhase.PhaseStatus.COMPLETED) {
             phase.setCompletionPercentage(100);
             if (phase.getActualEndDate() == null) {
-                phase.setActualEndDate(LocalDate.now());
+                phase.setActualEndDate(com.housingplatform.shared.util.PlatformTime.today());
             }
         } else if (status == ConstructionPhase.PhaseStatus.IN_PROGRESS
                 && phase.getStartDate() == null) {
-            phase.setStartDate(LocalDate.now());
+            phase.setStartDate(com.housingplatform.shared.util.PlatformTime.today());
         }
 
         ConstructionPhase updated = phaseRepository.save(phase);
@@ -122,13 +121,13 @@ public class ConstructionPhaseServiceImpl implements ConstructionPhaseService {
         if (completionPercentage == 100) {
             phase.setStatus(ConstructionPhase.PhaseStatus.COMPLETED);
             if (phase.getActualEndDate() == null) {
-                phase.setActualEndDate(LocalDate.now());
+                phase.setActualEndDate(com.housingplatform.shared.util.PlatformTime.today());
             }
         } else if (completionPercentage > 0
                 && phase.getStatus() == ConstructionPhase.PhaseStatus.NOT_STARTED) {
             phase.setStatus(ConstructionPhase.PhaseStatus.IN_PROGRESS);
             if (phase.getStartDate() == null) {
-                phase.setStartDate(LocalDate.now());
+                phase.setStartDate(com.housingplatform.shared.util.PlatformTime.today());
             }
         }
 

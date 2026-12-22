@@ -669,7 +669,7 @@ public class PurchaseBalanceServiceImpl implements PurchaseBalanceService {
                 instalmentRepository.findByPurchaseOrderIdOrderBySequenceAsc(order.getId());
         List<PurchaseBalanceResponse.Instalment> instalments = new ArrayList<>();
         BigDecimal left = paid;
-        LocalDate today = LocalDate.now();
+        LocalDate today = com.housingplatform.shared.util.PlatformTime.today();
         if (saved.isEmpty()) {
             instalments.add(line(null, 1, "Balance", due, null, left, today));
         } else {

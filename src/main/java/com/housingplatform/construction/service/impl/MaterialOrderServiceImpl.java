@@ -221,7 +221,7 @@ public class MaterialOrderServiceImpl implements MaterialOrderService {
 
         if (status == MaterialOrder.OrderStatus.DELIVERED
                 && order.getActualDeliveryDate() == null) {
-            order.setActualDeliveryDate(LocalDate.now());
+            order.setActualDeliveryDate(com.housingplatform.shared.util.PlatformTime.today());
         }
 
         MaterialOrder updated = orderRepository.save(order);
@@ -281,7 +281,7 @@ public class MaterialOrderServiceImpl implements MaterialOrderService {
         if (allReceived && order.getStatus() != MaterialOrder.OrderStatus.DELIVERED) {
             order.setStatus(MaterialOrder.OrderStatus.DELIVERED);
             if (order.getActualDeliveryDate() == null) {
-                order.setActualDeliveryDate(LocalDate.now());
+                order.setActualDeliveryDate(com.housingplatform.shared.util.PlatformTime.today());
             }
         }
 
@@ -307,7 +307,9 @@ public class MaterialOrderServiceImpl implements MaterialOrderService {
     @Override
     public String generateOrderNumber() {
         String prefix = "MO";
-        String date = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String date =
+                com.housingplatform.shared.util.PlatformTime.today()
+                        .format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String sequence = String.format("%04d", orderRepository.count() + 1);
         return String.format("%s-%s-%s", prefix, date, sequence);
     }
