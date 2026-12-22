@@ -6,6 +6,7 @@ import com.housingplatform.admin.dto.ContentTranslationDtos.ContentList;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 
 /**
  * Typed content in the reader's language. The stored text is never changed: a public page or the
@@ -60,7 +61,13 @@ public interface ContentTranslationService {
     /** How far the machine is, in every language: waiting, translated, failed. */
     java.util.Map<String, Long> progress();
 
-    ContentList list(String locale, String status, String query);
+    /**
+     * One page of typed content and its translation. {@code status} is a status, {@code MISSING}
+     * for everything without a translation (waiting or failed), or empty for all; {@code origin} is
+     * who translated it, or empty; the search looks in the English and in the translation. The
+     * whole table is searched, not the newest rows only.
+     */
+    ContentList list(String locale, String status, String origin, String query, Pageable page);
 
     /**
      * Asks the machine again for one text, now, and says why when it still cannot be translated.

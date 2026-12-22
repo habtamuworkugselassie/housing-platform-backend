@@ -6,8 +6,9 @@ import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 /**
- * One sentence of the site's own text in one language, as an admin typed it. The English sentence
- * is the key; {@code sourceHash} makes it unique per language.
+ * One sentence of the site's own text in one language, as an admin typed it or, where no one has,
+ * as the machine translated it. The English sentence is the key; {@code sourceHash} makes it unique
+ * per language.
  */
 @Entity
 @Table(
@@ -33,4 +34,15 @@ public class UiTranslation extends BaseEntity {
 
     @Column(name = "translated_text", nullable = false, columnDefinition = "TEXT")
     private String translatedText;
+
+    /** Who wrote the translation. An admin's is never replaced by the machine's. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    @Builder.Default
+    private Origin origin = Origin.ADMIN;
+
+    public enum Origin {
+        ADMIN,
+        MACHINE
+    }
 }

@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,12 +39,14 @@ public class AdminContentTranslationController {
     private final ContentTranslationConfig config;
 
     @GetMapping
-    @Operation(summary = "Typed content and its translation, newest first")
+    @Operation(summary = "One page of typed content and its translation, newest first")
     public ResponseEntity<ContentList> list(
             @RequestParam(defaultValue = "am") String locale,
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) String q) {
-        return ResponseEntity.ok(translations.list(locale, status, q));
+            @RequestParam(required = false) String origin,
+            @RequestParam(required = false) String q,
+            @PageableDefault(size = 25) Pageable page) {
+        return ResponseEntity.ok(translations.list(locale, status, origin, q, page));
     }
 
     @PutMapping("/{id}")

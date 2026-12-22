@@ -7,10 +7,13 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface ContentTranslationRepository extends JpaRepository<ContentTranslation, UUID> {
+public interface ContentTranslationRepository
+        extends JpaRepository<ContentTranslation, UUID>,
+                JpaSpecificationExecutor<ContentTranslation> {
 
     Optional<ContentTranslation> findByLocaleAndSourceHash(String locale, String sourceHash);
 
@@ -21,9 +24,4 @@ public interface ContentTranslationRepository extends JpaRepository<ContentTrans
             ContentTranslation.Status status, Pageable page);
 
     long countByLocaleAndStatus(String locale, ContentTranslation.Status status);
-
-    List<ContentTranslation> findByLocaleOrderByUpdatedAtDesc(String locale, Pageable page);
-
-    List<ContentTranslation> findByLocaleAndStatusOrderByUpdatedAtDesc(
-            String locale, ContentTranslation.Status status, Pageable page);
 }
