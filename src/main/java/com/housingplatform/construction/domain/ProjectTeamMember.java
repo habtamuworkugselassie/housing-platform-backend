@@ -35,7 +35,7 @@ public class ProjectTeamMember extends BaseAuditEntity {
 
     @Column(name = "assigned_date", nullable = false)
     @Builder.Default
-    private LocalDate assignedDate = LocalDate.now();
+    private LocalDate assignedDate = com.housingplatform.shared.util.PlatformTime.today();
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

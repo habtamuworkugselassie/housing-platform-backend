@@ -31,10 +31,12 @@ public class MarketNotifierImpl implements MarketNotifier {
     private final UserRepository users;
     private final BrandedMailSender mailer;
 
-    /** How the bid-opening date reads in a message: 20 December 2026 at 10:00. */
+    /**
+     * How the bid-opening date reads in a message: 20 December 2026 at 10:00 (Addis Ababa time).
+     */
     private static final java.time.format.DateTimeFormatter OPENING =
             java.time.format.DateTimeFormatter.ofPattern(
-                    "d MMMM yyyy 'at' HH:mm", java.util.Locale.ENGLISH);
+                    "d MMMM yyyy 'at' HH:mm '(Addis Ababa time)'", java.util.Locale.ENGLISH);
 
     @Value("${app.frontend-base-url:http://localhost:5173}")
     private String frontendBaseUrl;
@@ -264,7 +266,9 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + " has reopened \""
                         + t.getTitle()
                         + "\" for bids. The new submission deadline is "
-                        + t.getSubmissionDeadline().format(OPENING)
+                        + com.housingplatform.shared.util.PlatformTime.inAddis(
+                                        t.getSubmissionDeadline())
+                                .format(OPENING)
                         + ".";
         notifyOrganization(org, title, body, "/workspace/bids/" + t.getId());
         if (!t.isSample())
@@ -299,7 +303,9 @@ public class MarketNotifierImpl implements MarketNotifier {
                         + t.getTitle()
                         + "\". Amounts open on "
                         + (t.getOpeningAt() != null
-                                ? t.getOpeningAt().format(OPENING)
+                                ? com.housingplatform.shared.util.PlatformTime.inAddis(
+                                                t.getOpeningAt())
+                                        .format(OPENING)
                                 : "the submission deadline")
                         + ".";
         String path = "/workspace/my-tenders/" + t.getId();

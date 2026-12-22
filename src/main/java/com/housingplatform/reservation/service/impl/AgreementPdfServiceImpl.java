@@ -15,7 +15,6 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -270,7 +269,10 @@ public class AgreementPdfServiceImpl implements AgreementPdfService {
                         8f,
                         l.finalDateX(),
                         l.scheduleBottom(),
-                        DATE.format(r.getPaymentDueAt().toLocalDate()));
+                        DATE.format(
+                                com.housingplatform.shared.util.PlatformTime.inAddis(
+                                                r.getPaymentDueAt())
+                                        .toLocalDate()));
 
             // 5. Included benefits only has room for two lines; the full list is Annex A.
             cs.setNonStrokingColor(0.42f, 0.36f, 0.6f);
@@ -682,6 +684,6 @@ public class AgreementPdfServiceImpl implements AgreementPdfService {
     }
 
     private static LocalDate today() {
-        return LocalDate.now(ZoneId.of("Africa/Addis_Ababa"));
+        return com.housingplatform.shared.util.PlatformTime.today();
     }
 }

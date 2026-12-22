@@ -42,7 +42,6 @@ import com.housingplatform.shared.domain.Currency;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -89,7 +88,7 @@ public class PurchaseAgreementServiceImpl implements PurchaseAgreementService {
         Map<String, String> values = new HashMap<>();
         putProvider(values);
         values.put("order.number", ORDER_NUMBER_PENDING);
-        values.put("date.today", LocalDate.now().toString());
+        values.put("date.today", com.housingplatform.shared.util.PlatformTime.today().toString());
         // The order about to be placed is created under today's cancellation terms.
         putCancellation(values, currentCancellationTerms());
         putBuyer(values, buyerId, null, null);
@@ -538,7 +537,7 @@ public class PurchaseAgreementServiceImpl implements PurchaseAgreementService {
         Map<String, String> values = new HashMap<>();
         putProvider(values);
         values.put("order.number", order.getOrderNumber());
-        values.put("date.today", LocalDate.now().toString());
+        values.put("date.today", com.housingplatform.shared.util.PlatformTime.today().toString());
         putCancellation(values, PurchaseOrderTerms.of(order));
         putBuyer(values, order.getBuyerId(), order.getContactPhone(), order.getContactEmail());
         propertyRepository.findById(order.getPropertyId()).ifPresent(p -> putProperty(values, p));

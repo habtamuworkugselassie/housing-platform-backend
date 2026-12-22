@@ -159,7 +159,7 @@ public class ConstructionProjectServiceImpl implements ConstructionProjectServic
 
         if (status == ConstructionProject.ProjectStatus.COMPLETED
                 && project.getActualEndDate() == null) {
-            project.setActualEndDate(java.time.LocalDate.now());
+            project.setActualEndDate(com.housingplatform.shared.util.PlatformTime.today());
         }
 
         ConstructionProject updated = projectRepository.save(project);

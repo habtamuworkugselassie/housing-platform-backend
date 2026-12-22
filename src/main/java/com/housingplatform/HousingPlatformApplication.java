@@ -18,6 +18,12 @@ import org.springframework.scheduling.annotation.EnableAsync;
 @EnableCaching
 public class HousingPlatformApplication {
 
+    static {
+        // Every stored moment is UTC (shared.util.PlatformTime). Said here, not left to the machine
+        // the server happens to run on.
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"));
+    }
+
     public static void main(String[] args) {
         SpringApplication.run(HousingPlatformApplication.class, args);
     }

@@ -84,7 +84,8 @@ class MarketNotifierBidTest {
                 .asString()
                 .contains("Abay Contractors")
                 .contains("Block B structural works")
-                .contains("20 December 2026 at 10:00")
+                // Stored as 10:00 UTC; the email reads in Addis Ababa time and says so.
+                .contains("20 December 2026 at 13:00 (Addis Ababa time)")
                 .doesNotContain("ETB");
         assertThat(mail.getCtaLabel()).isEqualTo("View the tender");
         assertThat(mail.getCtaUrl())

@@ -7,7 +7,6 @@ import com.housingplatform.visitor.repository.VisitorRegistrationRepository;
 import com.housingplatform.visitor.service.VisitorBadgeMailService;
 import com.housingplatform.visitor.service.VisitorReminderJob;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +32,7 @@ public class VisitorReminderJobImpl implements VisitorReminderJob {
     @Override
     @Scheduled(cron = "0 15 8-18 * * *", zone = "Africa/Addis_Ababa")
     public void run() {
-        LocalDate today = LocalDate.now(ZoneId.of("Africa/Addis_Ababa"));
+        LocalDate today = com.housingplatform.shared.util.PlatformTime.today();
         ExpoDates expo = expoDates.current();
         if (today.isBefore(expo.start().minusDays(daysBefore))
                 || today.isAfter(expo.end().minusDays(1))) return;

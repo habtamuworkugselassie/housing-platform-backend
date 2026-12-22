@@ -66,6 +66,7 @@ public class Quote extends BaseAuditEntity {
     }
 
     public boolean isExpired() {
-        return validUntil != null && validUntil.isBefore(LocalDate.now());
+        return validUntil != null
+                && validUntil.isBefore(com.housingplatform.shared.util.PlatformTime.today());
     }
 }

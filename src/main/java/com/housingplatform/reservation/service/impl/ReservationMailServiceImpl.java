@@ -350,7 +350,7 @@ public class ReservationMailServiceImpl implements ReservationMailService {
         String due =
                 r.getPaymentDueAt() == null
                         ? ""
-                        : r.getPaymentDueAt()
+                        : com.housingplatform.shared.util.PlatformTime.inAddis(r.getPaymentDueAt())
                                 .toLocalDate()
                                 .format(
                                         java.time.format.DateTimeFormatter.ofPattern(

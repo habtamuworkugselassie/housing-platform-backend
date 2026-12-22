@@ -11,7 +11,6 @@ import com.housingplatform.market.domain.ProductOrderItem;
 import com.housingplatform.market.repository.ProductOrderRepository;
 import com.housingplatform.shared.domain.Currency;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -64,7 +63,7 @@ public class MaterialOrderMirror implements ApplicationRunner {
                             .orderDate(
                                     o.getCreatedAt() != null
                                             ? o.getCreatedAt().toLocalDate()
-                                            : LocalDate.now())
+                                            : com.housingplatform.shared.util.PlatformTime.today())
                             .subtotal(o.getSubtotal())
                             .taxAmount(o.getVatAmount())
                             .shippingCost(BigDecimal.ZERO)
@@ -100,7 +99,7 @@ public class MaterialOrderMirror implements ApplicationRunner {
             m.setActualDeliveryDate(
                     o.getDeliveredAt() != null
                             ? o.getDeliveredAt().toLocalDate()
-                            : LocalDate.now());
+                            : com.housingplatform.shared.util.PlatformTime.today());
             m.getItems().forEach(i -> i.setReceivedQuantity(i.getQuantity()));
         }
         materialOrders.save(m);
