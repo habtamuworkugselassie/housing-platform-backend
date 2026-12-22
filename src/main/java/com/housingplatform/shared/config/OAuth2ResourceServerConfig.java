@@ -225,6 +225,14 @@ public class OAuth2ResourceServerConfig {
                                                 "SCOPE_supplier",
                                                 "SCOPE_admin")
 
+                                        // A bank's loan products are read by anyone (the
+                                        // owner, 2026-12-22); changing them is the bank's.
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/v1/banks/*/credit-products",
+                                                "/api/v1/banks/*/credit-products/*",
+                                                "/api/v1/banks/*/credit-products/*/financing-offers")
+                                        .permitAll()
                                         // Banker Portal APIs
                                         .requestMatchers("/api/v1/banks/*/credit-products/**")
                                         .hasAnyAuthority("SCOPE_banker", "SCOPE_admin")
@@ -280,6 +288,12 @@ public class OAuth2ResourceServerConfig {
                                                 "SCOPE_banker",
                                                 "SCOPE_realtor",
                                                 "SCOPE_supplier")
+                                        // A profile picture is shown by an <img>, which
+                                        // sends no token.
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/v1/users/*/profile-image/*/file")
+                                        .permitAll()
                                         .requestMatchers("/api/v1/users/**")
                                         .hasAnyAuthority(
                                                 "SCOPE_admin",
