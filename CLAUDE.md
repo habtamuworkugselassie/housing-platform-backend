@@ -72,6 +72,10 @@ Add a row when you add something another task could rebuild.
   constraints and legacy columns the entities do not show (for example `properties.price` NOT NULL,
   `chk_properties_price`, the `unique_org_sponsorship_live` index). A change that writes data must also
   be run against a Postgres built from the migrations before it is called done.
+- **A handler marked public can still be closed by a URL rule.** `OAuth2ResourceServerConfig` runs
+  before `@AuthPolicyScope(UNSECURED)`, and a broad rule there (`/organizations/**`) closed
+  `/organizations/by-slug/{slug}`: visitors were told to sign in on every company page.
+  `PublicEndpointsOpenIT` asks every public GET as a visitor; run it when adding a public address.
 - **A GitHub secret reaches the app only if `deploy/docker-compose.prod.yml` passes it.** The deploy
   exports secrets on the droplet; the app container gets `deploy/.env` plus the names listed under
   `environment:`. A new setting that comes from a secret needs a line there (a name with no value).
