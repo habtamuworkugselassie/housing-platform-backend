@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +45,14 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Override
     @Transactional
+    // The property's cached answer carries its rating and review count.
+    @Caching(
+            evict = {
+                @CacheEvict(value = "properties", key = "#propertyId"),
+                @CacheEvict(
+                        value = {"availablePropertiesByOrg", "propertiesSearch"},
+                        allEntries = true)
+            })
     public ReviewDto createReview(UUID propertyId, ReviewDto reviewDto) {
 
         User user = null;
@@ -138,6 +148,14 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Override
     @Transactional
+    // The property's cached answer carries its rating and review count.
+    @Caching(
+            evict = {
+                @CacheEvict(value = "properties", key = "#propertyId"),
+                @CacheEvict(
+                        value = {"availablePropertiesByOrg", "propertiesSearch"},
+                        allEntries = true)
+            })
     public ReviewDto updatePropertyReview(
             UUID propertyId, UUID reviewId, UUID actorUserId, ReviewDto reviewDto) {
         Review review =
@@ -156,6 +174,14 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Override
     @Transactional
+    // The property's cached answer carries its rating and review count.
+    @Caching(
+            evict = {
+                @CacheEvict(value = "properties", key = "#propertyId"),
+                @CacheEvict(
+                        value = {"availablePropertiesByOrg", "propertiesSearch"},
+                        allEntries = true)
+            })
     public void deletePropertyReview(UUID propertyId, UUID reviewId, UUID actorUserId) {
         Review review =
                 reviewRepository

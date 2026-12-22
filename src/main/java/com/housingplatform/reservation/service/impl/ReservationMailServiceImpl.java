@@ -185,7 +185,7 @@ public class ReservationMailServiceImpl implements ReservationMailService {
                                 .paragraph(
                                         "Thank you for reserving the "
                                                 + r.getPackageName()
-                                                + " package for Ethio Build Connect Expo, 9–13 January 2027 at the Addis International Convention Center. The sponsorship agreement and the package sheet are attached. Sign the agreement and reply to this email; your place is confirmed once payment is received (places are allocated first come, first served).")
+                                                + " package for Ethio Build Connect Expo, {{expo_dates}} at the Addis International Convention Center. The sponsorship agreement and the package sheet are attached. Sign the agreement and reply to this email; your place is confirmed once payment is received (places are allocated first come, first served).")
                                 .detail("Reference", r.getReference())
                                 .detail("Package", r.getPackageName())
                                 .detail(

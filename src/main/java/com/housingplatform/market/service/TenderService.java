@@ -88,6 +88,12 @@ public interface TenderService {
 
     void closeSubmissions(Tender t);
 
+    /**
+     * Invites the companies that have come to fit an open tender since it was published (approved,
+     * verified or registered later); returns how many. Those already invited are left alone.
+     */
+    int inviteNewlyEligible(UUID tenderId);
+
     void openBids(Tender t);
 
     Tender load(UUID id);

@@ -1,6 +1,8 @@
 package com.housingplatform.shared.mail;
 
 import com.housingplatform.shared.dto.MailAttachment;
+import com.housingplatform.shared.service.ExpoDates;
+import com.housingplatform.shared.service.ExpoDatesService;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Component;
 public class BrandedMailSenderImpl implements BrandedMailSender {
 
     private final JavaMailSender mailSender;
+    private final ExpoDatesService expoDates;
 
     @Value("${app.mail.from:${spring.mail.username:}}")
     private String fromEmail;
@@ -64,8 +67,10 @@ public class BrandedMailSenderImpl implements BrandedMailSender {
             if (mail.getReplyTo() != null) helper.setReplyTo(mail.getReplyTo());
             if (!mail.getCc().isEmpty()) helper.setCc(mail.getCc().toArray(new String[0]));
             if (!mail.getBcc().isEmpty()) helper.setBcc(mail.getBcc().toArray(new String[0]));
-            helper.setSubject(mail.getSubject());
-            helper.setText(mail.toPlainText(site), mail.toHtml(site, logo));
+            // A mail names the Expo date by placeholder; the date itself is a setting.
+            ExpoDates expo = expoDates.current();
+            helper.setSubject(expo.fill(mail.getSubject()));
+            helper.setText(expo.fill(mail.toPlainText(site)), expo.fill(mail.toHtml(site, logo)));
             if (mail.getInlineImagePng() != null) {
                 helper.addInline(
                         mail.getInlineImageCid(),

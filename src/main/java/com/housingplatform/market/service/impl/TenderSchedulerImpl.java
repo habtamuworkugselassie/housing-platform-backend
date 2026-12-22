@@ -48,6 +48,17 @@ public class TenderSchedulerImpl implements TenderScheduler {
                 log.warn("Could not open tender {}: {}", t.getReference(), e.getMessage());
             }
         }
+        // A company approved, verified or registered after a tender was published is invited to it
+        // while it is still open: matching used to happen once, at publish.
+        for (Tender t : tenders.findByStatusAndSubmissionDeadlineAfter(Tender.Status.OPEN, now)) {
+            try {
+                int invited = tenderService.inviteNewlyEligible(t.getId());
+                if (invited > 0)
+                    log.info("Tender {}: {} more organizations invited", t.getReference(), invited);
+            } catch (RuntimeException e) {
+                log.warn("Could not match tender {}: {}", t.getReference(), e.getMessage());
+            }
+        }
         for (Tender t :
                 tenders.findByStatusAndReminderSentFalseAndSubmissionDeadlineBetween(
                         Tender.Status.OPEN, now, now.plusHours(48))) {

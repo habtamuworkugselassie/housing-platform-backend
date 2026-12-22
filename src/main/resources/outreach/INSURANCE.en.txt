@@ -4,7 +4,7 @@ Dear {{contact_name}},
 
 {{hook}}
 
-Ethio Build Connect is a real estate and construction marketplace ({{site_url}}) and a five-day expo on 9-13 January 2027 at the Addis Convention Center, with developers, contractors, banks and thousands of buyers attending. Every home sold and every site under construction needs cover.
+Ethio Build Connect is a real estate and construction marketplace ({{site_url}}) and a five-day expo on {{expo_dates}} at the Addis Convention Center, with developers, contractors, banks and thousands of buyers attending. Every home sold and every site under construction needs cover.
 
 For insurers we offer:
 - A listed insurer page on the marketplace, linked from developer and contractor profiles.

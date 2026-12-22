@@ -2,11 +2,9 @@ package com.housingplatform.market.service.impl;
 
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
-import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.domain.Tender;
 import com.housingplatform.market.domain.TenderBidderPrefs;
 import com.housingplatform.market.domain.TenderInvitation;
-import com.housingplatform.market.repository.MarketListingRepository;
 import com.housingplatform.market.repository.TenderBidderPrefsRepository;
 import com.housingplatform.market.repository.TenderInvitationRepository;
 import com.housingplatform.market.service.MarketNotifier;
@@ -24,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class TenderMatcherImpl implements TenderMatcher {
 
     private final OrganizationRepository organizations;
-    private final MarketListingRepository listings;
     private final TenderBidderPrefsRepository prefs;
     private final TenderInvitationRepository invitations;
     private final MarketNotifier notifier;
@@ -51,30 +48,19 @@ public class TenderMatcherImpl implements TenderMatcher {
                         : org.getVerificationLevel();
         if (level == Organization.VerificationLevel.NONE
                 || level.ordinal() < t.getMinVerification().ordinal()) return false;
+        // A company of a kind the tender takes, approved and verified to the level it asks, is
+        // invited. It used to need a marketplace listing in the category as well, which left a
+        // tender with nobody to invite. A company's own choices still rule: invitations switched
+        // off, or a list of categories it wants that does not have this one.
         TenderBidderPrefs p = prefs.findById(org.getId()).orElse(null);
-        if (p != null && !p.isAutoInvite()) return false;
+        if (p == null) return true;
+        if (!p.isAutoInvite()) return false;
+        List<UUID> wanted = p.categories();
+        if (wanted.isEmpty()) return true;
         UUID cat = t.getCategory().getId();
         UUID group =
                 t.getCategory().getParent() != null ? t.getCategory().getParent().getId() : null;
-        boolean listsHere =
-                listings
-                        .findByOrganizationIdAndStatusOrderByPublishedAtDesc(
-                                org.getId(), MarketListing.Status.PUBLISHED)
-                        .stream()
-                        .anyMatch(
-                                l ->
-                                        l.getCategory().getId().equals(cat)
-                                                || (group != null
-                                                        && l.getCategory().getParent() != null
-                                                        && l.getCategory()
-                                                                .getParent()
-                                                                .getId()
-                                                                .equals(group)));
-        boolean optedIn =
-                p != null
-                        && (p.categories().contains(cat)
-                                || (group != null && p.categories().contains(group)));
-        return listsHere || optedIn;
+        return wanted.contains(cat) || (group != null && wanted.contains(group));
     }
 
     /**

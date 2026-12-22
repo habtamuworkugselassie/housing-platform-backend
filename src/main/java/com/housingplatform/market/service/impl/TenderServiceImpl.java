@@ -740,6 +740,15 @@ public class TenderServiceImpl implements TenderService {
 
     @Override
     @Transactional
+    public int inviteNewlyEligible(UUID tenderId) {
+        Tender t = load(tenderId);
+        if (t.getStatus() != Tender.Status.OPEN || t.getVisibility() != Tender.Visibility.PUBLIC)
+            return 0;
+        return matcher.inviteEligible(t);
+    }
+
+    @Override
+    @Transactional
     public void closeSubmissions(Tender given) {
         Tender t = attached(given);
         if (t.getStatus() != Tender.Status.OPEN) return;

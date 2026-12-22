@@ -937,6 +937,8 @@ public class MarketSampleDataServiceImpl implements MarketSampleDataService {
         t.setReference("TND-" + java.time.Year.now().getValue() + "-SMP03");
         tenders.save(t);
         TenderService.record(t, Tender.Status.OPEN, "Published (sample)");
+        // Invited like the first sample tender; a sample tender sends no email.
+        matcher.inviteEligible(t);
         return new SampleDeveloperSummary(2, 2, placed.size(), 1);
     }
 
@@ -1530,6 +1532,7 @@ public class MarketSampleDataServiceImpl implements MarketSampleDataService {
                                         + "-SMP"
                                         + (status == Tender.Status.OPEN ? "01" : "02"))
                         .developer(dev)
+                        .sample(true)
                         .category(cat)
                         .title(title)
                         .scopeEn(scope)

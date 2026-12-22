@@ -414,6 +414,65 @@ class TenderIT extends BaseIntegrationTest {
     }
 
     @Test
+    void aVerifiedCompanyOfTheRightKindIsInvitedEvenWithoutAListing() {
+        // Verified contractors with nothing listed on the marketplace.
+        Organization noListing =
+                organizations.save(
+                        org("Delta Build", Organization.OrganizationType.CONTRACTOR, true));
+        Organization optedOut =
+                organizations.saveAndFlush(
+                        org("Echo Works", Organization.OrganizationType.CONTRACTOR, true));
+        actAs(optedOut);
+        PrefsRequest off = new PrefsRequest();
+        off.setAutoInvite(false);
+        bids.savePrefs(off);
+        Organization otherTrade =
+                organizations.saveAndFlush(
+                        org("Foxtrot Finishing", Organization.OrganizationType.CONTRACTOR, true));
+        actAs(otherTrade);
+        PrefsRequest only = new PrefsRequest();
+        only.setCategoryIds(List.of(categories.loadBySlug("materials-cement").getId()));
+        bids.savePrefs(only);
+
+        actAs(developer);
+        TenderResponse t =
+                tenders.publish(
+                        tenders.create(tender("Invites by kind", LocalDateTime.now().plusDays(10)))
+                                .getId());
+
+        // Invited: the right kind and verified. Not: unverified, another kind, invitations
+        // switched off, or a company that chose other categories.
+        assertThat(tenders.invitationsOf(t.getId()))
+                .extracting(InvitationResponse::getOrganizationId)
+                .containsExactlyInAnyOrder(
+                        contractorA.getId(), contractorB.getId(), noListing.getId());
+    }
+
+    @Test
+    void aCompanyThatComesToFitLaterIsInvitedWhileTheTenderIsOpen() {
+        actAs(developer);
+        TenderResponse t =
+                tenders.publish(
+                        tenders.create(tender("Late arrivals", LocalDateTime.now().plusDays(10)))
+                                .getId());
+        assertThat(tenders.inviteNewlyEligible(t.getId())).isZero();
+
+        Organization late =
+                organizations.save(
+                        org("Late Structures", Organization.OrganizationType.CONTRACTOR, true));
+        // What the scheduler does every few minutes.
+        assertThat(tenders.inviteNewlyEligible(t.getId())).isEqualTo(1);
+        assertThat(tenders.invitationsOf(t.getId()))
+                .extracting(InvitationResponse::getOrganizationId)
+                .contains(late.getId());
+        // Nobody is invited twice, and a closed tender invites nobody.
+        assertThat(tenders.inviteNewlyEligible(t.getId())).isZero();
+        tenders.close(t.getId());
+        organizations.save(org("Too Late", Organization.OrganizationType.CONTRACTOR, true));
+        assertThat(tenders.inviteNewlyEligible(t.getId())).isZero();
+    }
+
+    @Test
     void onlyApprovedDevelopersPostAndDatesAreValidated() {
         actAs(contractorA);
         assertThatThrownBy(() -> tenders.create(tender("Nope", LocalDateTime.now().plusDays(5))))

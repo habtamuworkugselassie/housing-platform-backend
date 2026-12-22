@@ -4,7 +4,7 @@ Dear {{contact_name}},
 
 {{hook}}
 
-Ethio Build Connect is organising a five-day expo, 9-13 January 2027 at the Addis Convention Center, with a conference programme on housing finance, construction quality and urban development, alongside the {{site_url}} marketplace used by developers, contractors, banks and buyers.
+Ethio Build Connect is organising a five-day expo, {{expo_dates}} at the Addis Convention Center, with a conference programme on housing finance, construction quality and urban development, alongside the {{site_url}} marketplace used by developers, contractors, banks and buyers.
 
 We would value {{name}} as a supporting partner:
 - A speaking slot or panel in the conference programme.

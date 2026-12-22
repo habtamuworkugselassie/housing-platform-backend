@@ -102,7 +102,9 @@ public final class OutreachHtml {
                 .append(
                         fact(
                                 am ? "ቀን" : "Date",
-                                am ? "ጃንዋሪ 9–13, 2027 (ጥር 1–5, 2019 ዓ.ም)" : "9–13 January 2027"))
+                                am
+                                        ? "{{expo_dates_am}} ({{expo_ethiopian_dates_am}})"
+                                        : "{{expo_dates}}"))
                 .append(
                         fact(
                                 am ? "ቦታ" : "Venue",

@@ -1,10 +1,10 @@
-Subject: Meet 100+ developers in one week this January
+Subject: Meet 100+ developers in one week this {{expo_month}}
 
 Dear {{contact_name}},
 
 {{hook}}
 
-The Ethio Build Connect Expo runs 9-13 January 2027 at the Addis Convention Center. It is built around deal-making: developers, contractors, suppliers and financiers under one roof, with a supplier directory on {{site_url}} that stays live all year and sends enquiries straight to your sales team.
+The Ethio Build Connect Expo runs {{expo_dates}} at the Addis Convention Center. It is built around deal-making: developers, contractors, suppliers and financiers under one roof, with a supplier directory on {{site_url}} that stays live all year and sends enquiries straight to your sales team.
 
 Options for suppliers and contractors:
 - Exhibitor stand with a listed supplier page and product catalogue on the marketplace.

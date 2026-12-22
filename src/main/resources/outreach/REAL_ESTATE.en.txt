@@ -1,10 +1,10 @@
-Subject: {{project_or_company}} in front of expo buyers this January
+Subject: {{project_or_company}} in front of expo buyers this {{expo_month}}
 
 Dear {{contact_name}},
 
 {{hook}}
 
-We are organising the Ethio Build Connect Expo, 9-13 January 2027 at the Addis Convention Center: a five-day show where developers meet buyers, diaspora investors, banks and contractors in one place. Alongside it runs {{site_url}}, a marketplace where your listings get a verified company page, enquiry forms that land in your inbox, and mortgage offers from partner banks shown next to each property.
+We are organising the Ethio Build Connect Expo, {{expo_dates}} at the Addis Convention Center: a five-day show where developers meet buyers, diaspora investors, banks and contractors in one place. Alongside it runs {{site_url}}, a marketplace where your listings get a verified company page, enquiry forms that land in your inbox, and mortgage offers from partner banks shown next to each property.
 
 Two ways to take part:
 1. Exhibit: a stand at the expo plus a featured developer page on the marketplace for the year.

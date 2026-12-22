@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.housingplatform.shared.service.FixedExpoDates;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
@@ -67,7 +68,7 @@ class BrandedMailTest {
     void senderBuildsAMultipartMessageWithNamedFromAndReplyTo() throws Exception {
         JavaMailSender mailSender = mock(JavaMailSender.class);
         when(mailSender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
-        BrandedMailSenderImpl sender = new BrandedMailSenderImpl(mailSender);
+        BrandedMailSenderImpl sender = new BrandedMailSenderImpl(mailSender, new FixedExpoDates());
         ReflectionTestUtils.setField(sender, "fromEmail", "noreply@ethiobuildconnect.et");
         ReflectionTestUtils.setField(sender, "fromName", "Ethio Build Connect");
         ReflectionTestUtils.setField(sender, "frontendBaseUrl", SITE + "/");
@@ -90,7 +91,7 @@ class BrandedMailTest {
     @Test
     void senderReportsFalseWhenNotConfigured() {
         JavaMailSender mailSender = mock(JavaMailSender.class);
-        BrandedMailSenderImpl sender = new BrandedMailSenderImpl(mailSender);
+        BrandedMailSenderImpl sender = new BrandedMailSenderImpl(mailSender, new FixedExpoDates());
         ReflectionTestUtils.setField(sender, "fromEmail", "");
         assertThat(sender.configured()).isFalse();
         assertThat(sender.send(sample())).isFalse();

@@ -25,6 +25,8 @@ public interface TenderRepository
 
     List<Tender> findByStatusAndSubmissionDeadlineBefore(Tender.Status status, LocalDateTime at);
 
+    List<Tender> findByStatusAndSubmissionDeadlineAfter(Tender.Status status, LocalDateTime at);
+
     List<Tender> findByStatusAndOpeningAtBefore(Tender.Status status, LocalDateTime at);
 
     List<Tender> findByStatusAndReminderSentFalseAndSubmissionDeadlineBetween(
