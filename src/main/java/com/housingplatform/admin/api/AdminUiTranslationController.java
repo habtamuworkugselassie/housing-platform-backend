@@ -1,6 +1,8 @@
 package com.housingplatform.admin.api;
 
 import com.housingplatform.admin.dto.UiTranslationDtos.Entry;
+import com.housingplatform.admin.dto.UiTranslationDtos.MachineAnswer;
+import com.housingplatform.admin.dto.UiTranslationDtos.MachineRequest;
 import com.housingplatform.admin.dto.UiTranslationDtos.SaveRequest;
 import com.housingplatform.admin.service.UiTranslationService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
@@ -10,6 +12,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,5 +40,12 @@ public class AdminUiTranslationController {
     public ResponseEntity<Entry> save(@RequestBody SaveRequest request) {
         Entry saved = translations.save(request.locale(), request.source(), request.translation());
         return saved == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(saved);
+    }
+
+    @PostMapping("/machine")
+    @Operation(summary = "Send sentences with no translation to the machine, in the background")
+    public ResponseEntity<MachineAnswer> machine(@RequestBody MachineRequest request) {
+        return ResponseEntity.ok(
+                translations.translateByMachine(request.locale(), request.sources()));
     }
 }

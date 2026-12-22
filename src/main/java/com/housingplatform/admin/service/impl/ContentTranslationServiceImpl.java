@@ -39,7 +39,11 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -56,6 +60,10 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
 
     static final int MAX_TRANSLATION = 40000;
     static final int MAX_ATTEMPTS = 5;
+
+    /** The status an admin asks for to see everything that has no translation. */
+    static final String MISSING = "MISSING";
+
     // Larger batches mean fewer requests: a free AI service counts requests per minute.
     private static final int BATCH_TEXTS = 30;
     private static final int BATCH_CHARS = 9000;
@@ -719,40 +727,86 @@ public class ContentTranslationServiceImpl implements ContentTranslationService 
     }
 
     @Override
-    public ContentList list(String locale, String status, String query) {
+    public ContentList list(
+            String locale, String status, String origin, String query, Pageable page) {
         String l = checked(locale);
-        Status wanted = null;
+        List<Status> statuses = new ArrayList<>();
         if (status != null && !status.isBlank()) {
-            try {
-                wanted = Status.valueOf(status.trim().toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException e) {
-                throw new BusinessException("Unknown status: " + status);
+            String wanted = status.trim().toUpperCase(Locale.ROOT);
+            if (wanted.equals(MISSING)) {
+                for (Status st : Status.values()) if (st != Status.DONE) statuses.add(st);
+            } else {
+                try {
+                    statuses.add(Status.valueOf(wanted));
+                } catch (IllegalArgumentException e) {
+                    throw new BusinessException("Unknown status: " + status);
+                }
             }
         }
-        String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        PageRequest page = PageRequest.of(0, 500);
-        List<ContentTranslation> rows =
-                wanted == null
-                        ? repository.findByLocaleOrderByUpdatedAtDesc(l, page)
-                        : repository.findByLocaleAndStatusOrderByUpdatedAtDesc(l, wanted, page);
-        List<ContentEntry> entries =
-                rows.stream()
-                        .filter(
-                                r ->
-                                        q.isEmpty()
-                                                || r.getSourceText()
-                                                        .toLowerCase(Locale.ROOT)
-                                                        .contains(q)
-                                                || (r.getTranslatedText() != null
-                                                        && r.getTranslatedText().contains(q)))
-                        .limit(200)
-                        .map(ContentTranslationServiceImpl::entry)
-                        .toList();
+        Origin by = null;
+        if (origin != null && !origin.isBlank()) {
+            try {
+                by = Origin.valueOf(origin.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new BusinessException("Unknown origin: " + origin);
+            }
+        }
+        Origin who = by;
+        String q = query == null ? "" : query.trim();
+        Specification<ContentTranslation> spec =
+                (row, cq, cb) -> {
+                    List<jakarta.persistence.criteria.Predicate> all = new ArrayList<>();
+                    all.add(cb.equal(row.get("locale"), l));
+                    if (!statuses.isEmpty()) all.add(row.get("status").in(statuses));
+                    if (who != null) {
+                        // Who translated it says something only where there is a translation.
+                        all.add(cb.equal(row.get("origin"), who));
+                        all.add(cb.equal(row.get("status"), Status.DONE));
+                    }
+                    if (!q.isEmpty()) {
+                        String like = "%" + q.toLowerCase(Locale.ROOT).replace("%", "\\%") + "%";
+                        all.add(
+                                cb.or(
+                                        cb.like(cb.lower(row.get("sourceText")), like, '\\'),
+                                        cb.like(
+                                                row.get("translatedText"),
+                                                "%" + q.replace("%", "\\%") + "%",
+                                                '\\')));
+                    }
+                    return cb.and(all.toArray(new jakarta.persistence.criteria.Predicate[0]));
+                };
+        Page<ContentTranslation> found =
+                repository.findAll(
+                        spec,
+                        PageRequest.of(
+                                Math.max(0, page.getPageNumber()),
+                                Math.min(Math.max(1, page.getPageSize()), 200),
+                                sortOf(page.getSort())));
         return new ContentList(
-                entries,
+                found.getContent().stream().map(ContentTranslationServiceImpl::entry).toList(),
+                found.getNumber(),
+                found.getTotalElements(),
                 repository.countByLocaleAndStatus(l, Status.PENDING),
                 repository.countByLocaleAndStatus(l, Status.FAILED),
                 machine.isConfigured());
+    }
+
+    /** The table's column names as the fields they show; newest first when none is asked. */
+    private static Sort sortOf(Sort asked) {
+        Map<String, String> fields =
+                Map.of(
+                        "source", "sourceText",
+                        "translation", "translatedText",
+                        "origin", "origin",
+                        "status", "status",
+                        "updatedAt", "updatedAt");
+        List<Sort.Order> orders = new ArrayList<>();
+        for (Sort.Order o : asked) {
+            String field = fields.get(o.getProperty());
+            if (field != null) orders.add(new Sort.Order(o.getDirection(), field));
+        }
+        orders.add(Sort.Order.desc("updatedAt"));
+        return Sort.by(orders);
     }
 
     @Override

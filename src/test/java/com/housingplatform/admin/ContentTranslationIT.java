@@ -57,6 +57,9 @@ class ContentTranslationIT extends BaseIntegrationTest {
     @Autowired MockMvc mockMvc;
     @MockBean MachineTranslator machine;
 
+    private static final org.springframework.data.domain.Pageable PAGE =
+            org.springframework.data.domain.PageRequest.of(0, 25);
+
     private final List<UUID> created = new ArrayList<>();
 
     @BeforeEach
@@ -400,11 +403,44 @@ class ContentTranslationIT extends BaseIntegrationTest {
         when(machine.translate(eq("am"), eq("Amharic"), any(), anyInt()))
                 .thenReturn(List.of("Une villa calme avec jardin"));
         for (int i = 0; i < 5; i++) translations.translatePending();
-        assertThat(translations.list("am", "FAILED", "").failed()).isEqualTo(1);
+        assertThat(translations.list("am", "FAILED", null, "", PAGE).failed()).isEqualTo(1);
 
         assertThat(translations.retryAll()).isEqualTo(1);
-        assertThat(translations.list("am", "", "").failed()).isZero();
-        assertThat(translations.list("am", "", "").pending()).isEqualTo(1);
+        assertThat(translations.list("am", "", null, "", PAGE).failed()).isZero();
+        assertThat(translations.list("am", "", null, "", PAGE).pending()).isEqualTo(1);
+    }
+
+    @Test
+    void theListShowsEverythingWithoutATranslationAndSearchesTheWholeTable() {
+        translations.lookupAndQueue(
+                "am",
+                List.of("Two lifts in the lobby", "A garden behind the house", "Open parking"));
+        UUID done =
+                repository.findAll().stream()
+                        .filter(r -> r.getSourceText().startsWith("Two"))
+                        .findFirst()
+                        .orElseThrow()
+                        .getId();
+        translations.save(done, "ሁለት ሊፍቶች");
+
+        var missing = translations.list("am", "MISSING", null, null, PAGE);
+        assertThat(missing.total()).isEqualTo(2);
+        assertThat(missing.entries()).allMatch(e -> e.translation() == null);
+        // One row a page: the count is still of all that match.
+        var first =
+                translations.list(
+                        "am",
+                        "MISSING",
+                        null,
+                        null,
+                        org.springframework.data.domain.PageRequest.of(0, 1));
+        assertThat(first.entries()).hasSize(1);
+        assertThat(first.total()).isEqualTo(2);
+        assertThat(translations.list("am", null, null, "GARDEN", PAGE).entries())
+                .singleElement()
+                .satisfies(e -> assertThat(e.source()).isEqualTo("A garden behind the house"));
+        assertThat(translations.list("am", null, "ADMIN", "ሊፍቶች", PAGE).total()).isEqualTo(1);
+        assertThat(translations.list("am", null, "MACHINE", null, PAGE).total()).isZero();
     }
 
     @Test
@@ -424,13 +460,13 @@ class ContentTranslationIT extends BaseIntegrationTest {
         translations.save(id, "ሁለት ሊፍቶች");
         assertThat(translations.lookupAndQueue("am", List.of("Two lifts")))
                 .containsEntry("Two lifts", "ሁለት ሊፍቶች");
-        assertThat(translations.list("am", "DONE", "lifts").entries())
+        assertThat(translations.list("am", "DONE", null, "lifts", PAGE).entries())
                 .singleElement()
                 .satisfies(e -> assertThat(e.origin()).isEqualTo("ADMIN"));
 
         translations.save(id, " ");
         assertThat(translations.lookupAndQueue("am", List.of("Two lifts"))).isEmpty();
-        assertThat(translations.list("am", null, null).pending()).isEqualTo(1);
+        assertThat(translations.list("am", null, null, null, PAGE).pending()).isEqualTo(1);
     }
 
     @Test

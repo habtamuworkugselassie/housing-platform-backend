@@ -18,9 +18,17 @@ public final class ContentTranslationDtos {
             String origin,
             LocalDateTime updatedAt) {}
 
-    /** What the admin screen shows: the rows, and how many wait or failed. */
+    /**
+     * What the admin screen shows: one page of the rows that match, how many match in all, and how
+     * many wait or failed whatever the search.
+     */
     public record ContentList(
-            List<ContentEntry> entries, long pending, long failed, boolean machineConfigured) {}
+            List<ContentEntry> entries,
+            int page,
+            long total,
+            long pending,
+            long failed,
+            boolean machineConfigured) {}
 
     /** One language content is translated into. */
     public record Language(String code, String name) {}

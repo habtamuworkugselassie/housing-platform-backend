@@ -1,6 +1,7 @@
 package com.housingplatform.admin.service;
 
 import com.housingplatform.admin.dto.UiTranslationDtos.Entry;
+import com.housingplatform.admin.dto.UiTranslationDtos.MachineAnswer;
 import java.util.List;
 import java.util.Map;
 
@@ -20,4 +21,11 @@ public interface UiTranslationService {
      * @return the saved entry, or null when it was removed
      */
     Entry save(String locale, String source, String translation);
+
+    /**
+     * Sends sentences that have no translation to the machine, in the background: the same service
+     * that translates typed content. A sentence that already has a saved translation is left alone,
+     * and one the machine could not do is not asked again for a day.
+     */
+    MachineAnswer translateByMachine(String locale, List<String> sources);
 }
