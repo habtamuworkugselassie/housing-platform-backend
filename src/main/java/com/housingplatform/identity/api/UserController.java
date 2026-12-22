@@ -159,7 +159,7 @@ public class UserController {
     }
 
     @GetMapping("/{id}/profile-image/{attachmentId}/file")
-    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
+    @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
     @Operation(
             summary = "Get user profile image",
             description = "Retrieve profile image for a user. Public access.")

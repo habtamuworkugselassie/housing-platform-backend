@@ -225,14 +225,6 @@ public class OAuth2ResourceServerConfig {
                                                 "SCOPE_supplier",
                                                 "SCOPE_admin")
 
-                                        // A bank's loan products are read by anyone (the
-                                        // handlers say so); changing them is the bank's.
-                                        .requestMatchers(
-                                                HttpMethod.GET,
-                                                "/api/v1/banks/*/credit-products",
-                                                "/api/v1/banks/*/credit-products/*",
-                                                "/api/v1/banks/*/credit-products/*/financing-offers")
-                                        .permitAll()
                                         // Banker Portal APIs
                                         .requestMatchers("/api/v1/banks/*/credit-products/**")
                                         .hasAnyAuthority("SCOPE_banker", "SCOPE_admin")
@@ -273,13 +265,7 @@ public class OAuth2ResourceServerConfig {
                                         // Allow unauthenticated access to GET
                                         // /api/v1/organizations/{id} only
                                         // (UUID-based organization details)
-                                        .requestMatchers(
-                                                HttpMethod.GET,
-                                                "/api/v1/organizations/*",
-                                                // The company's public page asks by the name in
-                                                // its address; without this a visitor was told
-                                                // to sign in.
-                                                "/api/v1/organizations/by-slug/*")
+                                        .requestMatchers(HttpMethod.GET, "/api/v1/organizations/*")
                                         .permitAll()
                                         // A company's reviews are public, as a property's are;
                                         // any signed-in account (a buyer too) may write one.
@@ -294,12 +280,6 @@ public class OAuth2ResourceServerConfig {
                                                 "SCOPE_banker",
                                                 "SCOPE_realtor",
                                                 "SCOPE_supplier")
-                                        // A profile picture is shown by an <img>, which
-                                        // sends no token (a reviewer's photo on a public page).
-                                        .requestMatchers(
-                                                HttpMethod.GET,
-                                                "/api/v1/users/*/profile-image/*/file")
-                                        .permitAll()
                                         .requestMatchers("/api/v1/users/**")
                                         .hasAnyAuthority(
                                                 "SCOPE_admin",

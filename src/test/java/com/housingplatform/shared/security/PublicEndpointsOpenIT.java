@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import com.housingplatform.BaseIntegrationTest;
+import com.housingplatform.identity.domain.Organization;
+import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,16 +19,18 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /**
- * An address a handler marks as public must be open to a visitor. The handler says so with
- * {@code @AuthPolicyScope(UNSECURED)}, but the URL rules in {@code OAuth2ResourceServerConfig} run
- * first, and a broad rule there ({@code /organizations/**}) silently closed an address added later
- * ({@code /organizations/by-slug/{slug}}): visitors were told to sign in on every company page.
- * This reads the handlers themselves, so a new public address is checked without being listed.
+ * An address a handler marks as public must be open to a visitor, and one that asks for sign-in is
+ * never opened for the public site: what a public page needs has its own address under {@code
+ * /api/v1/public}. The URL rules in {@code OAuth2ResourceServerConfig} run before the handler's own
+ * {@code @AuthPolicyScope}, and a broad rule there ({@code /organizations/**}) had closed an
+ * address the company page relied on, so visitors were told to sign in. This reads the handlers
+ * themselves, so a new public address is checked without being listed.
  */
 @AutoConfigureMockMvc
 class PublicEndpointsOpenIT extends BaseIntegrationTest {
 
     @Autowired MockMvc mockMvc;
+    @Autowired OrganizationRepository organizations;
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -64,5 +68,26 @@ class PublicEndpointsOpenIT extends BaseIntegrationTest {
         }
         assertThat(checked).isGreaterThan(20);
         assertThat(closed).as("public addresses a visitor is refused").isEmpty();
+    }
+
+    @Test
+    void aCompanyPageHasItsOwnPublicAddressAndTheSignedInOneStaysClosed() throws Exception {
+        Organization company =
+                organizations.save(
+                        Organization.builder()
+                                .name("Open Door Co " + System.nanoTime())
+                                .type(Organization.OrganizationType.SUPPLIER)
+                                .status(Organization.OrganizationStatus.APPROVED)
+                                .build());
+        String slug = company.getSlug();
+        assertThat(slug).startsWith("open-door-co-");
+        assertThat(statusOf("/api/v1/public/organizations/by-slug/" + slug)).isEqualTo(200);
+        assertThat(statusOf("/api/v1/public/organizations/by-slug/no-such-company")).isEqualTo(404);
+        // The owner's rule: the address that asks for sign-in is not opened for the public site.
+        assertThat(statusOf("/api/v1/organizations/by-slug/" + slug)).isEqualTo(401);
+    }
+
+    private int statusOf(String path) throws Exception {
+        return mockMvc.perform(get(path)).andReturn().getResponse().getStatus();
     }
 }

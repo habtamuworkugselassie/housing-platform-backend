@@ -45,6 +45,7 @@ These exist because work was built twice or built the wrong way. They come befor
 | Money | The ledger (see below) |
 | A list a portal shows as a table | Return a Spring `Page` and take `Pageable` (`page`, `size`, `sort=field,asc`), a search as `q`, each filter as its own parameter: the website's one table (`shared/components/DataTable.vue`, `shared/api/pageQuery.js`) sends exactly that. A list that can grow past a few hundred rows must be paged, sorted and filtered here, not in the browser |
 | Public addresses and slugs | `shared.seo.PublicPaths`, `OrganizationSlugListener` |
+| Something a public page reads with no sign-in | Its own controller under `/api/v1/public` (`Public*Controller`). Never open a signed-in address |
 
 Add a row when you add something another task could rebuild.
 
@@ -72,10 +73,13 @@ Add a row when you add something another task could rebuild.
   constraints and legacy columns the entities do not show (for example `properties.price` NOT NULL,
   `chk_properties_price`, the `unique_org_sponsorship_live` index). A change that writes data must also
   be run against a Postgres built from the migrations before it is called done.
-- **A handler marked public can still be closed by a URL rule.** `OAuth2ResourceServerConfig` runs
-  before `@AuthPolicyScope(UNSECURED)`, and a broad rule there (`/organizations/**`) closed
-  `/organizations/by-slug/{slug}`: visitors were told to sign in on every company page.
-  `PublicEndpointsOpenIT` asks every public GET as a visitor; run it when adding a public address.
+- **An address that asks for sign-in is never opened for the public site** (the owner, 2026-12-22).
+  What a public page needs gets its own address under `/api/v1/public` (`PublicOrganizationController`
+  for a company by the name in its address) and the signed-in one stays as it was. A handler marked
+  `UNSECURED` can still be closed by a URL rule in `OAuth2ResourceServerConfig`, which runs first:
+  `/organizations/**` closed `/organizations/by-slug/{slug}` and visitors were told to sign in on
+  every company page. Mark a handler `UNSECURED` only when it is public; `PublicEndpointsOpenIT` asks
+  every such GET as a visitor.
 - **A GitHub secret reaches the app only if `deploy/docker-compose.prod.yml` passes it.** The deploy
   exports secrets on the droplet; the app container gets `deploy/.env` plus the names listed under
   `environment:`. A new setting that comes from a secret needs a line there (a name with no value).
