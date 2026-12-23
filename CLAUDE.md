@@ -43,6 +43,7 @@ These exist because work was built twice or built the wrong way. They come befor
 | Reporting content | `moderation` `ContentReport`: `/reports`, `/admin/reports` |
 | The signed-in user and their company | `UserContext`, `OrganizationService.getCurrentUserOrganization()` |
 | Who may call an endpoint | `@AuthPolicyScope` on the controller or method |
+| What kind of file an upload is | `file.getContentType()`, as before. `media.api.UploadTypeFilter` gives a file that names no kind (`application/octet-stream`, as the app sent every file) the kind its name's ending stands for, once for every upload; a file that names its kind is left as it is. Do not read the name's ending in a service |
 | Stored files | `MediaStorageService` (see below) |
 | Money | The ledger (see below) |
 | A list a portal shows as a table | Return a Spring `Page` and take `Pageable` (`page`, `size`, `sort=field,asc`), a search as `q`, each filter as its own parameter: the website's one table (`shared/components/DataTable.vue`, `shared/api/pageQuery.js`) sends exactly that. A list that can grow past a few hundred rows must be paged, sorted and filtered here, not in the browser |
