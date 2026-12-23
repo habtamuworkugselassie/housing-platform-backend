@@ -972,4 +972,27 @@ public class SponsorshipServiceImpl implements SponsorshipService {
                                         && "EXCLUSIVE".equals(r.getSponsorshipType().toUpperCase()))
                 .collect(Collectors.toList());
     }
+
+    /** The lowest level whose logo is on the opening screen (the owner, 2026-12-23). */
+    private static final Sponsorship.SponsorshipType SPLASH_FROM =
+            Sponsorship.SponsorshipType.PLATINUM;
+
+    @Override
+    @Transactional(readOnly = true)
+    @Cacheable(value = "sponsoredOrganizations", key = "'splash'")
+    public List<SponsoredOrganizationResponse> getSplashOrganizations() {
+        // The list is already the highest price first; a stable sort keeps that inside a level.
+        return getActiveSponsoredOrganizations().stream()
+                .filter(r -> splashRank(r) <= SPLASH_FROM.tierRank())
+                .sorted(java.util.Comparator.comparingInt(SponsorshipServiceImpl::splashRank))
+                .collect(Collectors.toList());
+    }
+
+    private static int splashRank(SponsoredOrganizationResponse r) {
+        try {
+            return Sponsorship.SponsorshipType.valueOf(r.getSponsorshipType()).tierRank();
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return Integer.MAX_VALUE;
+        }
+    }
 }

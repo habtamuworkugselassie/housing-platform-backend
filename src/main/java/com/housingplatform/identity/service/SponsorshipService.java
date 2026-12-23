@@ -88,4 +88,11 @@ public interface SponsorshipService {
      * section.
      */
     List<SponsoredOrganizationResponse> getExclusiveOrganizations();
+
+    /**
+     * The sponsors whose logo is shown on the opening screen of the website and the app: the top
+     * levels only (EXCLUSIVE and PLATINUM, which older records call PREMIUM), the highest level
+     * first. Public.
+     */
+    List<SponsoredOrganizationResponse> getSplashOrganizations();
 }
