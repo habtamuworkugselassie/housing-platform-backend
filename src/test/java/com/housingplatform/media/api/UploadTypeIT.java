@@ -35,24 +35,38 @@ class UploadTypeIT extends BaseIntegrationTest {
     @AfterEach
     void removeWhatWasStored() {
         List<ExhibitionVideoFeedback> mine =
-                feedback.findAll().stream().filter(f -> EMAIL.equals(f.getSubmitterEmail())).toList();
+                feedback.findAll().stream()
+                        .filter(f -> EMAIL.equals(f.getSubmitterEmail()))
+                        .toList();
         mine.forEach(f -> storage.deleteByUrl(f.getVideoUrl()));
         feedback.deleteAll(mine);
     }
 
-    /** Posts a testimonial whose file is sent with no kind of its own, as the app sent every file. */
+    /**
+     * Posts a testimonial whose file is sent with no kind of its own, as the app sent every file.
+     */
     private HttpResponse<String> send(String filename) throws Exception {
         String boundary = "----uploadTypeIT";
         String body =
                 field(boundary, "name", "Upload type test")
                         + field(boundary, "email", EMAIL)
-                        + "--" + boundary + "\r\n"
-                        + "Content-Disposition: form-data; name=\"file\"; filename=\"" + filename + "\"\r\n"
+                        + "--"
+                        + boundary
+                        + "\r\n"
+                        + "Content-Disposition: form-data; name=\"file\"; filename=\""
+                        + filename
+                        + "\"\r\n"
                         + "Content-Type: application/octet-stream\r\n\r\n"
                         + "not really a video\r\n"
-                        + "--" + boundary + "--\r\n";
+                        + "--"
+                        + boundary
+                        + "--\r\n";
         HttpRequest request =
-                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/exhibition/video-feedback"))
+                HttpRequest.newBuilder(
+                                URI.create(
+                                        "http://localhost:"
+                                                + port
+                                                + "/api/v1/exhibition/video-feedback"))
                         .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                         .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                         .build();
@@ -60,7 +74,13 @@ class UploadTypeIT extends BaseIntegrationTest {
     }
 
     private static String field(String boundary, String name, String value) {
-        return "--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n";
+        return "--"
+                + boundary
+                + "\r\nContent-Disposition: form-data; name=\""
+                + name
+                + "\"\r\n\r\n"
+                + value
+                + "\r\n";
     }
 
     @Test
