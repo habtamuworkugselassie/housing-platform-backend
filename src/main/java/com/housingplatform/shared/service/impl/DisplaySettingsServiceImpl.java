@@ -56,6 +56,9 @@ public class DisplaySettingsServiceImpl implements DisplaySettingsService {
 
     static final String KEY_EXHIBITION_LIVE_AUTO_SIMULCAST = "EXHIBITION_LIVE_AUTO_SIMULCAST";
 
+    /** The app's debugging: phones with a testing build report what fails while it is "true". */
+    static final String KEY_APP_DEBUG_MODE = "APP_DEBUG_MODE";
+
     static final String KEY_EXHIBITION_FEEDBACK_VISIBLE = "EXHIBITION_FEEDBACK_VISIBLE";
 
     static final String KEY_EXHIBITION_FEEDBACK_AUTO_PUBLISH = "EXHIBITION_FEEDBACK_AUTO_PUBLISH";
@@ -132,6 +135,7 @@ public class DisplaySettingsServiceImpl implements DisplaySettingsService {
                         parseBoolean(map, KEY_EXHIBITION_LIVE_AUTO_SIMULCAST, false))
                 .footer(resolveFooterContact(map))
                 .expo(ExpoDatesResponse.of(expoDatesService.current()))
+                .appDebug(parseBoolean(map, KEY_APP_DEBUG_MODE, false))
                 .build();
     }
 
@@ -209,6 +213,21 @@ public class DisplaySettingsServiceImpl implements DisplaySettingsService {
                     Boolean.TRUE.equals(request.exhibitionLiveAutoSimulcast()) ? "true" : "false");
         }
         return getDisplaySettings();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean appDebug() {
+        return siteSettingRepository
+                .findById(KEY_APP_DEBUG_MODE)
+                .map(row -> "true".equalsIgnoreCase(row.getSettingValue()))
+                .orElse(false);
+    }
+
+    @Override
+    @Transactional
+    public void setAppDebug(boolean on) {
+        upsert(KEY_APP_DEBUG_MODE, on ? "true" : "false");
     }
 
     private void upsert(String key, String value) {

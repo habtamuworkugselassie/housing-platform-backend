@@ -14,6 +14,13 @@ public class DisplaySettingsResponse {
     /** Contact block for the site footer; from the base organization when configured and found. */
     FooterContactResponse footer;
 
+    /**
+     * When true, a testing build of the app collects what fails on the phone and sends it in
+     * batches to {@code /api/v1/public/app-failures}. An admin switches it under Settings.
+     */
+    @JsonProperty("appDebug")
+    boolean appDebug;
+
     /** When false, the exhibition landing page hides the public sponsorship packages block. */
     @JsonProperty("exhibitionSponsorshipPackagesVisible")
     boolean exhibitionSponsorshipPackagesVisible;
