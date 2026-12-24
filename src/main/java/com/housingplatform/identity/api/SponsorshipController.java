@@ -83,6 +83,17 @@ public class SponsorshipController {
         return ResponseEntity.ok(list);
     }
 
+    @GetMapping("/splash-organizations")
+    @AuthPolicyScope(AuthPolicyScope.Policy.UNSECURED)
+    @Operation(
+            summary = "The sponsors on the opening screen",
+            description =
+                    "Organizations with an active EXCLUSIVE or PLATINUM (PREMIUM) sponsorship, the"
+                            + " highest level first. Public.")
+    public ResponseEntity<List<SponsoredOrganizationResponse>> getSplashOrganizations() {
+        return ResponseEntity.ok(sponsorshipService.getSplashOrganizations());
+    }
+
     @GetMapping("/{id}")
     @Operation(
             summary = "Get sponsorship package by ID",
