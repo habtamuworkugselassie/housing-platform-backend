@@ -2,6 +2,7 @@ package com.housingplatform.identity.service.impl;
 
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.OrganizationContact;
+import com.housingplatform.identity.domain.OrganizationDocumentReviewStatus;
 import com.housingplatform.identity.domain.OrganizationPhone;
 import com.housingplatform.identity.domain.OrganizationRoles;
 import com.housingplatform.identity.domain.RealEstateAgent;
@@ -35,6 +36,7 @@ import com.housingplatform.shared.dto.AdminAlert;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.security.UserContext;
+import com.housingplatform.shared.util.PlatformTime;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -729,6 +731,15 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         requireManage(organization, "update it");
         if (!UserContext.isAdmin()) {
+            // A TIN others rely on is not typed over: it changes with a request an admin reviews.
+            if (request.getTinNumber() != null
+                    && OrganizationTinChangeServiceImpl.locked(organization)
+                    && !OrganizationTinChangeServiceImpl.sameTin(
+                            request.getTinNumber(), organization.getTinNumber())) {
+                throw new BusinessException(
+                        "The TIN of a verified company is changed with a TIN change request, which"
+                                + " an admin reviews");
+            }
             // An exhibitor edits its own profile; ownership and registry identity stay with admins.
             request.setPrimaryContactUserId(null);
             request.setRegistrationNumber(null);
@@ -1267,6 +1278,69 @@ public class OrganizationServiceImpl implements OrganizationService {
                             .build());
         }
         return items;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean canManage(UUID organizationId) {
+        return organizationRepository
+                .findById(organizationId)
+                .map(this::canCurrentUserManageOrganization)
+                .orElse(false);
+    }
+
+    @Override
+    public String applyApprovedTin(UUID organizationId, String tin) {
+        Organization organization =
+                organizationRepository
+                        .findById(organizationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Organization", organizationId));
+        String oldCertificate = organization.getTinRegistration();
+        organization.setTinNumber(tin);
+        organization.setTinRegistration(null);
+        organization.setTinRegistrationReviewStatus(OrganizationDocumentReviewStatus.PENDING);
+        organization.setTinRegistrationReviewComment(
+                "The TIN was changed on "
+                        + PlatformTime.today()
+                        + ". Upload the certificate of the new TIN.");
+        organizationRepository.save(organization);
+        evictAvailablePropertiesByOrgCache(organizationId);
+        evictSponsorshipCaches();
+        publishRagOrganizationIndex(organizationId);
+        return oldCertificate;
+    }
+
+    @Override
+    public boolean attachGeneratedDocument(
+            UUID organizationId, String documentType, MultipartFile file, String reviewComment) {
+        Organization organization =
+                organizationRepository
+                        .findById(organizationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Organization", organizationId));
+        requireManage(organization, "add its documents");
+        String existing = getDocumentUrlForType(organization, documentType);
+        if (existing != null && !existing.isBlank()) return false;
+        String url =
+                mediaStorageService.save(
+                        file, "organizations/" + organizationId + "/documents/" + documentType);
+        setDocumentUrlForType(organization, documentType, url);
+        if ("BUSINESS_REGISTRATION".equals(documentType)) {
+            organization.setBusinessRegistrationReviewStatus(
+                    OrganizationDocumentReviewStatus.PENDING);
+            organization.setBusinessRegistrationReviewComment(reviewComment);
+        } else if ("LICENSE".equals(documentType)) {
+            organization.setLicenseReviewStatus(OrganizationDocumentReviewStatus.PENDING);
+            organization.setLicenseReviewComment(reviewComment);
+        }
+        organizationRepository.save(organization);
+        evictAvailablePropertiesByOrgCache(organizationId);
+        return true;
     }
 
     private static final Set<String> DOCUMENT_TYPES =

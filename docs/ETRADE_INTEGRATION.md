@@ -66,6 +66,45 @@ Example (`/api/v1/admin/etrade/businesses/0081723672`):
 `EXPIRED`, `NOT_YET_VALID`, or `UNKNOWN` when eTrade gives no parseable dates (it sometimes returns
 the literal text `Data not available`; that text is kept in the matching `*Raw` field).
 
+## A company's TIN and changing it
+
+eTrade fills in and checks; it is not proof of who owns a company or that its taxes are paid, and
+nothing here treats it as one. Code: `identity` `OrganizationTinChange*`, migration `V129`.
+
+| Address | Who | What |
+|---|---|---|
+| `GET /api/v1/organizations/{id}/tin` | the company, an admin | the TIN in force, `locked`, the waiting request, all its requests |
+| `PUT /api/v1/organizations/{id}/tin` | the company, an admin | writes a TIN nobody relies on yet (ten digits, not another company's) |
+| `POST /api/v1/organizations/{id}/tin-changes` | the company | asks for a change (`tin`, `reason`) |
+| `POST /api/v1/organizations/{id}/tin-changes/{changeId}/cancel` | the company | withdraws a waiting request |
+| `POST /api/v1/organizations/{id}/etrade-documents` | the company, an admin | the eTrade record as the documents the company lacks |
+| `GET /api/v1/admin/organization-tin-changes` (`/count`, `/{id}`) | admins | the queue (`TableQuery`), how many wait, one request with eTrade's record |
+| `POST /api/v1/admin/organization-tin-changes/{id}/recheck`, `/approve`, `/reject` | admins | ask eTrade again; decide |
+
+- **Locked.** A TIN is relied on once the company is approved, shows a verification level, or its TIN
+  document was approved. From then on `PUT /organizations/{id}` refuses a different TIN from anyone
+  but an admin, and the company asks for a change.
+- **A request never touches the active TIN.** It records the TIN in force, the new one, the reason
+  and who asked; asks eTrade for the new TIN and keeps the whole answer (`etrade_snapshot`) with
+  whether the name matches and a licence is active; notes whether another company holds the TIN;
+  and tells the admins (`AdminAlert`, `/admin/organization-tin-changes`). One request waits at a time.
+- **eTrade down, slow or without the TIN** does not stop the request: it is saved as `UNAVAILABLE`
+  or `NOT_FOUND` and the admin decides on the company's documents, or asks again with `recheck`.
+- **Approval** puts the new TIN in force, sets the old TIN's certificate aside (its address stays on
+  the request) and returns the TIN document to review, so the company's verification level falls
+  until the certificate of the new TIN is uploaded and checked. A TIN another company holds is
+  refused. **Refusal** needs a reason, which the company reads, and changes nothing. Either way
+  the account that asked gets a notification.
+- **The trail** is the table itself: rows are never deleted or reused, and each holds who asked,
+  who decided, when and why.
+- **Documents from eTrade.** eTrade gives data, not certificate files. `EtradeRecordPdf` writes the
+  record as a PDF (it says on the page that it is not a certificate) and stores it as the business
+  registration and, when eTrade lists licences, the licence document, only where the company has
+  none and waiting for an admin's review. Refused when eTrade holds the TIN under another name.
+  The TIN certificate and the VAT certificate come from the tax authority and are uploaded.
+- **Not there:** a lookup by licence number and a registered address. The eTrade service answers
+  by TIN only and its record has no address; both need a change in `business-etrade-validation`.
+
 ## Upstream API (as observed, October 2026) — implemented in business-etrade-validation
 
 `GET https://etrade.gov.et/api/Registration/GetRegistrationInfoByTin/{tin}/{lang}`
