@@ -12,6 +12,7 @@ import com.housingplatform.property.dto.PropertyDocumentResponse;
 import com.housingplatform.property.repository.PropertyDocumentRepository;
 import com.housingplatform.property.repository.PropertyRepository;
 import com.housingplatform.property.service.PropertyDocumentService;
+import com.housingplatform.shared.dto.AdminAlert;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.security.UserContext;
@@ -31,6 +32,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -55,6 +57,7 @@ public class PropertyDocumentServiceImpl implements PropertyDocumentService {
     private final PropertyRepository propertyRepository;
     private final RealEstateAgentRepository agentRepository;
     private final MediaStorageService storage;
+    private final ApplicationEventPublisher events;
 
     // ------------------------------------------------------------------ seller
 
@@ -102,7 +105,14 @@ public class PropertyDocumentServiceImpl implements PropertyDocumentService {
                         .status(DocumentStatus.PENDING)
                         .uploadedByUserId(UserContext.getCurrentUserIdOrNull())
                         .build();
-        return toResponse(documentRepository.save(doc));
+        PropertyDocument saved = documentRepository.save(doc);
+        events.publishEvent(
+                AdminAlert.about(
+                        saved,
+                        "A property document waits for review",
+                        saved.getFileName() + " was uploaded for " + property.getTitle() + ".",
+                        "/admin/property-documents"));
+        return toResponse(saved);
     }
 
     @Override

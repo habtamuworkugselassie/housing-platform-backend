@@ -22,6 +22,9 @@ public class NotificationResponse {
     private Boolean isRead;
     private LocalDateTime readAt;
     private String actionUrl;
+    private UUID actorUserId;
+    private String targetType;
+    private UUID targetId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

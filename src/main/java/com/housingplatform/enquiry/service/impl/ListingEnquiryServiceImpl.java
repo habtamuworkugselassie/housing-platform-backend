@@ -14,6 +14,7 @@ import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.repository.MarketListingRepository;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.property.repository.PropertyRepository;
+import com.housingplatform.shared.dto.AdminAlert;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.mail.MailLocale;
@@ -21,6 +22,7 @@ import com.housingplatform.shared.security.UserContext;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -39,6 +41,7 @@ public class ListingEnquiryServiceImpl implements ListingEnquiryService {
     private final MarketListingRepository listingRepository;
     private final ListingEnquiryMailService mailService;
     private final OrganizationService organizationService;
+    private final ApplicationEventPublisher events;
 
     @Override
     @Transactional
@@ -111,6 +114,17 @@ public class ListingEnquiryServiceImpl implements ListingEnquiryService {
         }
 
         ListingEnquiry saved = repository.save(builder.build());
+        events.publishEvent(
+                AdminAlert.about(
+                        saved,
+                        "New enquiry",
+                        saved.getName()
+                                + " asked about "
+                                + (saved.getSubjectTitle() != null
+                                        ? saved.getSubjectTitle()
+                                        : "a listing")
+                                + ".",
+                        "/admin/enquiries"));
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(
                     new TransactionSynchronization() {

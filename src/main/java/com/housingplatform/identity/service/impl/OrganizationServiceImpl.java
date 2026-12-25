@@ -31,6 +31,7 @@ import com.housingplatform.media.dto.OrganizationMediaUploadedEvent;
 import com.housingplatform.media.repository.MediaAttachmentRepository;
 import com.housingplatform.media.service.MediaStorageService;
 import com.housingplatform.publicsupport.dto.SupportRagIndexEvents;
+import com.housingplatform.shared.dto.AdminAlert;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.security.UserContext;
@@ -169,6 +170,12 @@ public class OrganizationServiceImpl implements OrganizationService {
         OrganizationResponse response = organizationMapper.toResponse(saved);
         enrichWithMedia(response, saved.getId());
         publishRagOrganizationIndex(saved.getId());
+        eventPublisher.publishEvent(
+                AdminAlert.about(
+                        saved,
+                        "An organization waits for approval",
+                        saved.getName() + " registered and waits for approval.",
+                        "/admin/organizations"));
         return response;
     }
 

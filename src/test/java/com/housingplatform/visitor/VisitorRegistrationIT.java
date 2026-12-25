@@ -17,7 +17,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 @org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
+@org.springframework.test.context.event.RecordApplicationEvents
 class VisitorRegistrationIT extends BaseIntegrationTest {
+
+    @Autowired org.springframework.test.context.event.ApplicationEvents published;
 
     @Autowired MockMvc mockMvc;
     @Autowired VisitorRegistrationRepository repo;
@@ -96,5 +99,15 @@ class VisitorRegistrationIT extends BaseIntegrationTest {
         assertThat(badge.getFullName()).isEqualTo("Nik Trading plc");
         assertThat(badge.getVisitorType()).isEqualTo(VisitorRegistration.VisitorType.CONTRACTOR);
         assertThat(badge.getSource()).isEqualTo("interest-form");
+        // The admins are told of the interest: one alert for the form, leading to the leads.
+        assertThat(published.stream(com.housingplatform.shared.dto.AdminAlert.class))
+                .singleElement()
+                .satisfies(
+                        alert -> {
+                            assertThat(alert.actionPath()).isEqualTo("/admin/exhibition-interests");
+                            assertThat(alert.targetType()).isEqualTo("ExhibitionInterest");
+                            assertThat(alert.targetId()).isNotNull();
+                            assertThat(alert.message()).contains("Nik Trading plc");
+                        });
     }
 }

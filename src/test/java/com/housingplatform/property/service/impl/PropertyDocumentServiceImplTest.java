@@ -45,6 +45,7 @@ class PropertyDocumentServiceImplTest {
     @Mock private PropertyRepository propertyRepository;
     @Mock private RealEstateAgentRepository agentRepository;
     @Mock private MediaStorageService storage;
+    @Mock private org.springframework.context.ApplicationEventPublisher events;
     @InjectMocks private PropertyDocumentServiceImpl service;
 
     private MockedStatic<UserContext> ctx;
@@ -100,6 +101,13 @@ class PropertyDocumentServiceImplTest {
                 .save(
                         any(),
                         org.mockito.ArgumentMatchers.startsWith("private/property-documents/"));
+        // The admins are told a document waits for review.
+        org.mockito.ArgumentCaptor<com.housingplatform.shared.dto.AdminAlert> alert =
+                org.mockito.ArgumentCaptor.forClass(
+                        com.housingplatform.shared.dto.AdminAlert.class);
+        verify(events).publishEvent(alert.capture());
+        assertThat(alert.getValue().actionPath()).isEqualTo("/admin/property-documents");
+        assertThat(alert.getValue().targetType()).isEqualTo("PropertyDocument");
     }
 
     @Test
