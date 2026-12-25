@@ -13,8 +13,6 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,14 +34,11 @@ public class AdminPropertyDocumentController {
     public ResponseEntity<Page<PropertyDocumentResponse>> list(
             @RequestParam(required = false) PropertyDocument.DocumentStatus status,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "25") int size) {
-        return ResponseEntity.ok(
-                documents.adminList(
-                        status,
-                        PageRequest.of(
-                                Math.max(page, 0),
-                                Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
-                                Sort.by(Sort.Direction.ASC, "createdAt"))));
+            @RequestParam(defaultValue = "25") int size,
+            @RequestParam java.util.Map<String, String> params) {
+        // Searched, filtered and sorted as the website's table asks (TableQuery); oldest first
+        // unless it names a sort.
+        return ResponseEntity.ok(documents.adminList(params));
     }
 
     @GetMapping("/{documentId}/file")

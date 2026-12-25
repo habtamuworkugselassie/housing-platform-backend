@@ -44,7 +44,8 @@ public class UserController {
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "20") Integer size,
-            @RequestParam(defaultValue = "createdAt,desc") String sort) {
+            @RequestParam(defaultValue = "createdAt,desc") String sort,
+            @RequestParam java.util.Map<String, String> params) {
         // Parse sort parameter (format: "field,direction" or "field")
         Sort sortObj = Sort.unsorted();
         if (sort != null && !sort.trim().isEmpty()) {
@@ -62,7 +63,8 @@ public class UserController {
         org.springframework.data.domain.Pageable pageable =
                 org.springframework.data.domain.PageRequest.of(page, size, sortObj);
         org.springframework.data.domain.Page<UserResponse> users =
-                userService.getAllUsers(search, role, status, pageable);
+                userService.getAllUsers(
+                        search != null ? search : params.get("q"), role, status, pageable, params);
         return ResponseEntity.ok(users);
     }
 

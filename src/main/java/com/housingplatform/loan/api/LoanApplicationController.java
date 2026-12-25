@@ -41,6 +41,18 @@ public class LoanApplicationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    @GetMapping
+    @AuthPolicyScope(AuthPolicyScope.Policy.ADMIN_SECURED)
+    @Operation(
+            summary = "Every loan application, for the admin portal",
+            description =
+                    "Newest first. Searched, filtered, sorted and paged as the website's table asks:"
+                            + " `q`, a parameter per field, `sort`, `page`, `size`.")
+    public ResponseEntity<org.springframework.data.domain.Page<LoanApplicationResponse>>
+            getAllLoanApplications(@RequestParam java.util.Map<String, String> params) {
+        return ResponseEntity.ok(loanApplicationService.getAllLoanApplications(params));
+    }
+
     @GetMapping("/{id}")
     @Operation(
             summary = "Get loan application",

@@ -13,9 +13,6 @@ import java.time.LocalDate;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -58,7 +55,8 @@ public class AdminPurchaseOrderController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate createdTo,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam java.util.Map<String, String> params) {
         AdminPurchaseOrderFilter filter =
                 new AdminPurchaseOrderFilter(
                         status,
@@ -69,12 +67,9 @@ public class AdminPurchaseOrderController {
                         q,
                         createdFrom == null ? null : createdFrom.atStartOfDay(),
                         createdTo == null ? null : createdTo.plusDays(1).atStartOfDay());
-        Pageable pageable =
-                PageRequest.of(
-                        Math.max(page, 0),
-                        Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
-                        Sort.by(Sort.Direction.DESC, "createdAt"));
-        return ResponseEntity.ok(purchaseOrderService.searchAll(filter, pageable));
+        // Newest first unless the table names a sort; its filter for any other field of the order
+        // is added to the ones above.
+        return ResponseEntity.ok(purchaseOrderService.searchAll(filter, params));
     }
 
     @GetMapping("/stats")

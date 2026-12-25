@@ -30,6 +30,10 @@ public class LoanApplicationServiceImpl implements LoanApplicationService {
     private final LoanApplicationRepository loanApplicationRepository;
     private final LoanApplicationMapper loanApplicationMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.housingplatform.identity.repository.UserRepository userRepository;
+    private final com.housingplatform.identity.repository.OrganizationRepository
+            organizationRepository;
+    private final com.housingplatform.property.repository.PropertyRepository propertyRepository;
 
     /** Optional so the service still builds in unit tests that do not exercise the ledger. */
     private com.housingplatform.loan.service.LoanLedgerBook ledgerBook;
@@ -284,5 +288,65 @@ public class LoanApplicationServiceImpl implements LoanApplicationService {
         eventPublisher.publishEvent(
                 new LoanApplicationStatusChangedEvent(
                         saved.getId(), history.getFromStatus(), history.getToStatus()));
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<LoanApplicationResponse> getAllLoanApplications(
+            java.util.Map<String, String> params) {
+        org.springframework.data.domain.Page<LoanApplication> page =
+                loanApplicationRepository.findAll(
+                        com.housingplatform.shared.repository.TableQuery.where(
+                                LoanApplication.class, params),
+                        com.housingplatform.shared.repository.TableQuery.page(
+                                LoanApplication.class,
+                                params,
+                                org.springframework.data.domain.Sort.by(
+                                        org.springframework.data.domain.Sort.Direction.DESC,
+                                        "createdAt")));
+        // The names an admin reads, fetched together for the page (three queries, not three a row).
+        java.util.Map<UUID, com.housingplatform.identity.domain.User> buyers =
+                new java.util.HashMap<>();
+        userRepository
+                .findAllById(ids(page, LoanApplication::getBuyerId))
+                .forEach(u -> buyers.put(u.getId(), u));
+        java.util.Map<UUID, String> banks = new java.util.HashMap<>();
+        organizationRepository
+                .findAllById(ids(page, LoanApplication::getBankId))
+                .forEach(o -> banks.put(o.getId(), o.getName()));
+        java.util.Map<UUID, String> properties = new java.util.HashMap<>();
+        propertyRepository
+                .findAllById(ids(page, LoanApplication::getPropertyId))
+                .forEach(p -> properties.put(p.getId(), p.getTitle()));
+        return com.housingplatform.shared.repository.TableQuery.describe(
+                page.map(
+                        application -> {
+                            LoanApplicationResponse response =
+                                    loanApplicationMapper.toResponse(application);
+                            com.housingplatform.identity.domain.User buyer =
+                                    buyers.get(application.getBuyerId());
+                            if (buyer != null) {
+                                response.setApplicantName(
+                                        java.util.stream.Stream.of(
+                                                        buyer.getFirstName(), buyer.getLastName())
+                                                .filter(java.util.Objects::nonNull)
+                                                .collect(Collectors.joining(" "))
+                                                .trim());
+                                response.setApplicantEmail(buyer.getEmail());
+                            }
+                            response.setBankName(banks.get(application.getBankId()));
+                            response.setPropertyTitle(properties.get(application.getPropertyId()));
+                            return response;
+                        }),
+                LoanApplication.class);
+    }
+
+    private static java.util.Set<UUID> ids(
+            org.springframework.data.domain.Page<LoanApplication> page,
+            java.util.function.Function<LoanApplication, UUID> id) {
+        return page.getContent().stream()
+                .map(id)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
     }
 }

@@ -28,6 +28,9 @@ public interface ExhibitionVideoFeedbackService {
     /** Admin moderation list; when status is null, returns all. */
     Page<AdminVideoFeedbackResponse> adminList(String status, Pageable pageable);
 
+    /** The list as the website's table asks for it: search, a filter per field, sort, page. */
+    Page<AdminVideoFeedbackResponse> adminList(java.util.Map<String, String> params);
+
     AdminVideoFeedbackResponse approve(UUID id);
 
     AdminVideoFeedbackResponse reject(UUID id);

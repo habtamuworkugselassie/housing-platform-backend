@@ -17,6 +17,13 @@ public interface ConstructionProjectService {
     Page<ConstructionProjectResponse> getAllProjects(
             ConstructionProject.ProjectStatus status, Pageable pageable);
 
+    /**
+     * The list as the website's table asks for it (see {@code TableQuery}): every company's for an
+     * admin ({@code companyId} null), one company's otherwise.
+     */
+    Page<ConstructionProjectResponse> getProjectsTable(
+            java.util.UUID companyId, java.util.Map<String, String> params);
+
     Page<ConstructionProjectResponse> getProjectsByCompany(
             UUID companyId, ConstructionProject.ProjectStatus status, Pageable pageable);
 

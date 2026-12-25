@@ -9,7 +9,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ExhibitionVideoFeedbackRepository
-        extends JpaRepository<ExhibitionVideoFeedback, UUID> {
+        extends JpaRepository<ExhibitionVideoFeedback, UUID>,
+                org.springframework.data.jpa.repository.JpaSpecificationExecutor<
+                        ExhibitionVideoFeedback> {
 
     Page<ExhibitionVideoFeedback> findByStatus(FeedbackStatus status, Pageable pageable);
 

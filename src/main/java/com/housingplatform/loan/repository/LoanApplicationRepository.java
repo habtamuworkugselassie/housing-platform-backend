@@ -7,7 +7,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface LoanApplicationRepository extends JpaRepository<LoanApplication, UUID> {
+public interface LoanApplicationRepository
+        extends JpaRepository<LoanApplication, UUID>,
+                org.springframework.data.jpa.repository.JpaSpecificationExecutor<LoanApplication> {
     List<LoanApplication> findByBuyerId(UUID buyerId);
 
     List<LoanApplication> findByBankId(UUID bankId);

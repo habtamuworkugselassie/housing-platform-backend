@@ -159,6 +159,51 @@ public class MaterialOrderServiceImpl implements MaterialOrderService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<MaterialOrderResponse> getOrdersTable(
+            UUID supplierId, UUID projectId, java.util.Map<String, String> params) {
+        Pageable pageable =
+                com.housingplatform.shared.repository.TableQuery.page(
+                        MaterialOrder.class,
+                        params,
+                        org.springframework.data.domain.Sort.by(
+                                org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+        org.springframework.data.jpa.domain.Specification<MaterialOrder> scope;
+        if (supplierId != null) {
+            // As getOrdersBySupplier: a supplier's book is its own (and an admin's).
+            if (!accessGuard.isAdmin() && !accessGuard.isCurrentOrganization(supplierId)) {
+                return Page.empty(pageable);
+            }
+            scope = (root, query, cb) -> cb.equal(root.get("supplierId"), supplierId);
+        } else if (projectId != null) {
+            accessGuard.requireProject(projectId);
+            scope = (root, query, cb) -> cb.equal(root.get("project").get("id"), projectId);
+        } else if (accessGuard.isAdmin()) {
+            scope = org.springframework.data.jpa.domain.Specification.where(null);
+        } else {
+            // As getMyOrders: what the organization supplies, and what was ordered for its
+            // projects.
+            UUID org = accessGuard.currentOrganizationId().orElse(new UUID(0, 0));
+            java.util.Set<UUID> projectIds =
+                    new java.util.HashSet<>(accessGuard.accessibleProjectIds());
+            if (projectIds.isEmpty()) projectIds.add(new UUID(0, 0));
+            scope =
+                    (root, query, cb) ->
+                            cb.or(
+                                    cb.equal(root.get("supplierId"), org),
+                                    root.get("project").get("id").in(projectIds));
+        }
+        Page<MaterialOrder> orders =
+                orderRepository.findAll(
+                        scope.and(
+                                com.housingplatform.shared.repository.TableQuery.where(
+                                        MaterialOrder.class, params)),
+                        pageable);
+        return com.housingplatform.shared.repository.TableQuery.describe(
+                orders.map(this::enrichOrderResponse), MaterialOrder.class);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<MaterialOrderResponse> getMyOrders(
             MaterialOrder.OrderStatus status, Pageable pageable) {
         Page<MaterialOrder> orders;

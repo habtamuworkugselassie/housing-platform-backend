@@ -62,8 +62,21 @@ public class ConstructionProjectController {
     public ResponseEntity<Page<ConstructionProjectResponse>> getProjects(
             @RequestParam(required = false) ConstructionProject.ProjectStatus status,
             @RequestParam(defaultValue = "0") Integer page,
-            @RequestParam(defaultValue = "20") Integer size) {
+            @RequestParam(defaultValue = "20") Integer size,
+            @RequestParam java.util.Map<String, String> params) {
         Pageable pageable = PageRequest.of(page, size);
+        // The website's table (it names a sort or a search): answered whole by the database.
+        if (params.containsKey("sort") || params.containsKey("q")) {
+            UUID scope =
+                    isPlatformAdmin()
+                            ? null
+                            : UserContext.getCurrentUserOrganizationId()
+                                    .orElseThrow(
+                                            () ->
+                                                    new IllegalStateException(
+                                                            "User must be associated with an organization"));
+            return ResponseEntity.ok(projectService.getProjectsTable(scope, params));
+        }
         // A platform admin (or super admin) belongs to no company and sees every company's
         // projects; this used to fail for them with "User must be associated with an
         // organization", and the admin portal's Construction page stayed empty.

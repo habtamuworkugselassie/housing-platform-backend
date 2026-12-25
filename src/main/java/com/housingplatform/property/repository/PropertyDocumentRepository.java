@@ -10,7 +10,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface PropertyDocumentRepository extends JpaRepository<PropertyDocument, UUID> {
+public interface PropertyDocumentRepository
+        extends JpaRepository<PropertyDocument, UUID>,
+                org.springframework.data.jpa.repository.JpaSpecificationExecutor<PropertyDocument> {
 
     List<PropertyDocument> findByPropertyIdOrderByCreatedAtAsc(UUID propertyId);
 

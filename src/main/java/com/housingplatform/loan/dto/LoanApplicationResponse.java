@@ -34,4 +34,10 @@ public class LoanApplicationResponse {
     private String approvalNotes;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    // Who and what the application is about, by name: filled in the admin's list only.
+    private String applicantName;
+    private String applicantEmail;
+    private String propertyTitle;
+    private String bankName;
 }

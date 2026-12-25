@@ -31,6 +31,9 @@ public interface PropertyDocumentService {
 
     Page<PropertyDocumentResponse> adminList(PropertyDocument.DocumentStatus status, Pageable page);
 
+    /** The list as the website's table asks for it: search, a filter per field, sort, page. */
+    Page<PropertyDocumentResponse> adminList(java.util.Map<String, String> params);
+
     PropertyDocumentResponse verify(UUID adminUserId, UUID documentId, String note);
 
     PropertyDocumentResponse reject(UUID adminUserId, UUID documentId, String note);

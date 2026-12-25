@@ -177,7 +177,21 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     public Page<UserResponse> getAllUsers(
             String search, String role, String status, Pageable pageable) {
-        Specification<User> spec = Specification.where(null);
+        return getAllUsers(search, role, status, pageable, java.util.Map.of());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<UserResponse> getAllUsers(
+            String search,
+            String role,
+            String status,
+            Pageable pageable,
+            java.util.Map<String, String> params) {
+        // The table's filter for each field of the user; search, role and status are read below.
+        Specification<User> spec =
+                com.housingplatform.shared.repository.TableQuery.filters(
+                        User.class, params, java.util.Set.of("status", "role"));
 
         // Apply search filter
         if (search != null && !search.trim().isEmpty()) {
@@ -234,8 +248,18 @@ public class UserServiceImpl implements UserService {
             }
         }
 
-        Page<User> users = userRepository.findAll(spec, pageable);
-        return users.map(user -> populateProfileImage(userMapper.toResponse(user), user));
+        Page<User> users =
+                userRepository.findAll(
+                        spec,
+                        com.housingplatform.shared.repository.TableQuery.page(
+                                User.class,
+                                pageable,
+                                org.springframework.data.domain.Sort.by(
+                                        org.springframework.data.domain.Sort.Direction.DESC,
+                                        "createdAt")));
+        return com.housingplatform.shared.repository.TableQuery.describe(
+                users.map(user -> populateProfileImage(userMapper.toResponse(user), user)),
+                User.class);
     }
 
     @Override

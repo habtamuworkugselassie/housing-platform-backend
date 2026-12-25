@@ -38,4 +38,8 @@ public interface LoanApplicationService {
      * status is left untouched and returned as is.
      */
     LoanApplicationResponse withdrawLoanApplication(UUID applicationId, String reason);
+
+    /** Admin: every application, as the website's table asks for it (see {@code TableQuery}). */
+    org.springframework.data.domain.Page<LoanApplicationResponse> getAllLoanApplications(
+            java.util.Map<String, String> params);
 }

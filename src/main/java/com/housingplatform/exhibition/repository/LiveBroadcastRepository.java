@@ -9,7 +9,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface LiveBroadcastRepository extends JpaRepository<LiveBroadcast, UUID> {
+public interface LiveBroadcastRepository
+        extends JpaRepository<LiveBroadcast, UUID>,
+                org.springframework.data.jpa.repository.JpaSpecificationExecutor<LiveBroadcast> {
 
     List<LiveBroadcast> findByStatusOrderByUpdatedAtDesc(BroadcastStatus status);
 
