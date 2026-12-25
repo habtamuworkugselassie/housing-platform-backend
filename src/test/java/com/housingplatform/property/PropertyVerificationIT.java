@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.housingplatform.BaseIntegrationTest;
+import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.User;
+import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.media.service.MediaStorageService;
 import com.housingplatform.property.domain.Property;
@@ -60,6 +62,7 @@ class PropertyVerificationIT extends BaseIntegrationTest {
     @Autowired PropertyDocumentRepository documents;
     @Autowired PropertyVerificationRepository verifications;
     @Autowired UserRepository users;
+    @Autowired OrganizationRepository organizations;
     @Autowired MediaStorageService storage;
     @Autowired ApplicationEventPublisher publisher;
     @Autowired EntityManager em;
@@ -104,8 +107,18 @@ class PropertyVerificationIT extends BaseIntegrationTest {
     }
 
     private Property property(String title) {
+        // Production refuses a property with no company (real_estate_company_id NOT NULL).
+        Organization company =
+                organizations.saveAndFlush(
+                        Organization.builder()
+                                .name("Verif Homes " + System.nanoTime())
+                                .type(Organization.OrganizationType.REAL_ESTATE_COMPANY)
+                                .status(Organization.OrganizationStatus.APPROVED)
+                                .tinNumber("0012345678")
+                                .build());
         return properties.saveAndFlush(
                 Property.builder()
+                        .realEstateCompanyId(company.getId())
                         .title(title)
                         .address("Bole road")
                         .city("Addis Ababa")

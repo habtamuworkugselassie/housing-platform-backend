@@ -9,7 +9,7 @@ check of the papers; it is not a legal guarantee of title, and the public page s
 |---|---|
 | The platform's reviewers (manual) | Built. Every case is decided by a person. |
 | A company's registration, by TIN (eTrade) | Built (`etrade`, `docs/ETRADE_INTEGRATION.md`): the reviewer sees whether the developer's name, licence and registration match the Ministry of Trade's record. It needs the `business-etrade-validation` service to be running. |
-| An individual owner's identity (Fayda) | **Not connected.** The seller may type a Fayda number; it is optional until SMS works (the owner, 2026-12-25). The integration follows https://partner.fayda.et/docs and is done last. |
+| An individual owner's identity (Fayda) | **Not connected.** Every listing belongs to a company; a property the company lists for its owner (`listedByRepresentative`) is a person's, and that is where Fayda applies (`sellerKind` INDIVIDUAL). A company's own property is checked by the company's TIN on eTrade. The seller may type a Fayda number; it is optional until SMS works (the owner, 2026-12-25). The integration follows https://partner.fayda.et/docs and is done last. |
 | Land registries (Addis cadastre, e-Land), licensed partners | Not connected: they need an agreement. A new source is a `PropertyVerificationProvider` bean. |
 
 ## The case

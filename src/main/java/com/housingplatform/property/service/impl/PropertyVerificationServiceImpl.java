@@ -794,7 +794,16 @@ public class PropertyVerificationServiceImpl implements PropertyVerificationServ
                         .ownerName(v.getOwnerName())
                         .ownerFaydaNumber(v.getOwnerFaydaNumber())
                         .listedByRepresentative(v.getListedByRepresentative())
-                        .sellerKind(company != null ? "COMPANY" : "INDIVIDUAL")
+                        // Every listing belongs to a company. One it lists for its owner (an agent,
+                        // a
+                        // broker) is a person's property: Fayda applies. Its own is checked by its
+                        // TIN.
+                        .sellerKind(
+                                company != null
+                                                && !Boolean.TRUE.equals(
+                                                        v.getListedByRepresentative())
+                                        ? "COMPANY"
+                                        : "INDIVIDUAL")
                         .companyId(company != null ? company.getId() : null)
                         .companyName(company != null ? company.getName() : null)
                         .infoRequest(v.getInfoRequest())
