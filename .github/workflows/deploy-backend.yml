@@ -181,11 +181,12 @@ jobs:
           CHAPA_WEBHOOK_SECRET: ${{ secrets.CHAPA_WEBHOOK_SECRET }}
           CHAPA_BASE_URL: ${{ secrets.CHAPA_BASE_URL }}
           PUBLIC_API_BASE_URL: ${{ secrets.PUBLIC_API_BASE_URL }}
+          ETRADE_SERVICE_API_KEY: ${{ secrets.ETRADE_SERVICE_API_KEY }}
         with:
           host: ${{ secrets.DO_HOST }}
           username: ${{ secrets.DO_SSH_USER }}
           key: ${{ secrets.DO_SSH_KEY }}
-          envs: GHCR_USER,GHCR_TOKEN,REGISTRY_IMAGE,DEPLOY_IMAGE,DEPLOY_DIR,SHA,FRONTEND_BASE_URL,SUPPORT_CHAT_API_BASE_URL,SUPPORT_CHAT_API_KEY,SUPPORT_CHAT_MODEL,CONTENT_TRANSLATION_MODEL,CONTENT_TRANSLATION_API_BASE_URL,CONTENT_TRANSLATION_API_KEY,SUPPORT_CHAT_REVEAL_KEY,CHAPA_SECRET_KEY,CHAPA_WEBHOOK_SECRET,CHAPA_BASE_URL,PUBLIC_API_BASE_URL
+          envs: ETRADE_SERVICE_API_KEY,GHCR_USER,GHCR_TOKEN,REGISTRY_IMAGE,DEPLOY_IMAGE,DEPLOY_DIR,SHA,FRONTEND_BASE_URL,SUPPORT_CHAT_API_BASE_URL,SUPPORT_CHAT_API_KEY,SUPPORT_CHAT_MODEL,CONTENT_TRANSLATION_MODEL,CONTENT_TRANSLATION_API_BASE_URL,CONTENT_TRANSLATION_API_KEY,SUPPORT_CHAT_REVEAL_KEY,CHAPA_SECRET_KEY,CHAPA_WEBHOOK_SECRET,CHAPA_BASE_URL,PUBLIC_API_BASE_URL
           script: |
             set -euo pipefail
             cd "$DEPLOY_DIR"
@@ -215,6 +216,10 @@ jobs:
               if [ -n "${!v:-}" ]; then export "$v"; else unset "$v"; fi
             done
 
+            # eTrade: the key the API sends and the lookup service accepts. Unset when there is
+            # no secret, so the one in deploy/.env (if any) is used.
+            if [ -n "${ETRADE_SERVICE_API_KEY:-}" ]; then export ETRADE_SERVICE_API_KEY; else unset ETRADE_SERVICE_API_KEY; fi
+
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 
@@ -232,6 +237,18 @@ jobs:
             done
             [ "$pulled" = true ] || { echo "::error::could not pull $REGISTRY_IMAGE:$SHA"; exit 1; }
             docker tag "$REGISTRY_IMAGE:$SHA" "$DEPLOY_IMAGE:latest"
+
+            # The eTrade lookup service (its own repository publishes the image on every merge
+            # to its main). Best effort: this job's token reads that package only when the
+            # package grants this repository access, and the API works without the service
+            # (a check then answers 502), so a failure here is a warning, never a failed deploy.
+            ETRADE_IMAGE=ghcr.io/habtamuworkugselassie/business-etrade-validation:latest
+            if docker pull "$ETRADE_IMAGE"; then
+              $COMPOSE --profile etrade up -d etrade-service \
+                || echo "::warning::the eTrade service did not start; eTrade checks will answer 502"
+            else
+              echo "::warning::could not pull $ETRADE_IMAGE (give this repository access to the package under its settings, Manage Actions access); eTrade checks will answer 502"
+            fi
 
             # Flyway's V46 needs the pgvector extension and does not create it (on the old
             # managed database the migration user could not). The compose init script does

@@ -116,8 +116,13 @@ pulls its image (`ghcr.io/habtamuworkugselassie/business-etrade-validation:lates
 The container is named `ethiobuildconnect-etrade-service` in both compose files. In production
 (`deploy/docker-compose.prod.yml`) it is behind the `etrade` profile, on the stack's internal
 network only: no published port and no Caddy route, since only the API calls it
-(`ETRADE_SERVICE_URL=http://etrade-service:8085`). The droplet must be able to pull the image from
-GHCR before it is started; until then every check answers 502 and nothing else is affected.
+(`ETRADE_SERVICE_URL` defaults to `http://etrade-service:8085` there). Every backend deploy pulls
+the image and starts or updates the service; when the pull fails the deploy goes on with a warning
+and every check answers 502. Two things are set once on GitHub: the package
+`business-etrade-validation` must give the `housing-platform-backend` repository read access
+(Package settings > Manage Actions access), because the deploy pulls with this repository's own
+token; and the secret `ETRADE_SERVICE_API_KEY`, which the API sends and the service accepts
+(without it the service accepts any caller on the internal network).
 
 ## Code map
 
