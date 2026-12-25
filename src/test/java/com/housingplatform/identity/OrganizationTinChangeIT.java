@@ -124,29 +124,27 @@ class OrganizationTinChangeIT extends BaseIntegrationTest {
     }
 
     private static EtradeBusinessDetails record(String tin, String name) {
-        return new EtradeBusinessDetails(
-                tin,
-                name,
-                "የንግድ ስም",
-                null,
-                "AA/REG/1",
-                null,
-                null,
-                null,
-                List.of(),
-                List.of(
-                        EtradeBusinessDetails.LicensedBusiness.builder()
-                                .tradeName(name)
-                                .licenseNumber("LIC/1")
-                                .licenseStatus(EtradeBusinessDetails.LicenseStatus.ACTIVE)
-                                .sectors(
-                                        List.of(
-                                                new EtradeBusinessDetails.Sector(
-                                                        68100, "Real estate")))
-                                .build()),
-                true,
-                Instant.now(),
-                "https://etrade.gov.et/business-license-checker?tin=" + tin);
+        return EtradeBusinessDetails.builder()
+                .tin(tin)
+                .businessName(name)
+                .businessNameAmharic("የንግድ ስም")
+                .registrationNumber("AA/REG/1")
+                .associates(List.of())
+                .businesses(
+                        List.of(
+                                EtradeBusinessDetails.LicensedBusiness.builder()
+                                        .tradeName(name)
+                                        .licenseNumber("LIC/1")
+                                        .licenseStatus(EtradeBusinessDetails.LicenseStatus.ACTIVE)
+                                        .sectors(
+                                                List.of(
+                                                        new EtradeBusinessDetails.Sector(
+                                                                68100, "Real estate")))
+                                        .build()))
+                .hasActiveLicense(true)
+                .fetchedAt(Instant.now())
+                .sourceUrl("https://etrade.gov.et/business-license-checker?tin=" + tin)
+                .build();
     }
 
     @Test

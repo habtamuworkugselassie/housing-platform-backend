@@ -234,3 +234,21 @@ repository (mounted into the container, `ETRADE_INTERMEDIATE_CERTIFICATE`). To f
 
 Trusting an intermediate this way does not weaken the check: the ministry's certificate must still
 be signed by exactly that authority, carry the right name and be in date.
+
+## What eTrade answers, and what it does not (audited 2026-12-25 with a real TIN)
+
+- **A licence's status is eTrade's own.** The eTrade service asks for every licence on eTrade's licence
+  address and passes on its word (`etradeStatus`, `statusDescription`: "Is active", "Is active, needs to
+  be renewed", "Not renewed for 2 years, needs to be closed"). A licence stays active through its renewal
+  period, months after the end of the budget year it was renewed for: its dates alone would call it
+  expired. Only when eTrade does not answer for a licence are the dates used, and then a licence past
+  its end by less than two years is `UNKNOWN`, not `EXPIRED`.
+- **Dates.** eTrade answers in Gregorian dates when asked in English and shows Ethiopian dates on its
+  Amharic page. Every date carries both (`renewedTo` and `renewedToEthiopian`, day/month/year); the
+  screens and the generated documents show both (the owner, 2026-12-25).
+- **The address** (region, zone, woreda, kebele, house number) is on each licence; the record's own
+  `address` is that of a licence in force.
+- **No document.** eTrade's public checker gives data only: no certificate, no scan, no PDF. The
+  portal's document addresses answer only to a signed-in eTrade account. The registration and licence
+  documents we attach are written by us from the record (`EtradeRecordPdf`) and say so.
+

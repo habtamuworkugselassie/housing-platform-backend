@@ -52,8 +52,11 @@ public class EtradeRecordPdfImpl implements EtradeRecordPdf {
                 row(
                         "Registered on",
                         d.registrationDate() != null
-                                ? d.registrationDate().toString()
+                                ? both(d.registrationDate(), d.registrationDateEthiopian())
                                 : d.registrationDateRaw()));
+        if (d.address() != null) {
+            lines.add(row("Address", d.address().oneLine()));
+        }
         if (d.paidUpCapital() != null) {
             lines.add(row("Paid-up capital", d.paidUpCapital().toPlainString() + " ETB"));
         }
@@ -74,13 +77,20 @@ public class EtradeRecordPdfImpl implements EtradeRecordPdf {
                 lines.add(
                         row(
                                 "Status today",
-                                b.licenseStatus() != null ? b.licenseStatus().name() : null));
+                                b.statusDescription() != null
+                                        ? b.statusDescription()
+                                        : b.licenseStatus() != null
+                                                ? b.licenseStatus().name()
+                                                : null));
                 lines.add(
                         row(
                                 "Renewed until",
                                 b.renewedTo() != null
-                                        ? b.renewedTo().toString()
+                                        ? both(b.renewedTo(), b.renewedToEthiopian())
                                         : b.renewedToRaw()));
+                if (b.address() != null) {
+                    lines.add(row("Address", b.address().oneLine()));
+                }
                 if (b.sectors() != null && !b.sectors().isEmpty()) {
                     lines.add(
                             row(
@@ -142,6 +152,11 @@ public class EtradeRecordPdfImpl implements EtradeRecordPdf {
 
     private static String[] row(String label, String value) {
         return new String[] {"11", value == null || value.isBlank() ? null : label + ": " + value};
+    }
+
+    /** A day as the world writes it and as Ethiopia does, the way eTrade's own page shows it. */
+    private static String both(java.time.LocalDate date, String ethiopian) {
+        return ethiopian == null ? date.toString() : date + " (" + ethiopian + " E.C.)";
     }
 
     private static String nz(String s) {
