@@ -34,12 +34,15 @@ class ListingEnquiryServiceTest {
     private ListingEnquiryMailService mailService;
     private ListingEnquiryServiceImpl service;
 
+    private org.springframework.context.ApplicationEventPublisher events;
+
     @BeforeEach
     void setUp() {
         repository = mock(ListingEnquiryRepository.class);
         propertyRepository = mock(PropertyRepository.class);
         organizationRepository = mock(OrganizationRepository.class);
         mailService = mock(ListingEnquiryMailService.class);
+        events = mock(org.springframework.context.ApplicationEventPublisher.class);
         service =
                 new ListingEnquiryServiceImpl(
                         repository,
@@ -47,7 +50,8 @@ class ListingEnquiryServiceTest {
                         organizationRepository,
                         mock(MarketListingRepository.class),
                         mailService,
-                        mock(com.housingplatform.identity.service.OrganizationService.class));
+                        mock(com.housingplatform.identity.service.OrganizationService.class),
+                        events);
         when(repository.save(any(ListingEnquiry.class))).thenAnswer(inv -> inv.getArgument(0));
     }
 
@@ -107,6 +111,29 @@ class ListingEnquiryServiceTest {
         assertThat(captor.getValue().getSubjectType())
                 .isEqualTo(ListingEnquiry.SubjectType.ORGANIZATION);
         assertThat(captor.getValue().getSubjectTitle()).isEqualTo("Ovid Real Estate");
+    }
+
+    @Test
+    void anEnquiryIsAnnouncedToTheAdmins() {
+        Organization company = new Organization();
+        company.setId(UUID.randomUUID());
+        company.setName("Abay Cement");
+        when(organizationRepository.findById(company.getId())).thenReturn(Optional.of(company));
+        ListingEnquiryRequest request = new ListingEnquiryRequest();
+        request.setOrganizationId(company.getId());
+        request.setName("Abel");
+        request.setEmail("abel@example.com");
+        request.setMessage("Do you deliver to Adama?");
+
+        service.submit(request);
+
+        org.mockito.ArgumentCaptor<com.housingplatform.shared.dto.AdminAlert> alert =
+                org.mockito.ArgumentCaptor.forClass(
+                        com.housingplatform.shared.dto.AdminAlert.class);
+        verify(events).publishEvent(alert.capture());
+        assertThat(alert.getValue().actionPath()).isEqualTo("/admin/enquiries");
+        assertThat(alert.getValue().targetType()).isEqualTo("ListingEnquiry");
+        assertThat(alert.getValue().message()).contains("Abel").contains("Abay Cement");
     }
 
     @Test

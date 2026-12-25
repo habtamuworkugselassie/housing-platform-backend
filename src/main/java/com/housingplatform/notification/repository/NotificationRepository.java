@@ -22,6 +22,14 @@ public interface NotificationRepository
 
     Long countByUserIdAndIsReadFalse(UUID userId);
 
+    /** The accounts already told about this record with a notification of this type. */
+    @Query(
+            "SELECT n.userId FROM Notification n WHERE n.type = :type AND n.targetType = :targetType AND n.targetId = :targetId")
+    List<UUID> findUserIdsTold(
+            @Param("type") Notification.NotificationType type,
+            @Param("targetType") String targetType,
+            @Param("targetId") UUID targetId);
+
     @Modifying
     @Query(
             "UPDATE Notification n SET n.isRead = true, n.readAt = :readAt WHERE n.userId = :userId AND n.isRead = false")

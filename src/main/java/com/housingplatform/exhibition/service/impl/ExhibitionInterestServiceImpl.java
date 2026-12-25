@@ -15,11 +15,13 @@ import com.housingplatform.identity.repository.SponsorshipRepository;
 import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.identity.service.OrganizationPrimaryUserProvisioningService;
 import com.housingplatform.identity.service.SponsorshipService;
+import com.housingplatform.shared.dto.AdminAlert;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.mail.MailLocale;
 import com.housingplatform.visitor.service.VisitorService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -38,6 +40,7 @@ public class ExhibitionInterestServiceImpl implements ExhibitionInterestService 
     private final OrganizationPrimaryUserProvisioningService primaryUserProvisioningService;
     private final ExhibitionInterestMailService mailService;
     private final VisitorService visitorService;
+    private final ApplicationEventPublisher events;
 
     @Override
     @Transactional
@@ -130,6 +133,17 @@ public class ExhibitionInterestServiceImpl implements ExhibitionInterestService 
                         .locale(MailLocale.normalize(request.getLocale()))
                         .build();
         entity = repository.save(entity);
+        events.publishEvent(
+                AdminAlert.about(
+                        entity,
+                        "New Expo interest",
+                        organization.getName()
+                                + " sent the Expo form as "
+                                + interestType
+                                + (chosen == null
+                                        ? ". The organization is new and waits for approval."
+                                        : "."),
+                        "/admin/exhibition-interests"));
 
         UUID sponsorshipIdForPendingApplication = sponsorship != null ? sponsorship.getId() : null;
 

@@ -1,6 +1,7 @@
 package com.housingplatform.identity.repository;
 
 import com.housingplatform.identity.domain.User;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,4 +47,11 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
             @Param("role") User.UserRole role,
             @Param("status") User.UserStatus status,
             @Param("excludeId") UUID excludeId);
+
+    /** The accounts holding any of these roles, once each: who a notice for admins goes to. */
+    @Query(
+            "SELECT DISTINCT u.id FROM User u JOIN u.roles r WHERE r IN :roles AND u.status = :status")
+    List<UUID> findIdsByRolesAndStatus(
+            @Param("roles") Collection<User.UserRole> roles,
+            @Param("status") User.UserStatus status);
 }

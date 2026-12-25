@@ -7,12 +7,14 @@ import com.housingplatform.moderation.dto.ContentReportRequest;
 import com.housingplatform.moderation.dto.ContentReportResponse;
 import com.housingplatform.moderation.repository.ContentReportRepository;
 import com.housingplatform.moderation.service.ContentReportService;
+import com.housingplatform.shared.dto.AdminAlert;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.security.UserContext;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ public class ContentReportServiceImpl implements ContentReportService {
 
     private final ContentReportRepository reports;
     private final UserRepository users;
+    private final ApplicationEventPublisher events;
 
     @Override
     @Transactional
@@ -43,15 +46,33 @@ public class ContentReportServiceImpl implements ContentReportService {
                         reporter, request.getTargetType(), targetId, ContentReport.Status.OPEN)) {
             return; // already reported by this person and still waiting
         }
-        reports.save(
-                ContentReport.builder()
-                        .targetType(request.getTargetType())
-                        .targetId(targetId)
-                        .targetTitle(blankToNull(request.getTargetTitle()))
-                        .reason(request.getReason())
-                        .details(blankToNull(request.getDetails()))
-                        .reporterUserId(reporter)
-                        .build());
+        ContentReport saved =
+                reports.save(
+                        ContentReport.builder()
+                                .targetType(request.getTargetType())
+                                .targetId(targetId)
+                                .targetTitle(blankToNull(request.getTargetTitle()))
+                                .reason(request.getReason())
+                                .details(blankToNull(request.getDetails()))
+                                .reporterUserId(reporter)
+                                .build());
+        String what = saved.getTargetTitle() != null ? saved.getTargetTitle() : saved.getTargetId();
+        events.publishEvent(
+                AdminAlert.about(
+                        saved,
+                        "Content was reported",
+                        what
+                                + " ("
+                                + words(saved.getTargetType())
+                                + ") was reported: "
+                                + words(saved.getReason())
+                                + ".",
+                        "/admin/reports"));
+    }
+
+    /** An enum's name as it is read: PROPERTY_LISTING -> "property listing". */
+    private static String words(Enum<?> value) {
+        return value == null ? "" : value.name().toLowerCase().replace('_', ' ');
     }
 
     @Override

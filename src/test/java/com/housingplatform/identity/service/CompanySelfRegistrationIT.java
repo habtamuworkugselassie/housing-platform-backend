@@ -29,7 +29,10 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
  * is the portal that kind of company uses. Contractors, consultants, insurers, media companies and
  * developers used to be left unlinked.
  */
+@org.springframework.test.context.event.RecordApplicationEvents
 class CompanySelfRegistrationIT extends BaseIntegrationTest {
+
+    @Autowired org.springframework.test.context.event.ApplicationEvents published;
 
     @Autowired OrganizationService organizationService;
     @Autowired UserRepository users;
@@ -64,6 +67,17 @@ class CompanySelfRegistrationIT extends BaseIntegrationTest {
         OrganizationResponse created = organizationService.createOrganization(request(type));
         em.flush();
         em.clear();
+
+        // The admins are told a company waits for approval, and who registered it.
+        assertThat(published.stream(com.housingplatform.shared.dto.AdminAlert.class))
+                .singleElement()
+                .satisfies(
+                        alert -> {
+                            assertThat(alert.actionPath()).isEqualTo("/admin/organizations");
+                            assertThat(alert.targetType()).isEqualTo("Organization");
+                            assertThat(alert.targetId()).isEqualTo(created.getId());
+                            assertThat(alert.actorUserId()).isEqualTo(me.getId());
+                        });
 
         assertThat(users.findById(me.getId()).orElseThrow().getOrganization().getId())
                 .isEqualTo(created.getId());
