@@ -174,3 +174,24 @@ Service (`./mvnw verify` in https://github.com/habtamuworkugselassie/business-et
   details** fills business registration number, licence number and (if empty) the name.
 * Admin → Organizations → view → *TIN registration* tab: **Check against eTrade** shows the record
   with name / licence / registration / active-licence match flags next to the document review.
+
+## When every lookup fails with "PKIX path building failed"
+
+etrade.gov.et sends only its own certificate, not the one that signed it, so the lookup service has
+to hold that intermediate itself. When the ministry renews under a different intermediate, every
+lookup fails (the service logs `certificate_unknown ... unable to find valid certification path`,
+our screens say eTrade could not be reached). It happened on 2026-12-02: GlobalSign GCC **R3** EV
+TLS CA 2025 became GCC **R46** EV TLS CA 2025.
+
+The service reads the intermediates from `deploy/etrade/trusted-intermediates.pem` in this
+repository (mounted into the container, `ETRADE_INTERMEDIATE_CERTIFICATE`). To fix it:
+
+1. Find the address of the new intermediate in the ministry's certificate:
+   `openssl s_client -connect etrade.gov.et:443 -servername etrade.gov.et </dev/null | openssl x509 -noout -text | grep "CA Issuers"`
+2. Download it, turn it to PEM (`openssl x509 -inform DER -in x.crt -out x.pem`) and check that it
+   chains to a root the system trusts: `openssl verify x.pem`.
+3. Add it to the end of `trusted-intermediates.pem` (certificates only, no other text), merge, and
+   the next backend deploy restarts the service with it.
+
+Trusting an intermediate this way does not weaken the check: the ministry's certificate must still
+be signed by exactly that authority, carry the right name and be in date.

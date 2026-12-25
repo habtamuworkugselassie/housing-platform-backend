@@ -114,6 +114,14 @@ services:
       PORT: 8085
       # The keys it accepts; the API sends ETRADE_SERVICE_API_KEY, which must be one of them.
       ETRADE_SERVICE_API_KEYS: ${ETRADE_SERVICE_API_KEY:-}
+      # etrade.gov.et does not send the certificate that signed its own, so the service must
+      # hold it. The ministry renewed on 2026-12-02 under a new one (GlobalSign GCC R46 EV TLS
+      # CA 2025) and the image only knew the old (R3): every lookup failed with "PKIX path
+      # building failed". The file here holds both and is read in place of the image's own,
+      # so the next change needs a certificate added to this file and a deploy, not a new image.
+      ETRADE_INTERMEDIATE_CERTIFICATE: file:/etc/etrade/trusted-intermediates.pem
+    volumes:
+      - ./etrade/trusted-intermediates.pem:/etc/etrade/trusted-intermediates.pem:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8085/actuator/health/liveness || exit 1"]
       interval: 30s
