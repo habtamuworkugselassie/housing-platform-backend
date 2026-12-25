@@ -696,8 +696,17 @@ public class PurchaseAgreementServiceImpl implements PurchaseAgreementService {
             return;
         }
         List<PropertyDocument> docs =
-                documentRepository.findByPropertyIdAndStatusOrderByCreatedAtAsc(
-                        propertyId, PropertyDocument.DocumentStatus.VERIFIED);
+                documentRepository
+                        .findByPropertyIdAndStatusOrderByCreatedAtAsc(
+                                propertyId, PropertyDocument.DocumentStatus.VERIFIED)
+                        .stream()
+                        // An owner's ID or a power of attorney is never quoted to a buyer.
+                        .filter(
+                                d ->
+                                        PropertyDocument.DocumentType.fromStored(
+                                                        d.getDocumentType())
+                                                .shownToBuyers())
+                        .toList();
         if (docs.isEmpty()) {
             return;
         }

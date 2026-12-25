@@ -17,6 +17,12 @@ import org.springframework.web.multipart.MultipartFile;
  */
 public interface PropertyDocumentService {
 
+    /**
+     * The listing, when the caller manages it: an admin, the listing's agent, or a super agent of
+     * the listing's company. Anyone else is refused.
+     */
+    com.housingplatform.property.domain.Property requireManaged(java.util.UUID propertyId);
+
     // ---- seller (or admin)
 
     List<PropertyDocumentResponse> listForManager(UUID propertyId);

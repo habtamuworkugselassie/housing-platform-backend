@@ -21,6 +21,11 @@ public class PropertyResponse {
     private Property.PropertyType type;
     private Property.PropertyStatus status;
     private Property.VerificationStatus verificationStatus;
+
+    /** When the platform verified the listing's documents, and until when that holds. */
+    private java.time.LocalDateTime verifiedAt;
+
+    private java.time.LocalDateTime verificationExpiresAt;
     private BigDecimal priceETB; // Price in Ethiopian Birr
     private BigDecimal priceUSD; // Price in US Dollars
     private String address;

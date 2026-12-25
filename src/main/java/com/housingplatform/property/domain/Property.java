@@ -36,6 +36,13 @@ public class Property extends BaseAuditEntity {
     @Column(nullable = false)
     private VerificationStatus verificationStatus;
 
+    /** When the current verification was given and until when it holds (PropertyVerification). */
+    @Column(name = "verified_at")
+    private java.time.LocalDateTime verifiedAt;
+
+    @Column(name = "verification_expires_at")
+    private java.time.LocalDateTime verificationExpiresAt;
+
     @Column(name = "price_etb", precision = 19, scale = 2)
     private BigDecimal priceETB; // Price in Ethiopian Birr
 

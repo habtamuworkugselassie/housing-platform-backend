@@ -422,6 +422,18 @@ public class PropertyServiceImpl implements PropertyService {
         enrichWithSponsorshipInfo(response, property, organizationsMap, applicationMap);
     }
 
+    /** What a listing's verification rests on, as one text to compare before and after an edit. */
+    private static String identityOf(Property p) {
+        return String.join(
+                "|",
+                String.valueOf(p.getAddress()),
+                String.valueOf(p.getCity()),
+                String.valueOf(p.getUnitNumber()),
+                String.valueOf(p.getBuilding() != null ? p.getBuilding().getId() : null),
+                String.valueOf(p.getRealEstateCompanyId()),
+                String.valueOf(p.getAgentId()));
+    }
+
     @Override
     @Caching(
             evict = {
@@ -468,9 +480,17 @@ public class PropertyServiceImpl implements PropertyService {
 
         if (agentId == null) requireOwnCompany(property, "update");
 
+        String identityBefore = identityOf(property);
         propertyMapper.updateEntity(property, request);
         applyListingRules(property);
         Property updated = propertyRepository.save(property);
+        // What a verification rests on (where it is, which unit, who sells it) was changed: a
+        // verified listing is reviewed again.
+        if (!identityBefore.equals(identityOf(updated))) {
+            eventPublisher.publishEvent(
+                    new com.housingplatform.property.dto.PropertyIdentityChanged(
+                            updated.getId(), "address, unit, building or seller"));
+        }
         PropertyResponse response = propertyMapper.toResponseWithImages(updated);
         enrichSingleResponse(response, updated);
         eventPublisher.publishEvent(

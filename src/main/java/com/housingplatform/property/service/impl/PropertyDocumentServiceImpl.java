@@ -202,6 +202,10 @@ public class PropertyDocumentServiceImpl implements PropertyDocumentService {
         return documentRepository
                 .findByPropertyIdAndStatusOrderByCreatedAtAsc(propertyId, DocumentStatus.VERIFIED)
                 .stream()
+                .filter(
+                        d ->
+                                PropertyDocument.DocumentType.fromStored(d.getDocumentType())
+                                        .shownToBuyers())
                 .map(PropertyDocumentServiceImpl::toResponse)
                 .toList();
     }
@@ -210,7 +214,10 @@ public class PropertyDocumentServiceImpl implements PropertyDocumentService {
     @Transactional(readOnly = true)
     public DocumentFile verifiedFile(UUID propertyId, UUID documentId) throws IOException {
         PropertyDocument doc = requireDocument(propertyId, documentId);
-        if (doc.getStatus() != DocumentStatus.VERIFIED) {
+        // An owner's ID or a power of attorney is for the reviewers: to a buyer it does not exist.
+        if (doc.getStatus() != DocumentStatus.VERIFIED
+                || !PropertyDocument.DocumentType.fromStored(doc.getDocumentType())
+                        .shownToBuyers()) {
             throw new ResourceNotFoundException("PropertyDocument", documentId);
         }
         log.info(
@@ -243,7 +250,9 @@ public class PropertyDocumentServiceImpl implements PropertyDocumentService {
      * The caller manages the listing: an admin, the listing's agent, or a super agent of the
      * listing's company. A realtor without an agent record manages nothing.
      */
-    private Property requireManaged(UUID propertyId) {
+    @Override
+    @Transactional(readOnly = true)
+    public Property requireManaged(UUID propertyId) {
         Property property =
                 propertyRepository
                         .findById(propertyId)
