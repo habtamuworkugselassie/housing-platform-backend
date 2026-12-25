@@ -98,6 +98,8 @@ public class PropertyMapperImpl implements PropertyMapper {
                 .type(property.getType())
                 .status(property.getStatus())
                 .verificationStatus(property.getVerificationStatus())
+                .verifiedAt(property.getVerifiedAt())
+                .verificationExpiresAt(property.getVerificationExpiresAt())
                 .priceETB(property.getPriceETB())
                 .priceUSD(property.getPriceUSD())
                 .address(property.getAddress())

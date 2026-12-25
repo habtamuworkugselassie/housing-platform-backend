@@ -108,6 +108,22 @@ public class GlobalExceptionHandler {
         return json(error, HttpStatus.FORBIDDEN);
     }
 
+    /** The eTrade service or the Ministry's portal did not answer: 502, never a server error. */
+    @ExceptionHandler(com.housingplatform.admin.service.EtradeUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleEtradeUnavailable(
+            com.housingplatform.admin.service.EtradeUnavailableException ex, WebRequest request) {
+        log.warn("eTrade upstream failure: {}", ex.getMessage());
+        ErrorResponse error =
+                ErrorResponse.builder()
+                        .timestamp(LocalDateTime.now())
+                        .status(HttpStatus.BAD_GATEWAY.value())
+                        .error("Upstream Service Unavailable")
+                        .message(ex.getMessage())
+                        .path(request.getDescription(false).replace("uri=", ""))
+                        .build();
+        return json(error, HttpStatus.BAD_GATEWAY);
+    }
+
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> handleBusinessException(
             BusinessException ex, WebRequest request) {

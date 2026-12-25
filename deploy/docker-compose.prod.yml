@@ -46,6 +46,10 @@ x-backend: &backend
     # the value the deploy exported from the GitHub secret, or else the one in .env; with
     # neither, the variable is not set at all, so application.yml's own fallbacks apply.
     # Without these lines the secrets were exported by the workflow and never reached the app.
+    ETRADE_ENABLED:
+    # The lookup service of this stack (etrade-service below); .env or the shell may name another.
+    ETRADE_SERVICE_URL: ${ETRADE_SERVICE_URL:-http://etrade-service:8085}
+    ETRADE_SERVICE_API_KEY:
     SUPPORT_CHAT_API_KEY:
     SUPPORT_CHAT_API_BASE_URL:
     SUPPORT_CHAT_MODEL:
@@ -94,6 +98,28 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    networks: [internal]
+
+  # The eTrade (Ministry of Trade) lookup service, from the business-etrade-validation
+  # repository. Only the API calls it, at http://etrade-service:8085 on the internal
+  # network: no port is published and Caddy has no route to it. It is behind a profile
+  # so a bare `up -d` and the API's rollout never depend on its image: deploy-backend.yml
+  # pulls the image and starts it by name on every deploy, and only warns when it cannot.
+  etrade-service:
+    profiles: [etrade]
+    image: ghcr.io/habtamuworkugselassie/business-etrade-validation:latest
+    container_name: ethiobuildconnect-etrade-service
+    restart: unless-stopped
+    environment:
+      PORT: 8085
+      # The keys it accepts; the API sends ETRADE_SERVICE_API_KEY, which must be one of them.
+      ETRADE_SERVICE_API_KEYS: ${ETRADE_SERVICE_API_KEY:-}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8085/actuator/health/liveness || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    mem_limit: 384m
     networks: [internal]
 
   redis:

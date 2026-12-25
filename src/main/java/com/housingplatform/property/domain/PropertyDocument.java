@@ -88,7 +88,29 @@ public class PropertyDocument extends BaseEntity {
         LEASE_AGREEMENT,
         BUILDING_PERMIT,
         OCCUPANCY_PERMIT,
+        /** The owner's passport, ID or Fayda card. Never shown to a buyer. */
+        OWNER_ID,
+        /** Power of attorney, when an agent or representative lists for the owner. */
+        POWER_OF_ATTORNEY,
+        /** The ID of the person who gave the power of attorney. Never shown to a buyer. */
+        GRANTOR_ID,
+        /** The developer's title for the whole site. */
+        MASTER_TITLE,
+        /** The allocation or unit agreement of an apartment in a development. */
+        UNIT_AGREEMENT,
+        /** Tax or lease clearance, or a transfer receipt. */
+        TAX_CLEARANCE,
         OTHER;
+
+        /** A buyer may open it once it is verified. Identity papers are for the reviewers only. */
+        public boolean shownToBuyers() {
+            return this != OWNER_ID && this != GRANTOR_ID && this != POWER_OF_ATTORNEY;
+        }
+
+        /** Proves who holds the land: one of these is needed before a case is submitted. */
+        public boolean provesTitle() {
+            return this == TITLE_DEED || this == LEASE_AGREEMENT || this == MASTER_TITLE;
+        }
 
         public String label() {
             return switch (this) {
@@ -96,6 +118,12 @@ public class PropertyDocument extends BaseEntity {
                 case LEASE_AGREEMENT -> "Land lease contract";
                 case BUILDING_PERMIT -> "Building permit";
                 case OCCUPANCY_PERMIT -> "Occupancy permit";
+                case OWNER_ID -> "Owner's ID, passport or Fayda card";
+                case POWER_OF_ATTORNEY -> "Power of attorney";
+                case GRANTOR_ID -> "ID of the person who gave the power of attorney";
+                case MASTER_TITLE -> "Developer's master title";
+                case UNIT_AGREEMENT -> "Allocation or unit agreement";
+                case TAX_CLEARANCE -> "Tax or lease clearance, transfer receipt";
                 case OTHER -> "Other document";
             };
         }
