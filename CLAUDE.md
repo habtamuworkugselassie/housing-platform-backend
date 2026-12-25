@@ -100,6 +100,12 @@ Add a row when you add something another task could rebuild.
   `environment:`. A new setting that comes from a secret needs a line there (a name with no value).
 - **The frontend's nginx serves `/api/v1/uploads/` from disk.** Files the application stores belong
   there, through `MediaStorageService`, at `/api/v1/uploads/{organizations|listings|properties}/{id}/{uuid}.ext`.
+- **A public read moved under `/api/v1/public/**` must still be localized.** `ContentLocalizationAdvice`
+  skips a path when any segment is private, and `public` is NOT one of them: the public mirror of a
+  read (a company by slug, market statistics) is localized exactly like the signed-in read. Only the
+  UI-strings endpoint is excluded, by its own `translations` segment. When moving a public read under
+  `/public`, do not add `public` to the advice's `PRIVATE` list, or the directory and company pages
+  go back to English (`ContentLocalizationAdviceTest`).
 
 ## Money and the ledger
 

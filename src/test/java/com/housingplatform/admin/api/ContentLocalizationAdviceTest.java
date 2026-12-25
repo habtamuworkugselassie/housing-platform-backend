@@ -18,6 +18,14 @@ class ContentLocalizationAdviceTest {
         assertThat(ContentLocalizationAdvice.localizable("/api/v1/exhibition/live")).isTrue();
         // An address nobody listed is localized too: nothing public is named in code.
         assertThat(ContentLocalizationAdvice.localizable("/api/v1/showrooms/4")).isTrue();
+        // The public mirror of a read is localized like the read itself: the public company,
+        // directory and statistics pages are in the reader's language (the owner, 2026-12-25).
+        assertThat(
+                        ContentLocalizationAdvice.localizable(
+                                "/api/v1/public/organizations/by-slug/elfro-import"))
+                .isTrue();
+        assertThat(ContentLocalizationAdvice.localizable("/api/v1/public/market-statistics"))
+                .isTrue();
     }
 
     @Test

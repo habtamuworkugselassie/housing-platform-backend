@@ -69,8 +69,7 @@ public class ContentLocalizationAdvice implements ResponseBodyAdvice<Object> {
                     "balance",
                     "seller",
                     "developer",
-                    "favorites",
-                    "public");
+                    "favorites");
 
     private static final List<String> PRIVATE_PREFIXES =
             List.of(
