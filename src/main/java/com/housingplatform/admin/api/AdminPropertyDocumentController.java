@@ -1,5 +1,6 @@
-package com.housingplatform.property.api;
+package com.housingplatform.admin.api;
 
+import com.housingplatform.property.api.DocumentFileResponses;
 import com.housingplatform.property.domain.PropertyDocument;
 import com.housingplatform.property.dto.DocumentReviewRequest;
 import com.housingplatform.property.dto.PropertyDocumentResponse;

@@ -2,6 +2,7 @@ package com.housingplatform.identity.service.impl;
 
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.OrganizationContact;
+import com.housingplatform.identity.domain.OrganizationDocumentReviewStatus;
 import com.housingplatform.identity.domain.OrganizationPhone;
 import com.housingplatform.identity.domain.OrganizationRoles;
 import com.housingplatform.identity.domain.RealEstateAgent;
@@ -35,6 +36,7 @@ import com.housingplatform.shared.dto.AdminAlert;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.security.UserContext;
+import com.housingplatform.shared.util.PlatformTime;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -77,6 +79,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final MediaStorageService mediaStorageService;
     private final CacheManager cacheManager;
     private final ApplicationEventPublisher eventPublisher;
+    private final OrganizationDetailsReview detailsReview;
 
     @Override
     public OrganizationResponse createOrganization(OrganizationRequest request) {
@@ -729,10 +732,30 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         requireManage(organization, "update it");
         if (!UserContext.isAdmin()) {
-            // An exhibitor edits its own profile; ownership and registry identity stay with admins.
+            // A TIN others rely on is not typed over: it changes with a request an admin reviews.
+            if (request.getTinNumber() != null
+                    && OrganizationTinChangeServiceImpl.locked(organization)
+                    && !OrganizationTinChangeServiceImpl.sameTin(
+                            request.getTinNumber(), organization.getTinNumber())) {
+                throw new BusinessException(
+                        "The TIN of a verified company is changed with a TIN change request, which"
+                                + " an admin reviews");
+            }
+            // A company edits every detail it has; who owns the account stays with the admins.
             request.setPrimaryContactUserId(null);
-            request.setRegistrationNumber(null);
+            if (request.getRegistrationNumber() != null
+                    && !request.getRegistrationNumber().isBlank()
+                    && organizationRepository
+                            .findByRegistrationNumber(request.getRegistrationNumber())
+                            .filter(other -> !other.getId().equals(id))
+                            .isPresent()) {
+                throw new BusinessException(
+                        "Another company already holds this registration number");
+            }
         }
+        // What the admins vouch for, before a company changes it: see OrganizationDetailsReview.
+        java.util.Map<String, String> reviewedBefore =
+                UserContext.isAdmin() ? null : detailsReview.reviewed(organization);
 
         organizationMapper.updateEntity(organization, request);
         if (request.getPhoneNumbers() != null) {
@@ -740,6 +763,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         if (request.getSupplierSubcategoryIds() != null) {
             syncSupplierSubcategories(organization, request.getSupplierSubcategoryIds());
+        }
+        if (reviewedBefore != null) {
+            detailsReview.afterCompanyChange(organization, reviewedBefore);
         }
         Organization updated = organizationRepository.save(organization);
         evictAvailablePropertiesByOrgCache(id);
@@ -1269,6 +1295,69 @@ public class OrganizationServiceImpl implements OrganizationService {
         return items;
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public boolean canManage(UUID organizationId) {
+        return organizationRepository
+                .findById(organizationId)
+                .map(this::canCurrentUserManageOrganization)
+                .orElse(false);
+    }
+
+    @Override
+    public String applyApprovedTin(UUID organizationId, String tin) {
+        Organization organization =
+                organizationRepository
+                        .findById(organizationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Organization", organizationId));
+        String oldCertificate = organization.getTinRegistration();
+        organization.setTinNumber(tin);
+        organization.setTinRegistration(null);
+        organization.setTinRegistrationReviewStatus(OrganizationDocumentReviewStatus.PENDING);
+        organization.setTinRegistrationReviewComment(
+                "The TIN was changed on "
+                        + PlatformTime.today()
+                        + ". Upload the certificate of the new TIN.");
+        organizationRepository.save(organization);
+        evictAvailablePropertiesByOrgCache(organizationId);
+        evictSponsorshipCaches();
+        publishRagOrganizationIndex(organizationId);
+        return oldCertificate;
+    }
+
+    @Override
+    public boolean attachGeneratedDocument(
+            UUID organizationId, String documentType, MultipartFile file, String reviewComment) {
+        Organization organization =
+                organizationRepository
+                        .findById(organizationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Organization", organizationId));
+        requireManage(organization, "add its documents");
+        String existing = getDocumentUrlForType(organization, documentType);
+        if (existing != null && !existing.isBlank()) return false;
+        String url =
+                mediaStorageService.save(
+                        file, "organizations/" + organizationId + "/documents/" + documentType);
+        setDocumentUrlForType(organization, documentType, url);
+        if ("BUSINESS_REGISTRATION".equals(documentType)) {
+            organization.setBusinessRegistrationReviewStatus(
+                    OrganizationDocumentReviewStatus.PENDING);
+            organization.setBusinessRegistrationReviewComment(reviewComment);
+        } else if ("LICENSE".equals(documentType)) {
+            organization.setLicenseReviewStatus(OrganizationDocumentReviewStatus.PENDING);
+            organization.setLicenseReviewComment(reviewComment);
+        }
+        organizationRepository.save(organization);
+        evictAvailablePropertiesByOrgCache(organizationId);
+        return true;
+    }
+
     private static final Set<String> DOCUMENT_TYPES =
             Set.of("BUSINESS_REGISTRATION", "LICENSE", "VAT_REGISTRATION", "TIN_REGISTRATION");
     private static final long MAX_DOCUMENT_SIZE = 20 * 1024 * 1024; // 20MB
@@ -1338,8 +1427,14 @@ public class OrganizationServiceImpl implements OrganizationService {
             mediaStorageService.deleteByUrl(oldUrl);
         }
 
+        java.util.Map<String, String> reviewedBefore =
+                UserContext.isAdmin() ? null : detailsReview.reviewed(organization);
         String newUrl = mediaStorageService.save(file, subPath);
         setDocumentUrlForType(organization, type, newUrl);
+        if (reviewedBefore != null) {
+            // A company's new document waits for the admins again, and they are told.
+            detailsReview.afterCompanyChange(organization, reviewedBefore);
+        }
         organizationRepository.save(organization);
         evictAvailablePropertiesByOrgCache(organizationId);
 

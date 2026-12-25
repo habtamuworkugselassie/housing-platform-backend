@@ -83,7 +83,7 @@ public class EtradeBusinessService {
                 .build();
     }
 
-    static EtradeOrganizationVerification.Checks compare(
+    public static EtradeOrganizationVerification.Checks compare(
             Organization org, EtradeBusinessDetails d) {
         Boolean name = null;
         if (hasText(org.getName())) {

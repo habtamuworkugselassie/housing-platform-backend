@@ -116,6 +116,24 @@ public interface OrganizationService {
      * existing document if present. Allowed types: BUSINESS_REGISTRATION, LICENSE,
      * VAT_REGISTRATION, TIN_REGISTRATION.
      */
+    /** Whether the signed-in account may manage this organization (its own, or an admin). */
+    boolean canManage(UUID organizationId);
+
+    /**
+     * Puts an approved TIN in force. The certificate of the old TIN no longer proves anything: it
+     * is set aside (its address is returned) and the TIN document waits for review again, so the
+     * company's verification level falls until the new certificate is uploaded and checked.
+     */
+    String applyApprovedTin(UUID organizationId, String tin);
+
+    /**
+     * Stores a file the server made itself (a record from eTrade) as one of the company's
+     * documents, waiting for review. Returns false, and stores nothing, when the company already
+     * has that document: an upload is never replaced.
+     */
+    boolean attachGeneratedDocument(
+            UUID organizationId, String documentType, MultipartFile file, String reviewComment);
+
     OrganizationResponse uploadOrganizationDocument(
             UUID organizationId, String documentType, MultipartFile file);
 }

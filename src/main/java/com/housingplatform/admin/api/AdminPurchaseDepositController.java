@@ -1,4 +1,4 @@
-package com.housingplatform.purchase.api;
+package com.housingplatform.admin.api;
 
 import com.housingplatform.purchase.dto.DepositAdminRequest;
 import com.housingplatform.purchase.dto.PurchaseDepositResponse;

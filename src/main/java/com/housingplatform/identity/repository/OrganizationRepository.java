@@ -16,6 +16,8 @@ public interface OrganizationRepository extends JpaRepository<Organization, UUID
 
     Optional<Organization> findBySlug(String slug);
 
+    boolean existsByTinNumberAndIdNot(String tinNumber, UUID id);
+
     @Query(
             "SELECT o FROM Organization o WHERE LOWER(o.contact.email) = LOWER(:email) ORDER BY"
                     + " o.createdAt DESC")

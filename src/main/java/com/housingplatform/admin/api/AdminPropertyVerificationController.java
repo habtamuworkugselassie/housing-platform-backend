@@ -1,4 +1,4 @@
-package com.housingplatform.property.api;
+package com.housingplatform.admin.api;
 
 import com.housingplatform.property.dto.PropertyVerificationResponse;
 import com.housingplatform.property.dto.VerificationDecisionRequest;

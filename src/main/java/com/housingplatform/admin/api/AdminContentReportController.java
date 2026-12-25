@@ -1,4 +1,4 @@
-package com.housingplatform.moderation.api;
+package com.housingplatform.admin.api;
 
 import com.housingplatform.moderation.domain.ContentReport;
 import com.housingplatform.moderation.dto.ContentReportResponse;
