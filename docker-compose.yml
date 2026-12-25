@@ -68,6 +68,10 @@ services:
       PORT: 8085
       # Keep in sync with the backend's ETRADE_SERVICE_API_KEY. Empty = open (local dev).
       ETRADE_SERVICE_API_KEYS: ${ETRADE_SERVICE_API_KEYS:-}
+      # The certificates that sign etrade.gov.et's own (see deploy/docker-compose.prod.yml).
+      ETRADE_INTERMEDIATE_CERTIFICATE: file:/etc/etrade/trusted-intermediates.pem
+    volumes:
+      - ./deploy/etrade/trusted-intermediates.pem:/etc/etrade/trusted-intermediates.pem:ro
     ports:
       - "8085:8085"
     healthcheck:

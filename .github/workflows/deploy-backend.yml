@@ -244,7 +244,8 @@ jobs:
             # (a check then answers 502), so a failure here is a warning, never a failed deploy.
             ETRADE_IMAGE=ghcr.io/habtamuworkugselassie/business-etrade-validation:latest
             if docker pull "$ETRADE_IMAGE"; then
-              $COMPOSE --profile etrade up -d etrade-service \
+              # Recreated every time: a certificate added to deploy/etrade is read only at start.
+              $COMPOSE --profile etrade up -d --force-recreate etrade-service \
                 || echo "::warning::the eTrade service did not start; eTrade checks will answer 502"
             else
               echo "::warning::could not pull $ETRADE_IMAGE (give this repository access to the package under its settings, Manage Actions access); eTrade checks will answer 502"
