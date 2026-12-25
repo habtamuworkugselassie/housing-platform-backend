@@ -166,7 +166,7 @@ public final class TableQuery {
      * The page with what the table may filter and sort by, so the website offers exactly that: the
      * answer carries {@code tableFields}, each field with its kind and, for a choice, its values.
      */
-    public static <R> Page<R> describe(Page<R> page, Class<?> type) {
+    public static <R> TablePage<R> describe(Page<R> page, Class<?> type) {
         Map<String, Object> fields = new LinkedHashMap<>();
         for (Column column : columns(type).values()) {
             if (column.kind() == Kind.CHOICE) {

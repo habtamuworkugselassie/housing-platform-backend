@@ -258,8 +258,12 @@ public class UserServiceImpl implements UserService {
                                         org.springframework.data.domain.Sort.Direction.DESC,
                                         "createdAt")));
         return com.housingplatform.shared.repository.TableQuery.describe(
-                users.map(user -> populateProfileImage(userMapper.toResponse(user), user)),
-                User.class);
+                        users.map(user -> populateProfileImage(userMapper.toResponse(user), user)),
+                        User.class)
+                // A user holds several roles: the list reads `role` in its own way.
+                .with(
+                        "role",
+                        java.util.Arrays.stream(User.UserRole.values()).map(Enum::name).toList());
     }
 
     @Override

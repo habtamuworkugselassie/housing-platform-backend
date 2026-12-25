@@ -20,4 +20,14 @@ public class TablePage<T> extends PageImpl<T> {
     public Map<String, Object> getTableFields() {
         return tableFields;
     }
+
+    /**
+     * Adds a filter the list reads in its own way, not from one field of the entity (the role of a
+     * user, who holds several): its choices, or its kind.
+     */
+    public TablePage<T> with(String name, Object choicesOrKind) {
+        Map<String, Object> more = new java.util.LinkedHashMap<>(tableFields);
+        more.put(name, choicesOrKind);
+        return new TablePage<>(this, more);
+    }
 }

@@ -72,7 +72,9 @@ class PortalTableListIT extends BaseIntegrationTest {
                 // What the table may offer; a password is never one of them.
                 .andExpect(jsonPath("$.tableFields.email").value("text"))
                 .andExpect(jsonPath("$.tableFields.createdAt").value("date"))
-                .andExpect(jsonPath("$.tableFields.passwordHash").doesNotExist());
+                .andExpect(jsonPath("$.tableFields.passwordHash").doesNotExist())
+                // The roles a user can hold, for the table's Role filter.
+                .andExpect(jsonPath("$.tableFields.role").isArray());
 
         mockMvc.perform(
                         get("/api/v1/users")
