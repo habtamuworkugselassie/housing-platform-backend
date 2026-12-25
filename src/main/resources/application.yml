@@ -396,3 +396,20 @@ purchase:
     signatory-name: ${PURCHASE_PROVIDER_SIGNATORY_NAME:Authorized Signatory}
     signatory-title: ${PURCHASE_PROVIDER_SIGNATORY_TITLE:General Manager}
     auto-countersign: ${PURCHASE_PROVIDER_AUTO_COUNTERSIGN:true}
+
+# eTrade business lookup by TIN is served by the standalone etrade-service
+# (https://github.com/habtamuworkugselassie/business-etrade-validation), which wraps
+# https://etrade.gov.et. This block only says where it is. When the service is not there a check
+# answers 502 and the reviewers go on without it.
+etrade:
+  enabled: ${ETRADE_ENABLED:true}
+  service-url: ${ETRADE_SERVICE_URL:http://localhost:8085}
+  # One of the service's ETRADE_SERVICE_API_KEYS. Empty when the service runs without keys.
+  service-api-key: ${ETRADE_SERVICE_API_KEY:}
+  connect-timeout: ${ETRADE_CONNECT_TIMEOUT:5s}
+  read-timeout: ${ETRADE_READ_TIMEOUT:40s}
+
+app.property-verification:
+  # How long a verification holds when the reviewer names no other time, and the longest allowed.
+  valid-months: ${PROPERTY_VERIFICATION_VALID_MONTHS:12}
+  max-valid-months: ${PROPERTY_VERIFICATION_MAX_VALID_MONTHS:24}

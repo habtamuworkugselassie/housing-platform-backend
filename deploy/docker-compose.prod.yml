@@ -46,6 +46,9 @@ x-backend: &backend
     # the value the deploy exported from the GitHub secret, or else the one in .env; with
     # neither, the variable is not set at all, so application.yml's own fallbacks apply.
     # Without these lines the secrets were exported by the workflow and never reached the app.
+    ETRADE_ENABLED:
+    ETRADE_SERVICE_URL:
+    ETRADE_SERVICE_API_KEY:
     SUPPORT_CHAT_API_KEY:
     SUPPORT_CHAT_API_BASE_URL:
     SUPPORT_CHAT_MODEL:
