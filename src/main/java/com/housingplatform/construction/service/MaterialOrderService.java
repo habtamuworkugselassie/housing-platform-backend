@@ -25,6 +25,15 @@ public interface MaterialOrderService {
      */
     Page<MaterialOrderResponse> getMyOrders(MaterialOrder.OrderStatus status, Pageable pageable);
 
+    /**
+     * The orders the caller may see (one supplier's, one project's, or all of theirs), as the
+     * website's table asks for them (see {@code TableQuery}).
+     */
+    Page<MaterialOrderResponse> getOrdersTable(
+            java.util.UUID supplierId,
+            java.util.UUID projectId,
+            java.util.Map<String, String> params);
+
     MaterialOrderResponse updateOrderStatus(UUID orderId, MaterialOrder.OrderStatus status);
 
     MaterialOrderResponse updateOrderDelivery(UUID orderId, java.time.LocalDate deliveryDate);

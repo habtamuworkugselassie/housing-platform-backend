@@ -133,6 +133,23 @@ public class PropertyDocumentServiceImpl implements PropertyDocumentService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<PropertyDocumentResponse> adminList(java.util.Map<String, String> params) {
+        Page<PropertyDocument> docs =
+                documentRepository.findAll(
+                        com.housingplatform.shared.repository.TableQuery.where(
+                                PropertyDocument.class, params),
+                        com.housingplatform.shared.repository.TableQuery.page(
+                                PropertyDocument.class,
+                                params,
+                                org.springframework.data.domain.Sort.by(
+                                        org.springframework.data.domain.Sort.Direction.ASC,
+                                        "createdAt")));
+        return com.housingplatform.shared.repository.TableQuery.describe(
+                docs.map(PropertyDocumentServiceImpl::toResponse), PropertyDocument.class);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<PropertyDocumentResponse> adminList(DocumentStatus status, Pageable page) {
         Page<PropertyDocument> docs =
                 status != null

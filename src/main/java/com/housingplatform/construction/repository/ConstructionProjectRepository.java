@@ -11,7 +11,10 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface ConstructionProjectRepository extends JpaRepository<ConstructionProject, UUID> {
+public interface ConstructionProjectRepository
+        extends JpaRepository<ConstructionProject, UUID>,
+                org.springframework.data.jpa.repository.JpaSpecificationExecutor<
+                        ConstructionProject> {
 
     Page<ConstructionProject> findByRealEstateCompanyId(UUID companyId, Pageable pageable);
 

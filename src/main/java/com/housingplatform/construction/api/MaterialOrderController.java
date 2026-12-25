@@ -68,8 +68,14 @@ public class MaterialOrderController {
             @RequestParam(required = false) UUID projectId,
             @RequestParam(required = false) MaterialOrder.OrderStatus status,
             @RequestParam(defaultValue = "0") Integer page,
-            @RequestParam(defaultValue = "20") Integer size) {
+            @RequestParam(defaultValue = "20") Integer size,
+            @RequestParam java.util.Map<String, String> params) {
         Pageable pageable = PageRequest.of(page, size);
+        // The website's table (it names a sort or a search): answered whole by the database, for
+        // the same orders the caller may see below.
+        if (params.containsKey("sort") || params.containsKey("q")) {
+            return ResponseEntity.ok(orderService.getOrdersTable(supplierId, projectId, params));
+        }
         Page<MaterialOrderResponse> orders;
 
         if (supplierId != null) {

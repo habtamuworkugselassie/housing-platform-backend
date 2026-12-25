@@ -408,6 +408,28 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<PurchaseOrderResponse> searchAll(
+            AdminPurchaseOrderFilter filter, Map<String, String> params) {
+        // The admin filter reads these itself; the search (`q`) is its own too.
+        java.util.Set<String> own = java.util.Set.of("status", "purchaseType");
+        Page<PropertyPurchaseOrder> page =
+                orderRepository.findAll(
+                        PurchaseOrderSpecifications.forAdmin(filter)
+                                .and(
+                                        com.housingplatform.shared.repository.TableQuery.filters(
+                                                PropertyPurchaseOrder.class, params, own)),
+                        com.housingplatform.shared.repository.TableQuery.page(
+                                PropertyPurchaseOrder.class,
+                                params,
+                                org.springframework.data.domain.Sort.by(
+                                        org.springframework.data.domain.Sort.Direction.DESC,
+                                        "createdAt")));
+        return com.housingplatform.shared.repository.TableQuery.describe(
+                page.map(mapper::toResponse), PropertyPurchaseOrder.class);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PurchaseOrderStatsResponse adminStats() {
         Map<PurchaseOrderStatus, Long> byStatus = new EnumMap<>(PurchaseOrderStatus.class);
         for (PurchaseOrderStatus status : PurchaseOrderStatus.values()) {

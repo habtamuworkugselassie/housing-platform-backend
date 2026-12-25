@@ -33,6 +33,9 @@ public interface LiveBroadcastService {
 
     Page<AdminLiveBroadcastResponse> adminList(String status, Pageable pageable);
 
+    /** The list as the website's table asks for it: search, a filter per field, sort, page. */
+    Page<AdminLiveBroadcastResponse> adminList(java.util.Map<String, String> params);
+
     /**
      * Provision an RTMP/WHIP ingress for a broadcast so an external encoder (pro camera) can feed
      * it.

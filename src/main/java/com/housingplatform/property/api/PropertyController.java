@@ -49,10 +49,16 @@ public class PropertyController {
             @RequestParam(required = false) String city,
             @RequestParam(required = false) String type,
             @RequestParam(defaultValue = "0") Integer page,
-            @RequestParam(defaultValue = "20") Integer size) {
+            @RequestParam(defaultValue = "20") Integer size,
+            @RequestParam java.util.Map<String, String> params) {
         Pageable pageable = PageRequest.of(page, size);
         boolean isAuthenticated = isAuthenticated();
         boolean publicOnly = !isAuthenticated;
+        // A portal's table (it names a sort or a search): searched, filtered, sorted and paged in
+        // the database. A visitor's list keeps its own order, sponsors first.
+        if (isAuthenticated && (params.containsKey("sort") || params.containsKey("q"))) {
+            return ResponseEntity.ok(propertyService.getPropertiesTable(params));
+        }
         Page<PropertyResponse> properties =
                 propertyService.getAllProperties(status, city, type, pageable, publicOnly);
         return ResponseEntity.ok(properties);

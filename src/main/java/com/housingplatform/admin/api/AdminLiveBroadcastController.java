@@ -39,8 +39,9 @@ public class AdminLiveBroadcastController {
     public ResponseEntity<Page<AdminLiveBroadcastResponse>> list(
             @RequestParam(value = "status", required = false) String status,
             @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC)
-                    Pageable pageable) {
-        Page<AdminLiveBroadcastResponse> page = service.adminList(status, pageable);
+                    Pageable pageable,
+            @RequestParam java.util.Map<String, String> params) {
+        Page<AdminLiveBroadcastResponse> page = service.adminList(params);
         var open =
                 reportService.openCounts(
                         page.getContent().stream().map(AdminLiveBroadcastResponse::id).toList());

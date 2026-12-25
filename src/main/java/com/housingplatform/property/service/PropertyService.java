@@ -18,6 +18,12 @@ public interface PropertyService {
     Page<PropertyResponse> getAllProperties(
             String status, String city, String type, Pageable pageable, boolean publicOnly);
 
+    /**
+     * The list as a portal's table asks for it (see {@code TableQuery}): a search, a filter for any
+     * field, a sort and a page, all answered by the database.
+     */
+    Page<PropertyResponse> getPropertiesTable(java.util.Map<String, String> params);
+
     PropertyResponse updateProperty(UUID id, PropertyRequest request, UUID agentId);
 
     void deleteProperty(UUID id, UUID agentId);

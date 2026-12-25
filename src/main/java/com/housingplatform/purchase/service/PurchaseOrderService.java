@@ -51,6 +51,13 @@ public interface PurchaseOrderService {
     /** Admin: every order on the platform, newest first, narrowed by the optional filters. */
     Page<PurchaseOrderResponse> searchAll(AdminPurchaseOrderFilter filter, Pageable pageable);
 
+    /**
+     * As above for the website's table: its sort, its page and a filter for any field of the order
+     * (see {@code TableQuery}), on top of the admin filter.
+     */
+    Page<PurchaseOrderResponse> searchAll(
+            AdminPurchaseOrderFilter filter, java.util.Map<String, String> params);
+
     /** Admin: counts per status for the overview. */
     PurchaseOrderStatsResponse adminStats();
 

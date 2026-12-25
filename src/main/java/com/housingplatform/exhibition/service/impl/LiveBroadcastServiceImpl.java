@@ -201,6 +201,23 @@ public class LiveBroadcastServiceImpl implements LiveBroadcastService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<AdminLiveBroadcastResponse> adminList(java.util.Map<String, String> params) {
+        Page<LiveBroadcast> page =
+                repository.findAll(
+                        com.housingplatform.shared.repository.TableQuery.where(
+                                LiveBroadcast.class, params),
+                        com.housingplatform.shared.repository.TableQuery.page(
+                                LiveBroadcast.class,
+                                params,
+                                org.springframework.data.domain.Sort.by(
+                                        org.springframework.data.domain.Sort.Direction.DESC,
+                                        "updatedAt")));
+        return com.housingplatform.shared.repository.TableQuery.describe(
+                page.map(AdminLiveBroadcastResponse::from), LiveBroadcast.class);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<AdminLiveBroadcastResponse> adminList(String status, Pageable pageable) {
         BroadcastStatus parsed = parseStatus(status);
         Page<LiveBroadcast> page =

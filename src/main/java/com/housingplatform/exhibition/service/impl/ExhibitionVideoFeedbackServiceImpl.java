@@ -100,6 +100,23 @@ public class ExhibitionVideoFeedbackServiceImpl implements ExhibitionVideoFeedba
 
     @Override
     @Transactional(readOnly = true)
+    public Page<AdminVideoFeedbackResponse> adminList(java.util.Map<String, String> params) {
+        Page<ExhibitionVideoFeedback> page =
+                repository.findAll(
+                        com.housingplatform.shared.repository.TableQuery.where(
+                                ExhibitionVideoFeedback.class, params),
+                        com.housingplatform.shared.repository.TableQuery.page(
+                                ExhibitionVideoFeedback.class,
+                                params,
+                                org.springframework.data.domain.Sort.by(
+                                        org.springframework.data.domain.Sort.Direction.DESC,
+                                        "createdAt")));
+        return com.housingplatform.shared.repository.TableQuery.describe(
+                page.map(AdminVideoFeedbackResponse::from), ExhibitionVideoFeedback.class);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<AdminVideoFeedbackResponse> adminList(String status, Pageable pageable) {
         FeedbackStatus parsed = parseStatus(status);
         Page<ExhibitionVideoFeedback> page =

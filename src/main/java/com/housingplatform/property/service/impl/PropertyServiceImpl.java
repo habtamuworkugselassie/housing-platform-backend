@@ -288,6 +288,48 @@ public class PropertyServiceImpl implements PropertyService {
                 responses, pageable, sortedProperties.size());
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PropertyResponse> getPropertiesTable(Map<String, String> params) {
+        Specification<Property> spec =
+                com.housingplatform.shared.repository.TableQuery.where(Property.class, params);
+        Page<Property> page =
+                propertyRepository.findAll(
+                        spec,
+                        com.housingplatform.shared.repository.TableQuery.page(
+                                Property.class,
+                                params,
+                                org.springframework.data.domain.Sort.by(
+                                        org.springframework.data.domain.Sort.Direction.DESC,
+                                        "createdAt")));
+        Set<UUID> organizationIds =
+                page.getContent().stream()
+                        .map(Property::getRealEstateCompanyId)
+                        .filter(java.util.Objects::nonNull)
+                        .collect(Collectors.toSet());
+        Map<UUID, Organization> organizationsMap =
+                organizationIds.isEmpty()
+                        ? java.util.Collections.emptyMap()
+                        : organizationRepository.findAllById(organizationIds).stream()
+                                .collect(
+                                        Collectors.toMap(Organization::getId, Function.identity()));
+        Map<UUID, SponsorshipApplication> applicationMap =
+                sponsorshipApplicationRepository
+                        .findAllActiveApplications(java.time.LocalDateTime.now())
+                        .stream()
+                        .collect(
+                                Collectors.toMap(
+                                        app -> app.getOrganization().getId(),
+                                        Function.identity(),
+                                        PropertyServiceImpl::pickHigherSponsorshipTier));
+        List<PropertyResponse> responses =
+                withSponsorship(page.getContent(), organizationsMap, applicationMap);
+        return com.housingplatform.shared.repository.TableQuery.describe(
+                new org.springframework.data.domain.PageImpl<>(
+                        responses, page.getPageable(), page.getTotalElements()),
+                Property.class);
+    }
+
     /**
      * The responses of a list of properties, mapped together (their review figures and tour flags
      * in two queries), each with its company and sponsorship.

@@ -29,8 +29,9 @@ public class AdminExhibitionVideoFeedbackController {
     public ResponseEntity<Page<AdminVideoFeedbackResponse>> list(
             @RequestParam(value = "status", required = false) String status,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
-                    Pageable pageable) {
-        return ResponseEntity.ok(service.adminList(status, pageable));
+                    Pageable pageable,
+            @RequestParam java.util.Map<String, String> params) {
+        return ResponseEntity.ok(service.adminList(params));
     }
 
     @PutMapping("/{id}/approve")

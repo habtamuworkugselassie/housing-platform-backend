@@ -76,6 +76,32 @@ public class ConstructionProjectServiceImpl implements ConstructionProjectServic
 
     @Override
     @Transactional(readOnly = true)
+    public Page<ConstructionProjectResponse> getProjectsTable(
+            UUID companyId, java.util.Map<String, String> params) {
+        org.springframework.data.jpa.domain.Specification<ConstructionProject> spec =
+                com.housingplatform.shared.repository.TableQuery.where(
+                        ConstructionProject.class, params);
+        if (companyId != null) {
+            spec =
+                    spec.and(
+                            (root, query, cb) ->
+                                    cb.equal(root.get("realEstateCompanyId"), companyId));
+        }
+        Page<ConstructionProject> projects =
+                projectRepository.findAll(
+                        spec,
+                        com.housingplatform.shared.repository.TableQuery.page(
+                                ConstructionProject.class,
+                                params,
+                                org.springframework.data.domain.Sort.by(
+                                        org.springframework.data.domain.Sort.Direction.DESC,
+                                        "createdAt")));
+        return com.housingplatform.shared.repository.TableQuery.describe(
+                projects.map(this::enrichProjectResponse), ConstructionProject.class);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<ConstructionProjectResponse> getProjectsByCompany(
             UUID companyId, ConstructionProject.ProjectStatus status, Pageable pageable) {
         Page<ConstructionProject> projects;

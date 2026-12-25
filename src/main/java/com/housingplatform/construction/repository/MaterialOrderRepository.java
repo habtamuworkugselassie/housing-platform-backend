@@ -13,7 +13,9 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface MaterialOrderRepository extends JpaRepository<MaterialOrder, UUID> {
+public interface MaterialOrderRepository
+        extends JpaRepository<MaterialOrder, UUID>,
+                org.springframework.data.jpa.repository.JpaSpecificationExecutor<MaterialOrder> {
 
     Optional<MaterialOrder> findByOrderNumber(String orderNumber);
 

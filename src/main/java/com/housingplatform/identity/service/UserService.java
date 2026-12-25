@@ -22,6 +22,14 @@ public interface UserService {
 
     Page<UserResponse> getAllUsers(String search, String role, String status, Pageable pageable);
 
+    /** As above, with the filters the website's table asks for, one per field of the user. */
+    Page<UserResponse> getAllUsers(
+            String search,
+            String role,
+            String status,
+            Pageable pageable,
+            java.util.Map<String, String> params);
+
     UserResponse updateUser(UUID id, UserUpdateRequest request);
 
     UserResponse uploadProfileImage(UUID userId, MultipartFile file);
