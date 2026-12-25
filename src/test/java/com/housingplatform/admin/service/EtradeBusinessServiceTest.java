@@ -1,4 +1,4 @@
-package com.housingplatform.etrade.service;
+package com.housingplatform.admin.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -10,11 +10,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.housingplatform.etrade.EtradeProperties;
-import com.housingplatform.etrade.client.EtradeServiceClient;
-import com.housingplatform.etrade.dto.EtradeBusinessDetails;
-import com.housingplatform.etrade.dto.EtradeBusinessDetails.LicenseStatus;
-import com.housingplatform.etrade.dto.EtradeOrganizationVerification;
+import com.housingplatform.admin.dto.EtradeBusinessDetails;
+import com.housingplatform.admin.dto.EtradeBusinessDetails.LicenseStatus;
+import com.housingplatform.admin.dto.EtradeOrganizationVerification;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.shared.exception.BusinessException;

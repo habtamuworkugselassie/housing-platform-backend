@@ -1,9 +1,10 @@
-package com.housingplatform.etrade.client;
+package com.housingplatform.admin.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.housingplatform.etrade.EtradeProperties;
-import com.housingplatform.etrade.EtradeUnavailableException;
-import com.housingplatform.etrade.dto.EtradeBusinessDetails;
+import com.housingplatform.admin.dto.EtradeBusinessDetails;
+import com.housingplatform.admin.service.EtradeProperties;
+import com.housingplatform.admin.service.EtradeServiceClient;
+import com.housingplatform.admin.service.EtradeUnavailableException;
 import com.housingplatform.shared.exception.BusinessException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

@@ -1,4 +1,4 @@
-package com.housingplatform.etrade;
+package com.housingplatform.admin.service;
 
 /**
  * eTrade could not be reached or answered with something other than a registration record. Mapped

@@ -1,4 +1,4 @@
-package com.housingplatform.etrade.dto;
+package com.housingplatform.admin.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;

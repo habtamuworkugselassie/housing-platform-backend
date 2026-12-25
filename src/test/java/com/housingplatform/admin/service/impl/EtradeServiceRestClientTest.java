@@ -1,4 +1,4 @@
-package com.housingplatform.etrade.client;
+package com.housingplatform.admin.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,9 +11,9 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.housingplatform.etrade.EtradeProperties;
-import com.housingplatform.etrade.EtradeUnavailableException;
-import com.housingplatform.etrade.dto.EtradeBusinessDetails;
+import com.housingplatform.admin.dto.EtradeBusinessDetails;
+import com.housingplatform.admin.service.EtradeProperties;
+import com.housingplatform.admin.service.EtradeUnavailableException;
 import com.housingplatform.shared.exception.BusinessException;
 import java.time.LocalDate;
 import java.util.Optional;

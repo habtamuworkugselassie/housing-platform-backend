@@ -5,7 +5,7 @@ The Ministry of Trade's eTrade portal publishes a business licence checker at
 against, the official registration of an organization from its Tax Identification Number (TIN).
 
 ```
-browser ──JWT──▶ backend (/api/v1/etrade/**) ──X-API-Key──▶ business-etrade-validation ──Referer──▶ etrade.gov.et
+browser ──JWT──▶ backend (/api/v1/admin/etrade/**, /api/v1/etrade/**) ──X-API-Key──▶ business-etrade-validation ──Referer──▶ etrade.gov.et
                  auth, organization comparison            (own repository)
                                                           cache, TLS fix, mapping
 ```
@@ -16,18 +16,21 @@ comparison with our organization records, and calls the service over HTTP.
 
 ## Our API
 
-Both endpoints require a signed-in user (`AUTHENTICATED`).
+The code is in the `admin` module. What an admin checks is under `/api/v1/admin/etrade`
+(`AdminEtradeController`, `ADMIN_SECURED`); a company reading its own registration for its own
+form uses the one signed-in address (`EtradeController`, `AUTHENTICATED`).
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/v1/etrade/businesses/{tin}` | Registration + every business licence under the TIN. `?includePhotos=true` adds managers' photos as `data:image/jpeg;base64,…` (hundreds of KB each). |
-| `GET` | `/api/v1/etrade/organizations/{organizationId}/verification` | Looks up the organization's stored TIN and reports whether its name, licence number and business registration number match eTrade, and whether a licence is valid today. Admin, or the organization's primary contact / members. Nothing is persisted. |
+| Method | Path | Who | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/admin/etrade/organizations/{organizationId}/verification` | Admin | Looks up the organization's stored TIN and reports whether its name, licence number and business registration number match eTrade, and whether a licence is valid today. Nothing is stored. |
+| `GET` | `/api/v1/admin/etrade/businesses/{tin}` | Admin | Any TIN: registration and every licence under it. `?includePhotos=true` adds managers' photos as `data:image/jpeg;base64,…` (hundreds of KB each). |
+| `GET` | `/api/v1/etrade/businesses/{tin}` | Signed in | The same lookup, for the company's own form ("Use these details"). |
 
 Status codes: `400` malformed TIN (must be 10 digits; spaces, dashes, dots and slashes are
 stripped) or integration disabled; `404` eTrade has no record; `403` not allowed to check that
 organization; `502` eTrade unreachable or answered with something unexpected.
 
-Example (`/api/v1/etrade/businesses/0081723672`):
+Example (`/api/v1/admin/etrade/businesses/0081723672`):
 
 ```json
 {
@@ -110,19 +113,26 @@ etrade:
 Service (upstream, cache, keys): see the README in https://github.com/habtamuworkugselassie/business-etrade-validation. `docker compose up etrade-service`
 pulls its image (`ghcr.io/habtamuworkugselassie/business-etrade-validation:latest`) and runs it on 8085, which is the backend's default.
 
+The container is named `ethiobuildconnect-etrade-service` in both compose files. In production
+(`deploy/docker-compose.prod.yml`) it is behind the `etrade` profile, on the stack's internal
+network only: no published port and no Caddy route, since only the API calls it
+(`ETRADE_SERVICE_URL=http://etrade-service:8085`). The droplet must be able to pull the image from
+GHCR before it is started; until then every check answers 502 and nothing else is affected.
+
 ## Code map
 
 ```
-backend: com.housingplatform.etrade
-├── EtradeProperties                 service URL, API key, timeouts
-├── EtradeUnavailableException       -> 502 (GlobalExceptionHandler)
-├── api/EtradeController             the two endpoints
-├── client/EtradeServiceClient       port
-├── client/EtradeServiceRestClient   GET {service}/api/v1/businesses/{tin}; 404→empty, 400→BusinessException
-├── dto/EtradeBusinessDetails        public shape (same JSON as the service)
+backend: com.housingplatform.admin
+├── api/AdminEtradeController             /api/v1/admin/etrade (admins)
+├── api/EtradeController                  /api/v1/etrade/businesses/{tin} (a company's own form)
+├── dto/EtradeBusinessDetails             public shape (same JSON as the service)
 ├── dto/EtradeLegalCondition
 ├── dto/EtradeOrganizationVerification
-└── service/EtradeBusinessService    TIN normalisation, 404/403 rules, organization comparison
+├── service/EtradeBusinessService         TIN normalisation, 404/403 rules, organization comparison
+├── service/EtradeProperties              service URL, API key, timeouts
+├── service/EtradeServiceClient           port
+├── service/EtradeUnavailableException    -> 502 (GlobalExceptionHandler)
+└── service/impl/EtradeServiceRestClient  GET {service}/api/v1/businesses/{tin}; 404→empty, 400→BusinessException
 
 business-etrade-validation (own repo): com.housingplatform.etradeservice
 ├── api/BusinessController           GET /api/v1/businesses/{tin}

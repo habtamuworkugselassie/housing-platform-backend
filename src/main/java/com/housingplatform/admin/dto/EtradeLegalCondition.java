@@ -1,4 +1,4 @@
-package com.housingplatform.etrade.dto;
+package com.housingplatform.admin.dto;
 
 import java.util.Map;
 

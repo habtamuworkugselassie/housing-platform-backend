@@ -109,9 +109,9 @@ public class GlobalExceptionHandler {
     }
 
     /** The eTrade service or the Ministry's portal did not answer: 502, never a server error. */
-    @ExceptionHandler(com.housingplatform.etrade.EtradeUnavailableException.class)
+    @ExceptionHandler(com.housingplatform.admin.service.EtradeUnavailableException.class)
     public ResponseEntity<ErrorResponse> handleEtradeUnavailable(
-            com.housingplatform.etrade.EtradeUnavailableException ex, WebRequest request) {
+            com.housingplatform.admin.service.EtradeUnavailableException ex, WebRequest request) {
         log.warn("eTrade upstream failure: {}", ex.getMessage());
         ErrorResponse error =
                 ErrorResponse.builder()

@@ -63,7 +63,7 @@ services:
   # The backend reads ETRADE_SERVICE_URL=http://localhost:8085 by default.
   etrade-service:
     image: ghcr.io/habtamuworkugselassie/business-etrade-validation:latest
-    container_name: housing-platform-etrade-service
+    container_name: ethiobuildconnect-etrade-service
     environment:
       PORT: 8085
       # Keep in sync with the backend's ETRADE_SERVICE_API_KEY. Empty = open (local dev).

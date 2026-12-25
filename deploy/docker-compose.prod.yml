@@ -99,6 +99,30 @@ services:
       retries: 10
     networks: [internal]
 
+  # The eTrade (Ministry of Trade) lookup service, from the business-etrade-validation
+  # repository. Only the API calls it, at http://etrade-service:8085 on the internal
+  # network: no port is published and Caddy has no route to it. It is behind a profile
+  # so a deploy never depends on its image: start it once the droplet can pull from GHCR
+  # (docker login ghcr.io), with
+  #   docker compose -f deploy/docker-compose.prod.yml --profile etrade up -d etrade-service
+  # and set ETRADE_SERVICE_URL=http://etrade-service:8085 and the same key on both sides.
+  etrade-service:
+    profiles: [etrade]
+    image: ghcr.io/habtamuworkugselassie/business-etrade-validation:latest
+    container_name: ethiobuildconnect-etrade-service
+    restart: unless-stopped
+    environment:
+      PORT: 8085
+      # The keys it accepts; the API sends ETRADE_SERVICE_API_KEY, which must be one of them.
+      ETRADE_SERVICE_API_KEYS: ${ETRADE_SERVICE_API_KEY:-}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8085/actuator/health/liveness || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    mem_limit: 384m
+    networks: [internal]
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped

@@ -1,11 +1,12 @@
-package com.housingplatform.etrade;
+package com.housingplatform.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.housingplatform.etrade.client.EtradeServiceRestClient;
-import com.housingplatform.etrade.dto.EtradeBusinessDetails;
+import com.housingplatform.admin.dto.EtradeBusinessDetails;
+import com.housingplatform.admin.service.EtradeProperties;
+import com.housingplatform.admin.service.impl.EtradeServiceRestClient;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;

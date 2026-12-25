@@ -1,4 +1,4 @@
-package com.housingplatform.etrade;
+package com.housingplatform.admin.service;
 
 import java.time.Duration;
 import lombok.Getter;

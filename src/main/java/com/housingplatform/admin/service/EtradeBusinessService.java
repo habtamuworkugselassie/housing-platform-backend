@@ -1,10 +1,8 @@
-package com.housingplatform.etrade.service;
+package com.housingplatform.admin.service;
 
-import com.housingplatform.etrade.EtradeProperties;
-import com.housingplatform.etrade.client.EtradeServiceClient;
-import com.housingplatform.etrade.dto.EtradeBusinessDetails;
-import com.housingplatform.etrade.dto.EtradeBusinessDetails.LicenseStatus;
-import com.housingplatform.etrade.dto.EtradeOrganizationVerification;
+import com.housingplatform.admin.dto.EtradeBusinessDetails;
+import com.housingplatform.admin.dto.EtradeBusinessDetails.LicenseStatus;
+import com.housingplatform.admin.dto.EtradeOrganizationVerification;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.shared.exception.BusinessException;
@@ -40,7 +38,8 @@ public class EtradeBusinessService {
      *
      * @throws BusinessException when the TIN is malformed or the integration is disabled
      * @throws ResourceNotFoundException when eTrade has no registration under the TIN
-     * @throws com.housingplatform.etrade.EtradeUnavailableException when eTrade cannot be queried
+     * @throws com.housingplatform.admin.service.EtradeUnavailableException when eTrade cannot be
+     *     queried
      */
     public EtradeBusinessDetails getBusinessDetails(String tin, boolean includePhotos) {
         String normalized = normalizeTin(tin);
