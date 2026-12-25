@@ -1,4 +1,4 @@
-package com.housingplatform.market.api;
+package com.housingplatform.admin.api;
 
 import com.housingplatform.market.domain.MarketListing;
 import com.housingplatform.market.dto.MarketDtos.*;

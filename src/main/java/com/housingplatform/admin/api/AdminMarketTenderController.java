@@ -1,4 +1,4 @@
-package com.housingplatform.market.api;
+package com.housingplatform.admin.api;
 
 import com.housingplatform.market.domain.Tender;
 import com.housingplatform.market.dto.MarketOrderDtos.ReasonRequest;

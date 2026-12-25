@@ -1,4 +1,4 @@
-package com.housingplatform.purchase.api;
+package com.housingplatform.admin.api;
 
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder.PurchaseOrderStatus;
 import com.housingplatform.purchase.domain.PropertyPurchaseOrder.PurchaseType;

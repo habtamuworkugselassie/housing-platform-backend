@@ -1,4 +1,4 @@
-package com.housingplatform.purchase.api;
+package com.housingplatform.admin.api;
 
 import com.housingplatform.purchase.dto.AgreementTemplateRequest;
 import com.housingplatform.purchase.dto.AgreementTemplateResponse;

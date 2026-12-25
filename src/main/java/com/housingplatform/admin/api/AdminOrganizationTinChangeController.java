@@ -1,4 +1,4 @@
-package com.housingplatform.identity.api;
+package com.housingplatform.admin.api;
 
 import com.housingplatform.identity.dto.TinChangeDecisionRequest;
 import com.housingplatform.identity.dto.TinChangeResponse;

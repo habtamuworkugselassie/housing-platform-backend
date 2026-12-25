@@ -79,6 +79,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final MediaStorageService mediaStorageService;
     private final CacheManager cacheManager;
     private final ApplicationEventPublisher eventPublisher;
+    private final OrganizationDetailsReview detailsReview;
 
     @Override
     public OrganizationResponse createOrganization(OrganizationRequest request) {
@@ -740,10 +741,21 @@ public class OrganizationServiceImpl implements OrganizationService {
                         "The TIN of a verified company is changed with a TIN change request, which"
                                 + " an admin reviews");
             }
-            // An exhibitor edits its own profile; ownership and registry identity stay with admins.
+            // A company edits every detail it has; who owns the account stays with the admins.
             request.setPrimaryContactUserId(null);
-            request.setRegistrationNumber(null);
+            if (request.getRegistrationNumber() != null
+                    && !request.getRegistrationNumber().isBlank()
+                    && organizationRepository
+                            .findByRegistrationNumber(request.getRegistrationNumber())
+                            .filter(other -> !other.getId().equals(id))
+                            .isPresent()) {
+                throw new BusinessException(
+                        "Another company already holds this registration number");
+            }
         }
+        // What the admins vouch for, before a company changes it: see OrganizationDetailsReview.
+        java.util.Map<String, String> reviewedBefore =
+                UserContext.isAdmin() ? null : detailsReview.reviewed(organization);
 
         organizationMapper.updateEntity(organization, request);
         if (request.getPhoneNumbers() != null) {
@@ -751,6 +763,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         if (request.getSupplierSubcategoryIds() != null) {
             syncSupplierSubcategories(organization, request.getSupplierSubcategoryIds());
+        }
+        if (reviewedBefore != null) {
+            detailsReview.afterCompanyChange(organization, reviewedBefore);
         }
         Organization updated = organizationRepository.save(organization);
         evictAvailablePropertiesByOrgCache(id);
@@ -1412,8 +1427,14 @@ public class OrganizationServiceImpl implements OrganizationService {
             mediaStorageService.deleteByUrl(oldUrl);
         }
 
+        java.util.Map<String, String> reviewedBefore =
+                UserContext.isAdmin() ? null : detailsReview.reviewed(organization);
         String newUrl = mediaStorageService.save(file, subPath);
         setDocumentUrlForType(organization, type, newUrl);
+        if (reviewedBefore != null) {
+            // A company's new document waits for the admins again, and they are told.
+            detailsReview.afterCompanyChange(organization, reviewedBefore);
+        }
         organizationRepository.save(organization);
         evictAvailablePropertiesByOrgCache(organizationId);
 
