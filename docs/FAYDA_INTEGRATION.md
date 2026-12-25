@@ -1,6 +1,6 @@
 # Fayda (national ID): where the integration should live
 
-Status: **not built**. This is the recommendation asked for on 2026-12-25, before any code. Fayda
+Status: **not built**. **Decided (the owner, 2026-12-25): Fayda is one module inside this backend,** not its own repository or a library. What follows is the reasoning and the plan. Fayda
 stays optional for sellers until SMS works, and is integrated last (the owner).
 
 ## What is known, and what is not
