@@ -259,6 +259,8 @@ app:
     # Prints the whole key in the start-up log. Off unless the owner sets it to read back a key
     # that was lost; anyone who reads the log can then use the key, so it goes off again after.
     reveal-key-in-log: ${SUPPORT_CHAT_REVEAL_KEY:false}
+    # One model, or several separated by commas: they are asked in order, and the next one is
+    # tried when a model is refused (retired by the service, or used up for the day).
     model: ${SUPPORT_CHAT_MODEL:${OPENAI_MODEL:gpt-4o-mini}}
     # RAG: inject live snippets into the agent's prompt: properties, companies, buildings, products
     # and services, open tenders, sponsorship packages, the Expo's dates and the public addresses

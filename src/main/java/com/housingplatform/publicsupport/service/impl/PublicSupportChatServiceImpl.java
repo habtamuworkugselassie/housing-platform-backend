@@ -187,23 +187,31 @@ public class PublicSupportChatServiceImpl implements PublicSupportChatService {
         String userText = lastUserText(request.getMessages());
         String ragBlock = ragContextService.buildContextBlock(userText);
         if (StringUtils.hasText(llmApiKey)) {
-            try {
-                String text =
-                        callLlmChatCompletions(
-                                request.getMessages(),
-                                ragBlock,
-                                request.getLocale(),
-                                request.getChannel());
-                if (StringUtils.hasText(text)) {
-                    return new PublicSupportChatResponse(text.trim(), true);
+            // Several models may be named, in order: a service retires models and limits them by
+            // the day, and one that is refused must not leave the agent with canned replies.
+            for (String model : models(chatModel)) {
+                try {
+                    String text =
+                            callLlmChatCompletions(
+                                    model,
+                                    request.getMessages(),
+                                    ragBlock,
+                                    request.getLocale(),
+                                    request.getChannel());
+                    if (StringUtils.hasText(text)) {
+                        return new PublicSupportChatResponse(text.trim(), true);
+                    }
+                } catch (RestClientException e) {
+                    log.warn(
+                            "Support chat LLM request failed (model {}): {}",
+                            model,
+                            e.getMessage());
+                } catch (Exception e) {
+                    log.warn("Support chat LLM error (model {})", model, e);
                 }
-            } catch (RestClientException e) {
-                log.warn("Support chat LLM request failed: {}", e.getMessage());
-            } catch (Exception e) {
-                log.warn("Support chat LLM error", e);
             }
         }
-        return new PublicSupportChatResponse(fallbackReply(userText), false);
+        return new PublicSupportChatResponse(fallbackReply(userText, request.getLocale()), false);
     }
 
     private void validateTurns(List<ChatMessageDto> messages) {
@@ -248,8 +256,24 @@ public class PublicSupportChatServiceImpl implements PublicSupportChatService {
         return s == null ? "" : s.trim();
     }
 
+    /** The models to ask, in order: the setting is one name or several separated by commas. */
+    static List<String> models(String setting) {
+        if (!StringUtils.hasText(setting)) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(setting.split(","))
+                .map(String::trim)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .toList();
+    }
+
     private String callLlmChatCompletions(
-            List<ChatMessageDto> turns, String ragBlock, String locale, String channel) {
+            String model,
+            List<ChatMessageDto> turns,
+            String ragBlock,
+            String locale,
+            String channel) {
         String base = apiBaseUrl.trim().replaceAll("/+$", "");
         RestClient client =
                 RestClient.builder()
@@ -274,7 +298,7 @@ public class PublicSupportChatServiceImpl implements PublicSupportChatService {
         }
 
         Map<String, Object> body = new HashMap<>();
-        body.put("model", chatModel);
+        body.put("model", model);
         body.put("messages", payloadMessages);
         body.put("max_tokens", 800);
         body.put("temperature", 0.65);
@@ -308,7 +332,19 @@ public class PublicSupportChatServiceImpl implements PublicSupportChatService {
                 + " is away for a moment. Please use the Contact section on the homepage.";
     }
 
-    private String fallbackReply(String userText) {
+    /**
+     * What is said when no model could answer. The directions below are written in English only; a
+     * reader whose screen is in Amharic is told so in Amharic, in one sentence, instead of being
+     * answered in a language they did not choose.
+     */
+    static final String AMHARIC_FALLBACK =
+            "ይቅርታ፣ አሁን መልስ መስጠት አልቻልኩም። እባክዎ ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ፤ ወይም በመነሻ ገጹ ላይ ያለውን"
+                    + " የግንኙነት ቅጽ ይጠቀሙ።";
+
+    private String fallbackReply(String userText, String locale) {
+        if ("am".equalsIgnoreCase(trimmed(locale))) {
+            return AMHARIC_FALLBACK;
+        }
         String core = fallbackReplyCore(userText);
         String hints = ragContextService.buildFallbackHints(userText);
         if (StringUtils.hasText(hints)) {
