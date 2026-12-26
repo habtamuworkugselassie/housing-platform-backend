@@ -3,7 +3,7 @@ package com.housingplatform.admin.service.impl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.housingplatform.admin.service.MachineTranslator;
-import com.housingplatform.publicsupport.impl.PublicSupportChatServiceImpl;
+import com.housingplatform.publicsupport.service.impl.PublicSupportChatServiceImpl;
 import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.HashMap;

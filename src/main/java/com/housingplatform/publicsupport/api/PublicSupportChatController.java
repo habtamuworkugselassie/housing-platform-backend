@@ -1,7 +1,8 @@
-package com.housingplatform.publicsupport;
+package com.housingplatform.publicsupport.api;
 
 import com.housingplatform.publicsupport.dto.PublicSupportChatRequest;
 import com.housingplatform.publicsupport.dto.PublicSupportChatResponse;
+import com.housingplatform.publicsupport.service.PublicSupportChatService;
 import com.housingplatform.shared.security.annotation.AuthPolicyScope;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

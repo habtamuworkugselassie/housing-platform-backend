@@ -2,6 +2,7 @@ package com.housingplatform.publicsupport.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.housingplatform.publicsupport.service.impl.PublicSupportChatServiceImpl;
 import org.junit.jupiter.api.Test;
 
 class SupportChatKeyHintTest {
