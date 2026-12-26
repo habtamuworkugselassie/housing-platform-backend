@@ -66,7 +66,8 @@ class SelamAgentKnowledgeIT extends BaseIntegrationTest {
         fromApp.setMessages(List.of(message("ሰላም")));
         fromApp.setLocale("am");
         fromApp.setChannel("app");
-        assertThat(chat.reply(fromApp).getReply()).isNotBlank();
+        // No model answers in a test: a reader in Amharic is still answered in Amharic.
+        assertThat(chat.reply(fromApp).getReply()).contains("ይቅርታ").doesNotContain("Marketplace");
     }
 
     private static ChatMessageDto message(String text) {

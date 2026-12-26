@@ -51,4 +51,13 @@ class SelamAgentPromptTest {
         assertThat(PublicSupportChatServiceImpl.systemPrompt("fr", null))
                 .contains("answer in the language the reader writes in");
     }
+
+    @Test
+    void severalModelsMayBeNamedAndAreAskedInOrder() {
+        assertThat(PublicSupportChatServiceImpl.models("openai/gpt-oss-120b, qwen/qwen3.8-27b ,"))
+                .containsExactly("openai/gpt-oss-120b", "qwen/qwen3.8-27b");
+        assertThat(PublicSupportChatServiceImpl.models("gpt-4o-mini"))
+                .containsExactly("gpt-4o-mini");
+        assertThat(PublicSupportChatServiceImpl.models(" ")).isEmpty();
+    }
 }
