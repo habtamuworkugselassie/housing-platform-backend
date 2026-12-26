@@ -1,4 +1,4 @@
-package com.housingplatform.publicsupport.impl;
+package com.housingplatform.publicsupport.service.impl;
 
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.OrganizationContact;
@@ -10,12 +10,13 @@ import com.housingplatform.identity.service.SponsorshipService;
 import com.housingplatform.property.domain.Property;
 import com.housingplatform.property.repository.PropertyRepository;
 import com.housingplatform.property.repository.ReviewRepository;
-import com.housingplatform.publicsupport.SupportChatRagContextService;
 import com.housingplatform.publicsupport.dto.DirectoryTargets;
 import com.housingplatform.publicsupport.dto.OrgDirectoryData;
 import com.housingplatform.publicsupport.dto.PropertyDirectoryData;
 import com.housingplatform.publicsupport.dto.RatingAgg;
 import com.housingplatform.publicsupport.rag.SupportRagVectorRetrievalService;
+import com.housingplatform.publicsupport.service.SupportChatPublicKnowledge;
+import com.housingplatform.publicsupport.service.SupportChatRagContextService;
 import com.housingplatform.shared.seo.PublicPaths;
 import jakarta.persistence.criteria.Predicate;
 import java.text.Normalizer;
@@ -51,6 +52,7 @@ public class SupportChatRagContextServiceImpl implements SupportChatRagContextSe
     private final ReviewRepository reviewRepository;
     private final SponsorshipService sponsorshipService;
     private final SupportRagVectorRetrievalService vectorRetrieval;
+    private final SupportChatPublicKnowledge publicKnowledge;
 
     @Value("${app.support-chat.rag-enabled:true}")
     private boolean ragEnabled;
@@ -61,7 +63,7 @@ public class SupportChatRagContextServiceImpl implements SupportChatRagContextSe
     @Value("${app.support-chat.rag-max-organizations:8}")
     private int maxOrganizations;
 
-    @Value("${app.support-chat.rag-max-chars:4500}")
+    @Value("${app.support-chat.rag-max-chars:6000}")
     private int maxChars;
 
     @Value("${app.support-chat.rag-include-sponsorship-packages:true}")
@@ -100,19 +102,21 @@ public class SupportChatRagContextServiceImpl implements SupportChatRagContextSe
             if (vectorRetrieval.isEnabled()
                     && ragVectorReplacesLexicalRag
                     && StringUtils.hasText(vectorBlock)) {
-                StringBuilder body = new StringBuilder(vectorBlock);
-                boolean hasContent = true;
+                StringBuilder body = new StringBuilder(publicKnowledge.standingFacts());
+                body.append(vectorBlock).append("\n\n");
+                // Buildings, products and tenders are not in the vector index: they are matched
+                // by word here, whichever way properties and companies were found.
+                body.append(publicKnowledge.matching(userMessage));
                 if (includeSponsorshipPackages) {
-                    hasContent |= appendSponsorshipPackagesSection(body);
-                }
-                if (!hasContent) {
-                    return "";
+                    appendSponsorshipPackagesSection(body);
                 }
                 return finalizeRagBlock(body);
             }
 
-            StringBuilder body = new StringBuilder();
-            boolean hasContent = false;
+            // What is true whatever was asked (the Expo's dates, verification, where the pages
+            // are) goes first, so a long list of matches can never push it out of the block.
+            StringBuilder body = new StringBuilder(publicKnowledge.standingFacts());
+            boolean hasContent = body.length() > 0;
 
             if (StringUtils.hasText(vectorBlock)) {
                 body.append(vectorBlock).append("\n\n");
@@ -131,6 +135,12 @@ public class SupportChatRagContextServiceImpl implements SupportChatRagContextSe
                     appendOrganizationsSection(body, organizations);
                     hasContent = true;
                 }
+            }
+
+            String more = publicKnowledge.matching(userMessage);
+            if (StringUtils.hasText(more)) {
+                body.append(more);
+                hasContent = true;
             }
 
             if (includeMarketplaceDirectory) {
@@ -154,12 +164,11 @@ public class SupportChatRagContextServiceImpl implements SupportChatRagContextSe
 
     private String finalizeRagBlock(StringBuilder body) {
         String header =
-                "FACTUAL_SNIPPETS_FROM_DATABASE (live data; may be incomplete). "
-                        + "When you mention a specific listing, company, or sponsorship package below, stick "
-                        + "to these facts. "
-                        + "Do not invent prices or availability. If the user asks for something not listed, "
-                        + "say so and suggest they use Marketplace → Real estate, /properties, or Marketplace "
-                        + "categories; for exhibition packages use homepage exhibition/contact flows.\n\n";
+                "FACTUAL_SNIPPETS_FROM_DATABASE (live data from the public pages; may be incomplete). "
+                        + "When you mention a specific property, building, company, product, tender or "
+                        + "sponsorship package, stick to these facts. Do not invent prices, dates or "
+                        + "availability. If the user asks for something not listed, say so and point them "
+                        + "to the page in SITE_ADDRESSES where they can look for it.\n\n";
         String out = (header + body).trim();
         if (out.length() > maxChars) {
             return out.substring(0, maxChars) + "\n…(truncated)";
@@ -182,8 +191,8 @@ public class SupportChatRagContextServiceImpl implements SupportChatRagContextSe
                 if (!properties.isEmpty()) {
                     StringBuilder sb = new StringBuilder();
                     sb.append(
-                            "Here are some current listings that may match your message (use Marketplace → Real "
-                                    + "estate or /properties on the site for full details): ");
+                            "Here are some current listings that may match your message (open Marketplace, then"
+                                    + " Properties, for full details): ");
                     int n = Math.min(4, properties.size());
                     for (int i = 0; i < n; i++) {
                         Property p = properties.get(i);

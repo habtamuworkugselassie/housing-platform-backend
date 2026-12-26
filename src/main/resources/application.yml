@@ -260,7 +260,8 @@ app:
     # that was lost; anyone who reads the log can then use the key, so it goes off again after.
     reveal-key-in-log: ${SUPPORT_CHAT_REVEAL_KEY:false}
     model: ${SUPPORT_CHAT_MODEL:${OPENAI_MODEL:gpt-4o-mini}}
-    # RAG: inject live DB snippets (properties / orgs / buildings) into the LLM prompt — no vector DB
+    # RAG: inject live snippets into the agent's prompt: properties, companies, buildings, products
+    # and services, open tenders, sponsorship packages, the Expo's dates and the public addresses
     rag-enabled: ${SUPPORT_CHAT_RAG_ENABLED:true}
     # pgvector semantic index (requires PostgreSQL pgvector extension + table from V46 migration)
     rag-vector-enabled: ${SUPPORT_CHAT_RAG_VECTOR_ENABLED:false}
@@ -270,7 +271,11 @@ app:
     rag-embedding-dimensions: ${SUPPORT_CHAT_RAG_EMBEDDING_DIMENSIONS:1536}
     rag-max-properties: ${SUPPORT_CHAT_RAG_MAX_PROPERTIES:12}
     rag-max-organizations: ${SUPPORT_CHAT_RAG_MAX_ORGANIZATIONS:8}
-    rag-max-chars: ${SUPPORT_CHAT_RAG_MAX_CHARS:4500}
+    rag-max-chars: ${SUPPORT_CHAT_RAG_MAX_CHARS:6000}
+    # Buildings, products and services, and open tenders matched by word (the public searches)
+    rag-max-buildings: ${SUPPORT_CHAT_RAG_MAX_BUILDINGS:6}
+    rag-max-listings: ${SUPPORT_CHAT_RAG_MAX_LISTINGS:6}
+    rag-max-tenders: ${SUPPORT_CHAT_RAG_MAX_TENDERS:5}
     # Include all ACTIVE exhibition sponsorship packages (same source as /api/v1/sponsorships/active)
     rag-include-sponsorship-packages: ${SUPPORT_CHAT_RAG_INCLUDE_SPONSORSHIP:true}
     # Ranked marketplace directory (orgs by type + contact + verification + reviews; listings ditto)

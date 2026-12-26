@@ -1,4 +1,4 @@
-package com.housingplatform.publicsupport;
+package com.housingplatform.publicsupport.service;
 
 /**
  * Retrieval layer for public support chat: pulls live snippets from properties, organizations (all
