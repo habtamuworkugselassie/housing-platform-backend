@@ -31,6 +31,7 @@ public class OrganizationContact extends BaseEntity {
     private String linkedinUrl;
     private String twitterUrl;
     private String youtubeUrl;
+    private String telegramUrl;
 
     @OneToMany(
             mappedBy = "contact",

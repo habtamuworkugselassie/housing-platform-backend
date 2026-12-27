@@ -44,6 +44,26 @@ class CompanySelfRegistrationIT extends BaseIntegrationTest {
         SecurityContextHolder.clearContext();
     }
 
+    @org.junit.jupiter.api.Test
+    void aCompanyKeepsItsTelegramContact() {
+        signedIn(User.UserRole.SUPPLIER);
+        OrganizationRequest r = request(Organization.OrganizationType.SUPPLIER);
+        r.setTelegramUrl("https://t.me/dreamteamtrading");
+
+        OrganizationResponse created = organizationService.createOrganization(r);
+        assertThat(created.getTelegramUrl()).isEqualTo("https://t.me/dreamteamtrading");
+
+        em.flush();
+        em.clear();
+        assertThat(
+                        organizations
+                                .findById(created.getId())
+                                .orElseThrow()
+                                .getContact()
+                                .getTelegramUrl())
+                .isEqualTo("https://t.me/dreamteamtrading");
+    }
+
     @ParameterizedTest
     @EnumSource(
             value = Organization.OrganizationType.class,

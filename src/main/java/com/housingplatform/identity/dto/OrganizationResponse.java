@@ -68,6 +68,7 @@ public class OrganizationResponse {
     private String linkedinUrl;
     private String twitterUrl;
     private String youtubeUrl;
+    private String telegramUrl;
 
     private String description;
     private UUID primaryContactUserId;

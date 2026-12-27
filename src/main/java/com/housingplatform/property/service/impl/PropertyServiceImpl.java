@@ -361,6 +361,9 @@ public class PropertyServiceImpl implements PropertyService {
                 response.setRealEstateCompanyVerified(level == Organization.VerificationLevel.FULL);
                 response.setRealEstateCompanyVerificationLevel(level != null ? level.name() : null);
                 OrganizationContact contact = org.getContact();
+                if (contact != null) {
+                    response.setRealEstateCompanyTelegramUrl(contact.getTelegramUrl());
+                }
                 if (contact != null
                         && contact.getPhones() != null
                         && !contact.getPhones().isEmpty()) {
