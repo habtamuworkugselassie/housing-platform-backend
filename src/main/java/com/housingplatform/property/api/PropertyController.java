@@ -48,6 +48,13 @@ public class PropertyController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String city,
             @RequestParam(required = false) String type,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) java.math.BigDecimal minPrice,
+            @RequestParam(required = false) java.math.BigDecimal maxPrice,
+            @RequestParam(required = false) Integer bedrooms,
+            @RequestParam(required = false) Integer bathrooms,
+            @RequestParam(required = false) Double minArea,
+            @RequestParam(required = false) Double maxArea,
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "20") Integer size,
             @RequestParam java.util.Map<String, String> params) {
@@ -59,8 +66,11 @@ public class PropertyController {
         if (isAuthenticated && (params.containsKey("sort") || params.containsKey("q"))) {
             return ResponseEntity.ok(propertyService.getPropertiesTable(params));
         }
+        com.housingplatform.property.dto.PropertyBrowseFilter filter =
+                new com.housingplatform.property.dto.PropertyBrowseFilter(
+                        category, minPrice, maxPrice, bedrooms, bathrooms, minArea, maxArea);
         Page<PropertyResponse> properties =
-                propertyService.getAllProperties(status, city, type, pageable, publicOnly);
+                propertyService.getAllProperties(status, city, type, filter, pageable, publicOnly);
         return ResponseEntity.ok(properties);
     }
 
