@@ -1,9 +1,11 @@
 package com.housingplatform.reservation.service.impl;
 
+import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.dto.SponsoredOrganizationResponse;
 import com.housingplatform.identity.service.SponsorshipService;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.domain.SponsorshipReservation.Status;
+import com.housingplatform.reservation.dto.ReservationDtos.BoothExhibitor;
 import com.housingplatform.reservation.dto.ReservationDtos.ExhibitorCard;
 import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
 import com.housingplatform.reservation.service.BoothService;
@@ -54,6 +56,32 @@ public class ExhibitorDirectoryServiceImpl implements ExhibitorDirectoryService 
                             .partnerRole(o.getPartnerRole())
                             .boothCodes(boothsByOrg.getOrDefault(o.getId(), List.of()))
                             .build());
+        }
+        return out;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, BoothExhibitor> boothOwners() {
+        Map<UUID, String> logoByOrg = new HashMap<>();
+        for (SponsoredOrganizationResponse o : sponsorships.getActiveSponsoredOrganizations()) {
+            logoByOrg.put(o.getId(), o.getLogoUrl());
+        }
+        Map<String, BoothExhibitor> out = new HashMap<>();
+        for (SponsorshipReservation r :
+                reservations.findByStatusInOrderByCreatedAtDesc(
+                        List.of(Status.DEPOSIT_PAID, Status.PAID))) {
+            Organization org = r.getOrganization();
+            if (org == null) continue;
+            BoothExhibitor exhibitor =
+                    BoothExhibitor.builder()
+                            .name(org.getName())
+                            .slug(org.getSlug())
+                            .logoUrl(logoByOrg.get(org.getId()))
+                            .build();
+            for (String code : boothService.codesFor(r.getId())) {
+                out.putIfAbsent(code, exhibitor);
+            }
         }
         return out;
     }

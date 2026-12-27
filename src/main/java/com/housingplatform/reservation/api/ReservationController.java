@@ -131,22 +131,32 @@ public class ReservationController {
     private final BoothService boothService;
 
     @org.springframework.web.bind.annotation.GetMapping("/booths")
-    @Operation(summary = "The hall plan: every booth with its status (no sponsor details)")
+    @Operation(
+            summary =
+                    "The hall plan: every booth with its status and, for a booth a confirmed"
+                            + " exhibitor holds, that company's public name and page")
     public ResponseEntity<ReservationDtos.BoothMap> booths() {
+        var owners = directory.boothOwners();
         var views =
                 boothService.list().stream()
                         .map(
-                                v ->
-                                        ReservationDtos.BoothView.builder()
-                                                .code(v.getCode())
-                                                .block(v.getBlock())
-                                                .col(v.getCol())
-                                                .row(v.getRow())
-                                                .boothType(v.getBoothType())
-                                                .sizeSqm(v.getSizeSqm())
-                                                .priceEtb(v.getPriceEtb())
-                                                .status(v.getStatus())
-                                                .build())
+                                v -> {
+                                    var owner = owners.get(v.getCode());
+                                    return ReservationDtos.BoothView.builder()
+                                            .code(v.getCode())
+                                            .block(v.getBlock())
+                                            .col(v.getCol())
+                                            .row(v.getRow())
+                                            .boothType(v.getBoothType())
+                                            .sizeSqm(v.getSizeSqm())
+                                            .priceEtb(v.getPriceEtb())
+                                            .status(v.getStatus())
+                                            .exhibitorName(owner == null ? null : owner.getName())
+                                            .exhibitorSlug(owner == null ? null : owner.getSlug())
+                                            .exhibitorLogoUrl(
+                                                    owner == null ? null : owner.getLogoUrl())
+                                            .build();
+                                })
                         .toList();
         return ResponseEntity.ok(
                 ReservationDtos.BoothMap.builder()
