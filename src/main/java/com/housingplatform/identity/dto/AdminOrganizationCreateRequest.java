@@ -54,6 +54,7 @@ public class AdminOrganizationCreateRequest {
     private String linkedinUrl;
     private String twitterUrl;
     private String youtubeUrl;
+    private String telegramUrl;
 
     private String description;
 

@@ -30,7 +30,7 @@ public class OpenApiConfig {
                                 .contact(
                                         new Contact()
                                                 .name("Ethio Build Connect")
-                                                .email("ethiobuildconnectexpo@gmail.com"))
+                                                .email("support@ethiobuildconnect.et"))
                                 .license(
                                         new License()
                                                 .name("Proprietary")

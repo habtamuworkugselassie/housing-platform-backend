@@ -75,9 +75,30 @@ public final class ReservationDtos {
         UUID reservationId;
         LocalDateTime holdExpiresAt;
         String notes;
+
+        /**
+         * The confirmed exhibitor holding this booth, so a visitor can find a company on the plan.
+         * Public (null for an available booth, and for a tentative hold the directory does not show
+         * yet); slug/logo are null for a contact-only reservation with no organization account.
+         */
+        UUID exhibitorId;
+
+        String exhibitorName;
+        String exhibitorSlug;
+        String exhibitorLogoUrl;
     }
 
-    /** Public map payload: booths without who holds them, plus counts. */
+    /** Who holds a booth on the public plan: the same set the exhibitor directory shows. */
+    @Value
+    @Builder
+    public static class BoothExhibitor {
+        UUID id;
+        String name;
+        String slug;
+        String logoUrl;
+    }
+
+    /** Public map payload: booths with their confirmed exhibitor, plus counts. */
     @Value
     @Builder
     public static class BoothMap {

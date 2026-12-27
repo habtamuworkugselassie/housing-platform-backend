@@ -50,6 +50,7 @@ public class OrganizationRequest {
     private String linkedinUrl;
     private String twitterUrl;
     private String youtubeUrl;
+    private String telegramUrl;
 
     private String description;
 

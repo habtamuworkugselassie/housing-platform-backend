@@ -62,6 +62,40 @@ class PhoneNumberNormalizerTest {
         assertThat(PhoneNumberNormalizer.canonical(" ext 12 ")).isEqualTo("ext 12");
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "+251, 0911223344",
+        "+251, 911223344",
+        "+251, 0111234567", // Addis landline
+        "+251, 111234567",
+        "+1, 4155552671",
+        "+251, +251911223344" // number carrying its own country code
+    })
+    void validateContactPartsAcceptsFullNumbers(String countryCode, String number) {
+        PhoneNumberNormalizer.validateContactParts(countryCode, number);
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            value = {"+251|", "+251|   ", "+251|null"},
+            delimiter = '|',
+            nullValues = "null")
+    void validateContactPartsAllowsBlankAddAnotherRows(String countryCode, String number) {
+        PhoneNumberNormalizer.validateContactParts(countryCode, number);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "+251, 9727", // the reported cut-off "+2519727"
+        "+251, 97",
+        "+251, abc"
+    })
+    void validateContactPartsRejectsCutOffNumbers(String countryCode, String number) {
+        assertThatThrownBy(() -> PhoneNumberNormalizer.validateContactParts(countryCode, number))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("incomplete");
+    }
+
     @Test
     void storedFormsCoverHowOlderAccountsSavedTheSameNumber() {
         assertThat(PhoneNumberNormalizer.storedForms("911223344"))

@@ -452,7 +452,7 @@ public class AgreementPdfServiceImpl implements AgreementPdfService {
                     7f,
                     ANNEX_LEFT,
                     812f,
-                    "+251 913 50 40 97 / +251 940 85 15 72 · ethiobuildconnectexpo@gmail.com · ethiobuildconnect.et");
+                    "+251 913 50 40 97 / +251 940 85 15 72 · support@ethiobuildconnect.et · ethiobuildconnect.et");
             text(cs, font, 7f, 470f, 812f, am ? "አባሪ ሀ · ገጽ 3" : "Annex A · Page 3");
         }
     }

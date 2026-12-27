@@ -47,6 +47,9 @@ public class PropertyResponse {
     /** Primary contact phone for the real estate (e.g. +251 91 123 4567). */
     private String realEstateCompanyPhone;
 
+    /** The seller's Telegram link (full t.me URL), for a tap-to-chat button. */
+    private String realEstateCompanyTelegramUrl;
+
     /**
      * True when the real estate company is fully verified (all 8 fields). Kept for backward
      * compatibility.

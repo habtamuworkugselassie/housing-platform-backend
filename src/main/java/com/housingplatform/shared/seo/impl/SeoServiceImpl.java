@@ -86,6 +86,7 @@ public class SeoServiceImpl implements SeoService {
                 || key.equals("buildings")
                 || key.equals("marketplace/real-estate"))
             return Optional.of(redirect(prefix + PublicPaths.PROPERTIES));
+        if (key.equals("live")) return Optional.of(live(am));
         Optional<SeoEntry> section = SeoCatalog.find(key);
         if (section.isPresent()) return Optional.of(section(key, section.get(), am));
         Matcher m;
@@ -167,6 +168,54 @@ public class SeoServiceImpl implements SeoService {
                 .links(links)
                 .imageUrl(DEFAULT_IMG)
                 .jsonLd(ld)
+                .build();
+    }
+
+    /**
+     * The expo's live page. Handled here, not in {@link SeoCatalog}, so a crawler and a social
+     * share card get the right title, description and image for {@code /live} instead of the home
+     * page's — but it stays out of the sitemap and is marked noindex, because outside the expo it
+     * has no live stream and an always-thin page should not be offered to search (UX-8). Social
+     * scrapers read the OpenGraph tags regardless of the robots directive, so a shared /live link
+     * still previews well.
+     */
+    private SeoPage live(boolean am) {
+        ExpoDates expo = expoDates.current();
+        String title =
+                am
+                        ? "የኢትዮ ቢልድ ኮኔክት ኤክስፖን በቀጥታ ይመልከቱ"
+                        : "Watch the Ethio Build Connect Expo Live - Ethio Build Connect";
+        String description =
+                expo.fill(
+                        am
+                                ? "ከኢትዮጵያ የሪል እስቴት እና የግንባታ ኤክስፖ በቀጥታ፦ ክፍለ ጊዜዎች፣ የኤግዚቢተር ማሳያዎች እና ማስታወቂያዎች። በ{{expo_dates_am}} በአዲስ ኮንቬንሽን ማእከል ይመልከቱ።"
+                                : "Live from Ethiopia's real estate and construction expo at the Addis"
+                                        + " Convention Center: sessions, exhibitor stands and"
+                                        + " announcements. Watch online during {{expo_dates}}.");
+        String urlPath = "/live";
+        String canonical = BASE_URL + (am ? "/am" : "") + urlPath;
+        String heading = am ? title : title.replaceFirst(" - Ethio Build Connect.*$", "");
+        Map<String, String> alternates = new LinkedHashMap<>();
+        alternates.put("en", BASE_URL + urlPath);
+        alternates.put("am", BASE_URL + "/am" + urlPath);
+        alternates.put("x-default", alternates.get("en"));
+        List<SeoLink> links = new ArrayList<>();
+        links.add(new SeoLink("Ethio Build Connect", BASE_URL + (am ? "/am" : "/")));
+        List<Breadcrumb> trail = new ArrayList<>();
+        trail.add(new Breadcrumb("Home", BASE_URL + "/"));
+        trail.add(new Breadcrumb(heading, canonical));
+        return SeoPage.builder()
+                .locale(am ? "am" : "en")
+                .title(title)
+                .description(description)
+                .canonical(canonical)
+                .indexable(false)
+                .alternates(alternates)
+                .heading(heading)
+                .intro(description)
+                .links(links)
+                .imageUrl(DEFAULT_IMG)
+                .jsonLd(List.of(SeoJsonLd.breadcrumbs(trail)))
                 .build();
     }
 
@@ -305,15 +354,17 @@ public class SeoServiceImpl implements SeoService {
                                     url));
             String product = SeoJsonLd.listing(l, url, desc, images);
             if (product != null) ld.add(product);
-            return recordPage(
-                    "marketplace/listings/" + slug,
-                    l.getTitle() + " | Ethio Build Connect",
-                    desc,
-                    l.getTitle(),
-                    facts,
-                    image,
-                    am,
-                    ld);
+            SeoPage page =
+                    recordPage(
+                            "marketplace/listings/" + slug,
+                            l.getTitle() + " | Ethio Build Connect",
+                            desc,
+                            l.getTitle(),
+                            facts,
+                            image,
+                            am,
+                            ld);
+            return l.isSample() ? withIndexable(page, false) : page;
         } catch (Exception e) {
             return gone();
         }
@@ -338,19 +389,21 @@ public class SeoServiceImpl implements SeoService {
                                 + " "
                                 + t.getCurrency());
             }
-            return recordPage(
-                    "marketplace/tenders/" + reference,
-                    t.getTitle() + " | Ethio Build Connect Tenders",
-                    desc,
-                    t.getTitle(),
-                    facts,
-                    null,
-                    am,
-                    breadcrumb(
-                            "Tenders",
-                            "/marketplace/tenders",
+            SeoPage page =
+                    recordPage(
+                            "marketplace/tenders/" + reference,
+                            t.getTitle() + " | Ethio Build Connect Tenders",
+                            desc,
                             t.getTitle(),
-                            BASE_URL + "/marketplace/tenders/" + reference));
+                            facts,
+                            null,
+                            am,
+                            breadcrumb(
+                                    "Tenders",
+                                    "/marketplace/tenders",
+                                    t.getTitle(),
+                                    BASE_URL + "/marketplace/tenders/" + reference));
+            return t.isSample() ? withIndexable(page, false) : page;
         } catch (Exception e) {
             return gone();
         }
@@ -395,8 +448,9 @@ public class SeoServiceImpl implements SeoService {
                             image,
                             am,
                             ld);
-            // Only a property that is on the market belongs in search results.
+            // Only a property that is on the market, and not demo data, belongs in search results.
             return p.getStatus() == Property.PropertyStatus.AVAILABLE
+                            && !p.isRealEstateCompanySample()
                     ? page
                     : withIndexable(page, false);
         } catch (Exception e) {
@@ -416,19 +470,21 @@ public class SeoServiceImpl implements SeoService {
             if (b.getCity() != null) facts.add("Location: " + b.getCity());
             if (b.getTotalFloors() != null) facts.add("Floors: " + b.getTotalFloors());
             if (b.getTotalUnits() != null) facts.add("Units: " + b.getTotalUnits());
-            return recordPage(
-                    PublicPaths.building(id).substring(1),
-                    title + " | Ethio Build Connect",
-                    desc,
-                    title,
-                    facts,
-                    null,
-                    am,
-                    breadcrumb(
-                            "Properties",
-                            PublicPaths.PROPERTIES,
+            SeoPage page =
+                    recordPage(
+                            PublicPaths.building(id).substring(1),
+                            title + " | Ethio Build Connect",
+                            desc,
                             title,
-                            BASE_URL + PublicPaths.building(id)));
+                            facts,
+                            null,
+                            am,
+                            breadcrumb(
+                                    "Properties",
+                                    PublicPaths.PROPERTIES,
+                                    title,
+                                    BASE_URL + PublicPaths.building(id)));
+            return b.isRealEstateCompanySample() ? withIndexable(page, false) : page;
         } catch (Exception e) {
             return gone();
         }
@@ -474,6 +530,9 @@ public class SeoServiceImpl implements SeoService {
                         image,
                         am,
                         ld);
+        // Sample/demo companies are still shown on the site (with a demo label), but must not be
+        // indexed by search engines until a real partner replaces them.
+        if (o.isSample()) page = withIndexable(page, false);
         // What the company offers, so a crawler reaches it from the company.
         List<SeoLink> links = new ArrayList<>();
         for (IndexItem it : index.ofCompany(o.getId()))

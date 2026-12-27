@@ -520,6 +520,7 @@ public class BuildingServiceImpl implements BuildingService {
                 .ifPresent(
                         org -> {
                             response.setRealEstateCompanyName(org.getName());
+                            response.setRealEstateCompanySample(org.isSample());
                             Organization.VerificationLevel level = org.getVerificationLevel();
                             response.setRealEstateCompanyVerified(
                                     level == Organization.VerificationLevel.FULL);

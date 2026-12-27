@@ -16,7 +16,12 @@ public interface PropertyService {
     PropertyResponse getPropertyById(UUID id);
 
     Page<PropertyResponse> getAllProperties(
-            String status, String city, String type, Pageable pageable, boolean publicOnly);
+            String status,
+            String city,
+            String type,
+            com.housingplatform.property.dto.PropertyBrowseFilter filter,
+            Pageable pageable,
+            boolean publicOnly);
 
     /**
      * The list as a portal's table asks for it (see {@code TableQuery}): a search, a filter for any

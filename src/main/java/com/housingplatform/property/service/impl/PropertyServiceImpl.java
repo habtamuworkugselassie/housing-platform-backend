@@ -168,8 +168,16 @@ public class PropertyServiceImpl implements PropertyService {
     @Override
     @Transactional(readOnly = true)
     public Page<PropertyResponse> getAllProperties(
-            String status, String city, String type, Pageable pageable, boolean publicOnly) {
+            String status,
+            String city,
+            String type,
+            com.housingplatform.property.dto.PropertyBrowseFilter filter,
+            Pageable pageable,
+            boolean publicOnly) {
         Specification<Property> spec = Specification.where(null);
+        if (filter == null) {
+            filter = com.housingplatform.property.dto.PropertyBrowseFilter.NONE;
+        }
 
         // For public access, only show AVAILABLE properties (ignore status parameter
         // for security)
@@ -205,6 +213,54 @@ public class PropertyServiceImpl implements PropertyService {
             } catch (IllegalArgumentException e) {
                 // Invalid type value, ignore it
             }
+        }
+
+        // A visitor's narrowing (price, rooms, area, sale/rental), applied in the database so the
+        // page and the total count cover the whole catalogue, not only the rows already loaded.
+        if (filter.category() != null && !filter.category().trim().isEmpty()) {
+            try {
+                Property.PropertyCategory categoryEnum =
+                        Property.PropertyCategory.valueOf(filter.category().trim().toUpperCase());
+                spec = spec.and((root, query, cb) -> cb.equal(root.get("category"), categoryEnum));
+            } catch (IllegalArgumentException e) {
+                // Invalid category value, ignore it
+            }
+        }
+        if (filter.minPrice() != null) {
+            final java.math.BigDecimal min = filter.minPrice();
+            spec =
+                    spec.and(
+                            (root, query, cb) ->
+                                    cb.greaterThanOrEqualTo(root.get("priceETB"), min));
+        }
+        if (filter.maxPrice() != null) {
+            final java.math.BigDecimal max = filter.maxPrice();
+            spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("priceETB"), max));
+        }
+        if (filter.minBedrooms() != null) {
+            final Integer beds = filter.minBedrooms();
+            spec =
+                    spec.and(
+                            (root, query, cb) ->
+                                    cb.greaterThanOrEqualTo(root.get("bedrooms"), beds));
+        }
+        if (filter.minBathrooms() != null) {
+            final Integer baths = filter.minBathrooms();
+            spec =
+                    spec.and(
+                            (root, query, cb) ->
+                                    cb.greaterThanOrEqualTo(root.get("bathrooms"), baths));
+        }
+        if (filter.minArea() != null) {
+            final Double minArea = filter.minArea();
+            spec =
+                    spec.and(
+                            (root, query, cb) ->
+                                    cb.greaterThanOrEqualTo(root.get("area"), minArea));
+        }
+        if (filter.maxArea() != null) {
+            final Double maxArea = filter.maxArea();
+            spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("area"), maxArea));
         }
 
         // Get all properties matching the criteria
@@ -361,6 +417,9 @@ public class PropertyServiceImpl implements PropertyService {
                 response.setRealEstateCompanyVerified(level == Organization.VerificationLevel.FULL);
                 response.setRealEstateCompanyVerificationLevel(level != null ? level.name() : null);
                 OrganizationContact contact = org.getContact();
+                if (contact != null) {
+                    response.setRealEstateCompanyTelegramUrl(contact.getTelegramUrl());
+                }
                 if (contact != null
                         && contact.getPhones() != null
                         && !contact.getPhones().isEmpty()) {

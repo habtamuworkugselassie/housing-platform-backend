@@ -69,6 +69,29 @@ public final class PhoneNumberNormalizer {
         return new ArrayList<>(forms);
     }
 
+    /**
+     * Validates a contact phone kept as a separate country code and local number (as organization
+     * contacts store them, concatenated for display as {@code countryCode + number}). Throws {@link
+     * BusinessException} when the combined number is not a plausible phone number — e.g. the
+     * cut-off {@code +2519727}, which is too short. A blank number is an empty "add another" row
+     * and is allowed. Landlines and non-Ethiopian numbers pass through the generic E.164 check.
+     */
+    public static void validateContactParts(String countryCode, String number) {
+        if (number == null || number.isBlank()) {
+            return;
+        }
+        String n = number.trim();
+        String combined =
+                n.startsWith("+") ? n : ((countryCode == null ? "" : countryCode.trim()) + n);
+        String canon = canonical(combined);
+        if (canon == null || !E164.matcher(canon).matches()) {
+            throw new BusinessException(
+                    "Phone number '"
+                            + combined
+                            + "' looks incomplete. Enter a full number such as 09XXXXXXXX or +2519XXXXXXXX.");
+        }
+    }
+
     public static String toE164(String raw) {
         if (raw == null || raw.isBlank()) {
             throw new BusinessException("Contact phone number is required");

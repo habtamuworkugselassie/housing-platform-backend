@@ -119,6 +119,7 @@ public class OrganizationMapperImpl implements OrganizationMapper {
                         .linkedinUrl(request.getLinkedinUrl())
                         .twitterUrl(request.getTwitterUrl())
                         .youtubeUrl(request.getYoutubeUrl())
+                        .telegramUrl(request.getTelegramUrl())
                         .build();
         organization.setContact(contact);
         return organization;
@@ -205,6 +206,9 @@ public class OrganizationMapperImpl implements OrganizationMapper {
         if (request.getYoutubeUrl() != null) {
             c.setYoutubeUrl(request.getYoutubeUrl());
         }
+        if (request.getTelegramUrl() != null) {
+            c.setTelegramUrl(request.getTelegramUrl());
+        }
     }
 
     private List<SupplierSubcategoryResponse> mapSupplierSubcategories(Organization organization) {
@@ -277,6 +281,7 @@ public class OrganizationMapperImpl implements OrganizationMapper {
                         .linkedinUrl(c != null ? c.getLinkedinUrl() : null)
                         .twitterUrl(c != null ? c.getTwitterUrl() : null)
                         .youtubeUrl(c != null ? c.getYoutubeUrl() : null)
+                        .telegramUrl(c != null ? c.getTelegramUrl() : null)
                         .description(organization.getDescription())
                         .primaryContactUserId(
                                 organization.getPrimaryContact() != null

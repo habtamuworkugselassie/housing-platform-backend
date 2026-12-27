@@ -118,6 +118,26 @@ class SeoPagesIT extends BaseIntegrationTest {
     }
 
     @Test
+    void theLivePageHasItsOwnMetadataButIsNotIndexedOrInTheSitemap() {
+        SeoPage en = seo.resolve("/live").orElseThrow();
+        assertThat(en.getTitle()).contains("Live");
+        assertThat(en.getCanonical()).isEqualTo("https://ethiobuildconnect.et/live");
+        // Social cards still read the OpenGraph tags, but search is not offered an often-empty
+        // page.
+        assertThat(en.isIndexable()).isFalse();
+        assertThat(en.getImageUrl()).doesNotContain("share-card");
+        assertThat(en.getAlternates()).containsKeys("en", "am", "x-default");
+
+        SeoPage am = seo.resolve("/am/live").orElseThrow();
+        assertThat(am.getLocale()).isEqualTo("am");
+        assertThat(am.getCanonical()).isEqualTo("https://ethiobuildconnect.et/am/live");
+        assertThat(am.isIndexable()).isFalse();
+
+        // Not a catalogue entry, so the sitemap never lists it.
+        assertThat(SeoCatalog.all()).doesNotContainKey("live");
+    }
+
+    @Test
     void listPagesLinkToRecordsAndRecordsCarryStructuredData() {
         categories.seedIfMissing();
         Organization seller =
@@ -429,6 +449,44 @@ class SeoPagesIT extends BaseIntegrationTest {
                 .contains("<loc>https://ethiobuildconnect.et" + path + "</loc>")
                 .contains(
                         "<loc>https://ethiobuildconnect.et/directory/developers/merit-properties-plc-2</loc>");
+    }
+
+    @Test
+    void sampleCompaniesAreServedButNotIndexedAndStayOutOfTheSitemap() {
+        Organization real =
+                organizations.saveAndFlush(
+                        Organization.builder()
+                                .name("Genuine Realty PLC")
+                                .registrationNumber("R-" + UUID.randomUUID())
+                                .type(Organization.OrganizationType.REAL_ESTATE_COMPANY)
+                                .status(Organization.OrganizationStatus.APPROVED)
+                                .sample(false)
+                                .build());
+        Organization demo =
+                organizations.saveAndFlush(
+                        Organization.builder()
+                                .name("Demo Realty PLC")
+                                .registrationNumber("R-" + UUID.randomUUID())
+                                .type(Organization.OrganizationType.REAL_ESTATE_COMPANY)
+                                .status(Organization.OrganizationStatus.APPROVED)
+                                .sample(true)
+                                .build());
+
+        String realPath = "/directory/developers/" + real.getSlug();
+        String demoPath = "/directory/developers/" + demo.getSlug();
+
+        // The real company page is indexed; the demo one is still served (with its content) but
+        // asks search engines not to index it.
+        assertThat(seo.resolve(realPath).orElseThrow().isIndexable()).isTrue();
+        SeoPage demoPage = seo.resolve(demoPath).orElseThrow();
+        assertThat(demoPage.getStatus()).isEqualTo(200);
+        assertThat(demoPage.isIndexable()).isFalse();
+        assertThat(SeoHtmlRenderer.render(demoPage)).contains("noindex");
+
+        // The sitemap lists the real company and leaves the demo one out.
+        String xml = sitemap.getSitemap();
+        assertThat(xml).contains("<loc>https://ethiobuildconnect.et" + realPath + "</loc>");
+        assertThat(xml).doesNotContain("<loc>https://ethiobuildconnect.et" + demoPath + "</loc>");
     }
 
     /** One approved contractor, so the contractors directory has something to list. */

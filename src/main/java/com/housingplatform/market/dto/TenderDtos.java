@@ -109,6 +109,7 @@ public final class TenderDtos {
     public static class TenderResponse {
         private UUID id;
         private String reference;
+        private boolean sample;
         private SellerSummary developer;
         private UUID categoryId;
         private String categorySlug;
