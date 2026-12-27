@@ -68,6 +68,7 @@ class ExhibitorDirectoryServiceTest {
 
         assertThat(owners).containsKeys("B101", "B102");
         BoothExhibitor e = owners.get("B101");
+        assertThat(e.getId()).isEqualTo(orgId);
         assertThat(e.getName()).isEqualTo("Dream Team Trading PLC");
         assertThat(e.getSlug()).isEqualTo("dream-team");
         assertThat(e.getLogoUrl()).isEqualTo("/api/v1/uploads/organizations/x/logo.png");

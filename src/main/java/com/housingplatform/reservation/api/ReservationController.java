@@ -151,6 +151,7 @@ public class ReservationController {
                                             .sizeSqm(v.getSizeSqm())
                                             .priceEtb(v.getPriceEtb())
                                             .status(v.getStatus())
+                                            .exhibitorId(owner == null ? null : owner.getId())
                                             .exhibitorName(owner == null ? null : owner.getName())
                                             .exhibitorSlug(owner == null ? null : owner.getSlug())
                                             .exhibitorLogoUrl(

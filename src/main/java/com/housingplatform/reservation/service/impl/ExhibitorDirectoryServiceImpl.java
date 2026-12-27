@@ -75,6 +75,7 @@ public class ExhibitorDirectoryServiceImpl implements ExhibitorDirectoryService 
             if (org == null) continue;
             BoothExhibitor exhibitor =
                     BoothExhibitor.builder()
+                            .id(org.getId())
                             .name(org.getName())
                             .slug(org.getSlug())
                             .logoUrl(logoByOrg.get(org.getId()))

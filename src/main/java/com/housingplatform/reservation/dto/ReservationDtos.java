@@ -81,8 +81,9 @@ public final class ReservationDtos {
          * Public (null for an available booth, and for a tentative hold the directory does not show
          * yet); slug/logo are null for a contact-only reservation with no organization account.
          */
-        String exhibitorName;
+        UUID exhibitorId;
 
+        String exhibitorName;
         String exhibitorSlug;
         String exhibitorLogoUrl;
     }
@@ -91,6 +92,7 @@ public final class ReservationDtos {
     @Value
     @Builder
     public static class BoothExhibitor {
+        UUID id;
         String name;
         String slug;
         String logoUrl;
