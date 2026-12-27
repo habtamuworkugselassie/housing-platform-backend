@@ -36,6 +36,7 @@ import com.housingplatform.shared.dto.AdminAlert;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.security.UserContext;
+import com.housingplatform.shared.util.PhoneNumberNormalizer;
 import com.housingplatform.shared.util.PlatformTime;
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -978,6 +979,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             for (OrganizationPhoneDto dto : phoneNumbers) {
                 String num = dto.getNumber() != null ? dto.getNumber().trim() : "";
                 if (!num.isEmpty()) {
+                    PhoneNumberNormalizer.validateContactParts(dto.getCountryCode(), num);
                     OrganizationPhone phone =
                             OrganizationPhone.builder()
                                     .contact(contact)

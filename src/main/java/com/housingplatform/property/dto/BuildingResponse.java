@@ -35,6 +35,9 @@ public class BuildingResponse {
     /** Verification level: NONE, HALF, FULL. Used for half vs fully verified badge. */
     private String realEstateCompanyVerificationLevel;
 
+    /** True when the owning company is sample/demo data (shown with a demo label, not indexed). */
+    private boolean realEstateCompanySample;
+
     private UUID agentId;
     private Building.BuildingType buildingType;
     private Building.BuildingStatus status;

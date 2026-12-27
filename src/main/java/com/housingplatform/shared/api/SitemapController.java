@@ -63,24 +63,31 @@ public class SitemapController {
     /** URL prefix Amharic is served under. Mirrors src/i18n/localeRoutes.js in the frontend. */
     private static final String AMHARIC_PREFIX = "/am";
 
+    // Sample/demo rows (seeded by "Add sample data") are excluded everywhere here: their detail
+    // pages must stay out of the sitemap, and a sample row must not set an index page's lastmod.
+    // Only organizations and tenders carry a sample flag; properties, buildings and listings are
+    // sample when their owning organization is, so they are filtered through that join.
     private static final String NEWEST_PUBLIC_PROPERTY =
             "SELECT max(p.updated_at) FROM properties p"
                     + " JOIN organizations o ON o.id = p.real_estate_company_id"
-                    + " WHERE p.status = ? AND o.status = ?";
+                    + " WHERE p.status = ? AND o.status = ? AND o.sample = false";
 
     private static final String NEWEST_PUBLIC_BUILDING =
             "SELECT max(b.updated_at) FROM buildings b"
                     + " JOIN organizations o ON o.id = b.real_estate_company_id"
-                    + " WHERE o.status = ?";
+                    + " WHERE o.status = ? AND o.sample = false";
 
     private static final String NEWEST_PUBLIC_ORGANIZATION =
-            "SELECT max(updated_at) FROM organizations WHERE status = ?";
+            "SELECT max(updated_at) FROM organizations WHERE status = ? AND sample = false";
 
     private static final String NEWEST_PUBLIC_LISTING =
-            "SELECT max(updated_at) FROM market_listings WHERE status = ?";
+            "SELECT max(l.updated_at) FROM market_listings l"
+                    + " JOIN organizations o ON o.id = l.organization_id"
+                    + " WHERE l.status = ? AND o.sample = false";
 
     private static final String NEWEST_PUBLIC_TENDER =
-            "SELECT max(updated_at) FROM tenders WHERE visibility = ? AND status NOT IN (?, ?)";
+            "SELECT max(updated_at) FROM tenders"
+                    + " WHERE visibility = ? AND status NOT IN (?, ?) AND sample = false";
 
     /**
      * The static URLs, given the three high-water marks the index pages share.
@@ -204,7 +211,7 @@ public class SitemapController {
                 "properties",
                 "SELECT p.id::varchar AS id, p.updated_at AS updated_at FROM properties p"
                         + " JOIN organizations o ON o.id = p.real_estate_company_id"
-                        + " WHERE p.status = ? AND o.status = ?",
+                        + " WHERE p.status = ? AND o.status = ? AND o.sample = false",
                 propertyArgs);
 
         // Buildings: every BuildingStatus is legitimately public (a PLANNED development is a
@@ -217,7 +224,7 @@ public class SitemapController {
                 "buildings",
                 "SELECT b.id::varchar AS id, b.updated_at AS updated_at FROM buildings b"
                         + " JOIN organizations o ON o.id = b.real_estate_company_id"
-                        + " WHERE o.status = ?",
+                        + " WHERE o.status = ? AND o.sample = false",
                 approvedOrgArgs);
 
         // Organizations: APPROVED only. PENDING_APPROVAL, REJECTED and SPONSORSHIP_PENDING are
@@ -229,7 +236,8 @@ public class SitemapController {
                 "weekly",
                 "0.7",
                 "organizations",
-                "SELECT id, slug, type, updated_at AS updated_at FROM organizations WHERE status = ?",
+                "SELECT id, slug, type, updated_at AS updated_at FROM organizations WHERE status = ?"
+                        + " AND sample = false",
                 approvedOrgArgs);
 
         // Marketplace listings: PUBLISHED only; the public detail route is
@@ -242,7 +250,7 @@ public class SitemapController {
                 "listings",
                 "SELECT l.slug AS id, l.updated_at AS updated_at FROM market_listings l"
                         + " JOIN organizations o ON o.id = l.organization_id"
-                        + " WHERE l.status = ? AND o.status = ?",
+                        + " WHERE l.status = ? AND o.status = ? AND o.sample = false",
                 new Object[] {
                     MarketListing.Status.PUBLISHED.name(),
                     Organization.OrganizationStatus.APPROVED.name()
@@ -256,7 +264,7 @@ public class SitemapController {
                 "0.7",
                 "tenders",
                 "SELECT t.reference AS id, t.updated_at AS updated_at FROM tenders t"
-                        + " WHERE t.visibility = ? AND t.status NOT IN (?, ?)",
+                        + " WHERE t.visibility = ? AND t.status NOT IN (?, ?) AND t.sample = false",
                 tenderArgs);
 
         xml.append("</urlset>");

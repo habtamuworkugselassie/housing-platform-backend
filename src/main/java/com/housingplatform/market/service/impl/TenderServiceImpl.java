@@ -938,6 +938,7 @@ public class TenderServiceImpl implements TenderService {
                 TenderResponse.builder()
                         .id(t.getId())
                         .reference(t.getReference())
+                        .sample(t.isSample())
                         .developer(listingService.sellerSummary(t.getDeveloper()))
                         .categoryId(c.getId())
                         .categorySlug(c.getSlug())

@@ -431,6 +431,44 @@ class SeoPagesIT extends BaseIntegrationTest {
                         "<loc>https://ethiobuildconnect.et/directory/developers/merit-properties-plc-2</loc>");
     }
 
+    @Test
+    void sampleCompaniesAreServedButNotIndexedAndStayOutOfTheSitemap() {
+        Organization real =
+                organizations.saveAndFlush(
+                        Organization.builder()
+                                .name("Genuine Realty PLC")
+                                .registrationNumber("R-" + UUID.randomUUID())
+                                .type(Organization.OrganizationType.REAL_ESTATE_COMPANY)
+                                .status(Organization.OrganizationStatus.APPROVED)
+                                .sample(false)
+                                .build());
+        Organization demo =
+                organizations.saveAndFlush(
+                        Organization.builder()
+                                .name("Demo Realty PLC")
+                                .registrationNumber("R-" + UUID.randomUUID())
+                                .type(Organization.OrganizationType.REAL_ESTATE_COMPANY)
+                                .status(Organization.OrganizationStatus.APPROVED)
+                                .sample(true)
+                                .build());
+
+        String realPath = "/directory/developers/" + real.getSlug();
+        String demoPath = "/directory/developers/" + demo.getSlug();
+
+        // The real company page is indexed; the demo one is still served (with its content) but
+        // asks search engines not to index it.
+        assertThat(seo.resolve(realPath).orElseThrow().isIndexable()).isTrue();
+        SeoPage demoPage = seo.resolve(demoPath).orElseThrow();
+        assertThat(demoPage.getStatus()).isEqualTo(200);
+        assertThat(demoPage.isIndexable()).isFalse();
+        assertThat(SeoHtmlRenderer.render(demoPage)).contains("noindex");
+
+        // The sitemap lists the real company and leaves the demo one out.
+        String xml = sitemap.getSitemap();
+        assertThat(xml).contains("<loc>https://ethiobuildconnect.et" + realPath + "</loc>");
+        assertThat(xml).doesNotContain("<loc>https://ethiobuildconnect.et" + demoPath + "</loc>");
+    }
+
     /** One approved contractor, so the contractors directory has something to list. */
     private void contractor() {
         organizations.saveAndFlush(
