@@ -118,6 +118,26 @@ class SeoPagesIT extends BaseIntegrationTest {
     }
 
     @Test
+    void theLivePageHasItsOwnMetadataButIsNotIndexedOrInTheSitemap() {
+        SeoPage en = seo.resolve("/live").orElseThrow();
+        assertThat(en.getTitle()).contains("Live");
+        assertThat(en.getCanonical()).isEqualTo("https://ethiobuildconnect.et/live");
+        // Social cards still read the OpenGraph tags, but search is not offered an often-empty
+        // page.
+        assertThat(en.isIndexable()).isFalse();
+        assertThat(en.getImageUrl()).doesNotContain("share-card");
+        assertThat(en.getAlternates()).containsKeys("en", "am", "x-default");
+
+        SeoPage am = seo.resolve("/am/live").orElseThrow();
+        assertThat(am.getLocale()).isEqualTo("am");
+        assertThat(am.getCanonical()).isEqualTo("https://ethiobuildconnect.et/am/live");
+        assertThat(am.isIndexable()).isFalse();
+
+        // Not a catalogue entry, so the sitemap never lists it.
+        assertThat(SeoCatalog.all()).doesNotContainKey("live");
+    }
+
+    @Test
     void listPagesLinkToRecordsAndRecordsCarryStructuredData() {
         categories.seedIfMissing();
         Organization seller =

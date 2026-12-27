@@ -86,6 +86,7 @@ public class SeoServiceImpl implements SeoService {
                 || key.equals("buildings")
                 || key.equals("marketplace/real-estate"))
             return Optional.of(redirect(prefix + PublicPaths.PROPERTIES));
+        if (key.equals("live")) return Optional.of(live(am));
         Optional<SeoEntry> section = SeoCatalog.find(key);
         if (section.isPresent()) return Optional.of(section(key, section.get(), am));
         Matcher m;
@@ -167,6 +168,54 @@ public class SeoServiceImpl implements SeoService {
                 .links(links)
                 .imageUrl(DEFAULT_IMG)
                 .jsonLd(ld)
+                .build();
+    }
+
+    /**
+     * The expo's live page. Handled here, not in {@link SeoCatalog}, so a crawler and a social
+     * share card get the right title, description and image for {@code /live} instead of the home
+     * page's — but it stays out of the sitemap and is marked noindex, because outside the expo it
+     * has no live stream and an always-thin page should not be offered to search (UX-8). Social
+     * scrapers read the OpenGraph tags regardless of the robots directive, so a shared /live link
+     * still previews well.
+     */
+    private SeoPage live(boolean am) {
+        ExpoDates expo = expoDates.current();
+        String title =
+                am
+                        ? "የኢትዮ ቢልድ ኮኔክት ኤክስፖን በቀጥታ ይመልከቱ"
+                        : "Watch the Ethio Build Connect Expo Live - Ethio Build Connect";
+        String description =
+                expo.fill(
+                        am
+                                ? "ከኢትዮጵያ የሪል እስቴት እና የግንባታ ኤክስፖ በቀጥታ፦ ክፍለ ጊዜዎች፣ የኤግዚቢተር ማሳያዎች እና ማስታወቂያዎች። በ{{expo_dates_am}} በአዲስ ኮንቬንሽን ማእከል ይመልከቱ።"
+                                : "Live from Ethiopia's real estate and construction expo at the Addis"
+                                        + " Convention Center: sessions, exhibitor stands and"
+                                        + " announcements. Watch online during {{expo_dates}}.");
+        String urlPath = "/live";
+        String canonical = BASE_URL + (am ? "/am" : "") + urlPath;
+        String heading = am ? title : title.replaceFirst(" - Ethio Build Connect.*$", "");
+        Map<String, String> alternates = new LinkedHashMap<>();
+        alternates.put("en", BASE_URL + urlPath);
+        alternates.put("am", BASE_URL + "/am" + urlPath);
+        alternates.put("x-default", alternates.get("en"));
+        List<SeoLink> links = new ArrayList<>();
+        links.add(new SeoLink("Ethio Build Connect", BASE_URL + (am ? "/am" : "/")));
+        List<Breadcrumb> trail = new ArrayList<>();
+        trail.add(new Breadcrumb("Home", BASE_URL + "/"));
+        trail.add(new Breadcrumb(heading, canonical));
+        return SeoPage.builder()
+                .locale(am ? "am" : "en")
+                .title(title)
+                .description(description)
+                .canonical(canonical)
+                .indexable(false)
+                .alternates(alternates)
+                .heading(heading)
+                .intro(description)
+                .links(links)
+                .imageUrl(DEFAULT_IMG)
+                .jsonLd(List.of(SeoJsonLd.breadcrumbs(trail)))
                 .build();
     }
 
