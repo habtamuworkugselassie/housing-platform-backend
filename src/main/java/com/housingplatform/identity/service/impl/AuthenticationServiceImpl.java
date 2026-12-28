@@ -361,12 +361,13 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         }
         String email = identity.email().trim().toLowerCase();
 
+        Optional<User> existing = userRepository.findByEmail(email);
         User user =
-                userRepository
-                        .findByEmail(email)
-                        .map(this::activateGoogleUser)
+                existing.map(this::activateGoogleUser)
                         .orElseGet(() -> createGoogleUser(identity, email));
-        return issueTokens(user);
+        AuthResponse response = issueTokens(user);
+        response.setNewUser(existing.isEmpty());
+        return response;
     }
 
     @Override
@@ -387,6 +388,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         if (user == null && email != null) {
             user = userRepository.findByEmail(email).orElse(null);
         }
+        boolean isNew = user == null;
         if (user == null) {
             if (email == null) {
                 throw new BusinessException(
@@ -401,7 +403,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         if (refreshToken != null) {
             user.setAppleRefreshToken(refreshToken);
         }
-        return issueTokens(userRepository.save(user));
+        AuthResponse response = issueTokens(userRepository.save(user));
+        response.setNewUser(isNew);
+        return response;
     }
 
     private User createAppleUser(AppleLoginRequest request, String email) {

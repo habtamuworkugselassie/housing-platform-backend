@@ -524,6 +524,8 @@ class AuthenticationServiceTest {
         assertThat(saved.getValue().getEmailVerified()).isTrue();
         assertThat(saved.getValue().getRoles()).containsExactly(User.UserRole.BUYER);
         assertThat(response.getAccessToken()).isEqualTo("access");
+        // A brand-new account flags onboarding, so the client can show the role step.
+        assertThat(response.isNewUser()).isTrue();
     }
 
     @Test
@@ -543,11 +545,13 @@ class AuthenticationServiceTest {
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        authenticationService.loginWithGoogle(googleRequest());
+        AuthResponse response = authenticationService.loginWithGoogle(googleRequest());
 
         assertThat(testUser.getStatus()).isEqualTo(User.UserStatus.ACTIVE);
         assertThat(testUser.getEmailVerified()).isTrue();
         verify(passwordEncoder, never()).encode(anyString());
+        // A returning account is not new, so no onboarding prompt.
+        assertThat(response.isNewUser()).isFalse();
     }
 
     @Test
