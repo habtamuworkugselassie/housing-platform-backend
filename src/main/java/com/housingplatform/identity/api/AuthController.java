@@ -1,6 +1,7 @@
 package com.housingplatform.identity.api;
 
 import com.housingplatform.identity.dto.AuthResponse;
+import com.housingplatform.identity.dto.ChooseRoleRequest;
 import com.housingplatform.identity.dto.ForgotPasswordRequest;
 import com.housingplatform.identity.dto.GoogleLoginRequest;
 import com.housingplatform.identity.dto.LoginRequest;
@@ -76,6 +77,25 @@ public class AuthController {
     public ResponseEntity<AuthResponse> loginWithApple(
             @Valid @RequestBody com.housingplatform.identity.dto.AppleLoginRequest request) {
         return ResponseEntity.ok(authenticationService.loginWithApple(request));
+    }
+
+    @PostMapping("/choose-role")
+    @AuthPolicyScope(AuthPolicyScope.Policy.AUTHENTICATED)
+    @Operation(
+            summary = "Choose workspace role",
+            description =
+                    "After a social (Google/Apple) sign-in that opened a BUYER account, lets the new"
+                            + " user pick their workspace role (buyer, realtor, banker, supplier). A"
+                            + " company role may link an existing approved organization of the"
+                            + " matching type; otherwise the user registers a new company next."
+                            + " Admin roles cannot be chosen, and the role can only be set while the"
+                            + " account has not yet joined a company. Returns fresh tokens.")
+    public ResponseEntity<AuthResponse> chooseWorkspaceRole(
+            @Valid @RequestBody ChooseRoleRequest request) {
+        return ResponseEntity.ok(
+                authenticationService.chooseWorkspaceRole(
+                        com.housingplatform.shared.security.UserContext.getCurrentUserId(),
+                        request));
     }
 
     @PostMapping("/login")
