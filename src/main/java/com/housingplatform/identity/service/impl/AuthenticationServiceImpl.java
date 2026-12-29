@@ -7,6 +7,7 @@ import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.dto.AppleIdentity;
 import com.housingplatform.identity.dto.AppleLoginRequest;
 import com.housingplatform.identity.dto.AuthResponse;
+import com.housingplatform.identity.dto.ChooseRoleRequest;
 import com.housingplatform.identity.dto.ForgotPasswordRequest;
 import com.housingplatform.identity.dto.GoogleIdentity;
 import com.housingplatform.identity.dto.GoogleLoginRequest;
@@ -360,12 +361,13 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         }
         String email = identity.email().trim().toLowerCase();
 
+        Optional<User> existing = userRepository.findByEmail(email);
         User user =
-                userRepository
-                        .findByEmail(email)
-                        .map(this::activateGoogleUser)
+                existing.map(this::activateGoogleUser)
                         .orElseGet(() -> createGoogleUser(identity, email));
-        return issueTokens(user);
+        AuthResponse response = issueTokens(user);
+        response.setNewUser(existing.isEmpty());
+        return response;
     }
 
     @Override
@@ -386,6 +388,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         if (user == null && email != null) {
             user = userRepository.findByEmail(email).orElse(null);
         }
+        boolean isNew = user == null;
         if (user == null) {
             if (email == null) {
                 throw new BusinessException(
@@ -400,7 +403,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         if (refreshToken != null) {
             user.setAppleRefreshToken(refreshToken);
         }
-        return issueTokens(userRepository.save(user));
+        AuthResponse response = issueTokens(userRepository.save(user));
+        response.setNewUser(isNew);
+        return response;
     }
 
     private User createAppleUser(AppleLoginRequest request, String email) {
@@ -598,6 +603,56 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .scopes(scopes)
                 .roles(roleNames)
                 .build();
+    }
+
+    @Override
+    public AuthResponse chooseWorkspaceRole(UUID userId, ChooseRoleRequest request) {
+        User user =
+                userRepository
+                        .findById(userId)
+                        .orElseThrow(() -> new ResourceNotFoundException("User", userId));
+
+        if (request.getRole() == null || request.getRole().isPrivileged()) {
+            throw new BusinessException(
+                    "Admin role cannot be self-assigned. Please contact system administrator.");
+        }
+        // Onboarding only: once the account already holds a non-buyer role or belongs to a company,
+        // changing the workspace role is a support action, not a self-service one.
+        boolean onlyBuyer = user.getRoles().stream().allMatch(r -> r == User.UserRole.BUYER);
+        if (!onlyBuyer
+                || user.getOrganization() != null
+                || realEstateAgentRepository.existsByUserId(user.getId())) {
+            throw new BusinessException(
+                    "Your workspace role is already set. Contact support to change it.");
+        }
+
+        Organization linkedOrganization = null;
+        if (request.getOrganizationId() != null) {
+            linkedOrganization =
+                    resolveOrganizationForSelfRegistration(
+                            request.getRole(), request.getOrganizationId());
+        }
+
+        Set<User.UserRole> roles = new HashSet<>();
+        roles.add(request.getRole());
+        user.setRoles(roles);
+        user.setOrganization(linkedOrganization);
+        User savedUser = userRepository.save(user);
+
+        if (request.getRole() == User.UserRole.REALTOR
+                && linkedOrganization != null
+                && linkedOrganization.getType() == Organization.OrganizationType.REAL_ESTATE_COMPANY
+                && !realEstateAgentRepository.existsByUserId(savedUser.getId())) {
+            realEstateAgentRepository.save(
+                    RealEstateAgent.builder()
+                            .user(savedUser)
+                            .organization(linkedOrganization)
+                            .status(RealEstateAgent.AgentStatus.ACTIVE)
+                            .isSuperAgent(false)
+                            .build());
+        }
+
+        return issueTokens(savedUser);
     }
 
     @Override

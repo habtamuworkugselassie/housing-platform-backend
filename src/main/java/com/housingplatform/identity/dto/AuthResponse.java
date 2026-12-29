@@ -22,4 +22,11 @@ public class AuthResponse {
     private String lastName;
     private List<String> scopes;
     private List<String> roles;
+
+    /**
+     * True only when this sign-in just created the account (a brand-new Google/Apple user). The
+     * website and app use it to show the "choose your workspace role" onboarding step once, without
+     * prompting returning buyers.
+     */
+    private boolean newUser;
 }

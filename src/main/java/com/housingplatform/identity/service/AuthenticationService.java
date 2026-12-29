@@ -1,6 +1,7 @@
 package com.housingplatform.identity.service;
 
 import com.housingplatform.identity.dto.AuthResponse;
+import com.housingplatform.identity.dto.ChooseRoleRequest;
 import com.housingplatform.identity.dto.ForgotPasswordRequest;
 import com.housingplatform.identity.dto.GoogleLoginRequest;
 import com.housingplatform.identity.dto.LoginRequest;
@@ -15,6 +16,15 @@ public interface AuthenticationService {
     AuthResponse refreshToken(String refreshToken);
 
     AuthResponse register(RegistrationRequest request);
+
+    /**
+     * Sets the workspace role a freshly signed-up user chose during onboarding (e.g. after Google
+     * or Apple sign-in, which open a BUYER account). Only non-privileged roles are allowed, and
+     * only while the account has not yet joined an organization or taken a company role; a company
+     * role may link an existing approved organization of the matching type. Returns fresh tokens
+     * because the role, and therefore the scopes, changed.
+     */
+    AuthResponse chooseWorkspaceRole(java.util.UUID userId, ChooseRoleRequest request);
 
     /**
      * Opens a BUYER account from a full name and a phone number (email and password optional),
