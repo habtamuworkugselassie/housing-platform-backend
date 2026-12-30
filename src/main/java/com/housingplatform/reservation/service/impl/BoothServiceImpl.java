@@ -5,11 +5,13 @@ import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.dto.ReservationDtos.BoothUpdate;
 import com.housingplatform.reservation.dto.ReservationDtos.BoothView;
 import com.housingplatform.reservation.repository.BoothRepository;
+import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
 import com.housingplatform.reservation.service.BoothService;
 import com.housingplatform.reservation.service.ReservationMailService;
 import com.housingplatform.reservation.service.ReservationService;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
+import com.housingplatform.shared.util.PlatformTime;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -31,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class BoothServiceImpl implements BoothService {
 
     private final BoothRepository booths;
+    private final SponsorshipReservationRepository reservations;
 
     @Override
     @Transactional(readOnly = true)
@@ -204,6 +207,51 @@ public class BoothServiceImpl implements BoothService {
         if (found.size() != codes.size()) throw new BusinessException("Unknown booth code");
         for (Booth b : found) apply(b, u);
         return booths.saveAll(found).stream().map(BoothServiceImpl::toView).toList();
+    }
+
+    @Override
+    @Transactional
+    public List<BoothView> releaseByCodes(Collection<String> rawCodes) {
+        Set<String> codes = normalise(rawCodes);
+        if (codes.isEmpty()) return List.of();
+        List<Booth> found = booths.findByCodeInIgnoreCase(codes);
+        if (found.size() != codes.size()) throw new BusinessException("Unknown booth code");
+        // Group the released codes by the reservation they belonged to, so each affected
+        // reservation gets one note; a booth with no reservation behind it is just freed.
+        Map<SponsorshipReservation, List<String>> byReservation = new LinkedHashMap<>();
+        for (Booth b : found) {
+            SponsorshipReservation r = b.getReservation();
+            if (r != null)
+                byReservation.computeIfAbsent(r, k -> new java.util.ArrayList<>()).add(b.getCode());
+            free(b);
+        }
+        if (!byReservation.isEmpty()) {
+            String when =
+                    PlatformTime.inAddis(LocalDateTime.now())
+                            .format(
+                                    java.time.format.DateTimeFormatter.ofPattern(
+                                            "d MMM yyyy, HH:mm"));
+            List<SponsorshipReservation> touched = new java.util.ArrayList<>();
+            for (var e : byReservation.entrySet()) {
+                SponsorshipReservation r = e.getKey();
+                String note =
+                        "Booth(s) "
+                                + String.join(", ", e.getValue())
+                                + " released by an admin on "
+                                + when
+                                + " (Addis Ababa).";
+                r.setAdminNotes(appendNote(r.getAdminNotes(), note));
+                touched.add(r);
+            }
+            reservations.saveAll(touched);
+        }
+        return booths.saveAll(found).stream().map(BoothServiceImpl::toView).toList();
+    }
+
+    /** Adds a line to a reservation's admin notes, keeping what was there. */
+    private static String appendNote(String existing, String line) {
+        if (existing == null || existing.isBlank()) return line;
+        return existing.stripTrailing() + "\n" + line;
     }
 
     private static void apply(Booth b, BoothUpdate u) {

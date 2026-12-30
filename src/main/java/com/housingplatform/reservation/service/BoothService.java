@@ -45,6 +45,13 @@ public interface BoothService {
     List<BoothView> updateMany(Collection<String> rawCodes, BoothUpdate u);
 
     /**
+     * Frees the given booths: each becomes AVAILABLE with no hold. A booth still tied to a
+     * reservation is detached from it (so the reservation no longer shows it) and that reservation
+     * is noted and saved; a booth labelled HELD with no reservation behind it is simply freed.
+     */
+    List<BoothView> releaseByCodes(Collection<String> rawCodes);
+
+    /**
      * Sets the price of every booth of a type in one go (standard, corner, premium); types left out
      * of the map keep their prices. Returns how many booths each type now has at the new price.
      */

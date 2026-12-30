@@ -11,6 +11,7 @@ import com.housingplatform.reservation.domain.Booth;
 import com.housingplatform.reservation.domain.SponsorshipReservation;
 import com.housingplatform.reservation.dto.ReservationDtos;
 import com.housingplatform.reservation.repository.BoothRepository;
+import com.housingplatform.reservation.repository.SponsorshipReservationRepository;
 import com.housingplatform.reservation.service.BoothService;
 import com.housingplatform.reservation.service.impl.BoothServiceImpl;
 import com.housingplatform.shared.exception.BusinessException;
@@ -23,7 +24,9 @@ import org.junit.jupiter.api.Test;
 class BoothServiceTest {
 
     private final BoothRepository repo = mock(BoothRepository.class);
-    private final BoothService service = new BoothServiceImpl(repo);
+    private final SponsorshipReservationRepository reservations =
+            mock(SponsorshipReservationRepository.class);
+    private final BoothService service = new BoothServiceImpl(repo, reservations);
 
     private static Booth booth(String code, Booth.Status status) {
         Booth b =
@@ -58,6 +61,50 @@ class BoothServiceTest {
         assertThat(b.getStatus()).isEqualTo(Booth.Status.BLOCKED);
         assertThat(b.getReservation()).isNull(); // blocking frees the hold
         assertThat(b.getPriceEtb()).isEqualByComparingTo("450000");
+    }
+
+    @Test
+    void releasesAnOrphanHeldBoothWithNoReservationBehindIt() {
+        Booth stuck = booth("A101", Booth.Status.HELD); // labelled held, no reservation
+        when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(stuck));
+        when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var out = service.releaseByCodes(List.of(" a101 "));
+
+        assertThat(out).hasSize(1);
+        assertThat(stuck.getStatus()).isEqualTo(Booth.Status.AVAILABLE);
+        assertThat(stuck.getReservation()).isNull();
+        assertThat(stuck.getHoldExpiresAt()).isNull();
+        // No reservation to touch.
+        org.mockito.Mockito.verifyNoInteractions(reservations);
+    }
+
+    @Test
+    void releasingAReservationBackedBoothDetachesItAndNotesTheReservation() {
+        SponsorshipReservation gold = reservation("GOLD");
+        Booth held = booth("A102", Booth.Status.HELD);
+        held.setReservation(gold);
+        held.setHoldExpiresAt(LocalDateTime.now().plusDays(5));
+        when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of(held));
+        when(repo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(reservations.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.releaseByCodes(List.of("A102"));
+
+        assertThat(held.getStatus()).isEqualTo(Booth.Status.AVAILABLE);
+        assertThat(held.getReservation()).isNull(); // no longer tied to the reservation
+        assertThat(held.getHoldExpiresAt()).isNull();
+        // The reservation is updated: a note records the release.
+        assertThat(gold.getAdminNotes()).contains("A102").contains("released by an admin");
+        org.mockito.Mockito.verify(reservations).saveAll(any());
+    }
+
+    @Test
+    void releaseRefusesAnUnknownBoothCode() {
+        when(repo.findByCodeInIgnoreCase(anyCollection())).thenReturn(List.of());
+        assertThatThrownBy(() -> service.releaseByCodes(List.of("Z999")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Unknown booth code");
     }
 
     @Test
