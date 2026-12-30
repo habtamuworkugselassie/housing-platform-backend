@@ -11,6 +11,7 @@ import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.RealEstateAgentRepository;
 import com.housingplatform.identity.repository.UserRepository;
 import com.housingplatform.identity.service.OrganizationJoinRequestService;
+import com.housingplatform.shared.dto.AdminAlert;
 import com.housingplatform.shared.exception.BusinessException;
 import com.housingplatform.shared.exception.ResourceNotFoundException;
 import com.housingplatform.shared.security.UserContext;
@@ -53,6 +54,20 @@ public class OrganizationJoinRequestServiceImpl implements OrganizationJoinReque
                                 .build());
 
         List<UUID> adminIds = companyAdminUserIds(organization);
+        if (adminIds.isEmpty()) {
+            // No one in the company can decide yet (e.g. a seeded company with no account): the
+            // platform admins decide instead, from their own queue.
+            eventPublisher.publishEvent(
+                    AdminAlert.about(
+                            request,
+                            "Join request for a company with no admin",
+                            fullName(user)
+                                    + " asked to join "
+                                    + organization.getName()
+                                    + ", which has no admin account to approve it.",
+                            "/admin/join-requests"));
+            return request;
+        }
         eventPublisher.publishEvent(
                 new CompanyJoinRequestEvents.Raised(
                         adminIds,
@@ -75,6 +90,14 @@ public class OrganizationJoinRequestServiceImpl implements OrganizationJoinReque
                                 organizationId, OrganizationJoinRequest.Status.PENDING)
                         : joinRequestRepository.findByOrganizationId(organizationId);
         return rows.stream().map(JoinRequestResponse::from).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<JoinRequestResponse> listByStatus(OrganizationJoinRequest.Status status) {
+        return joinRequestRepository.findByStatusWithDetails(status).stream()
+                .map(JoinRequestResponse::from)
+                .toList();
     }
 
     @Override
@@ -142,8 +165,12 @@ public class OrganizationJoinRequestServiceImpl implements OrganizationJoinReque
     }
 
     private void unlinkApplicant(User applicant) {
-        // No longer a member: drop the company link so reads stop too.
+        // No longer a member: drop the company link so reads stop too, and give back the buyer role
+        // so they can choose a role or another company again (choose-role refuses non-buyers).
         applicant.setOrganization(null);
+        // Change the managed collection in place: replacing it may not persist (UserServiceImpl).
+        applicant.getRoles().clear();
+        applicant.getRoles().add(User.UserRole.BUYER);
         userRepository.save(applicant);
     }
 

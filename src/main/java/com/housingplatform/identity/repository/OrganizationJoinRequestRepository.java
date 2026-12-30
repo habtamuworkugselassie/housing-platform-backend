@@ -41,4 +41,10 @@ public interface OrganizationJoinRequestRepository
             "SELECT r FROM OrganizationJoinRequest r WHERE r.organization.id = :orgId"
                     + " ORDER BY r.createdAt DESC")
     List<OrganizationJoinRequest> findByOrganizationId(@Param("orgId") UUID orgId);
+
+    @Query(
+            "SELECT r FROM OrganizationJoinRequest r JOIN FETCH r.user JOIN FETCH r.organization"
+                    + " WHERE r.status = :status ORDER BY r.createdAt DESC")
+    List<OrganizationJoinRequest> findByStatusWithDetails(
+            @Param("status") OrganizationJoinRequest.Status status);
 }

@@ -25,9 +25,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * browse the company's workspace but change nothing until the company's admin approves them.
  * Approval removes the pending request and this gate lets them write.
  *
- * <p>Reads (GET/HEAD/OPTIONS) always pass. A small allowlist lets them still sign out and withdraw
- * their own request. Like {@link ScopeAuthorizationFilter}, it writes the denial directly because
- * the exception-translation filter is downstream.
+ * <p>Reads (GET/HEAD/OPTIONS) always pass. A small allowlist lets them still sign out, withdraw
+ * their own request and edit their own account ({@code /users/me/**}). Like {@link
+ * ScopeAuthorizationFilter}, it writes the denial directly because the exception-translation filter
+ * is downstream.
  */
 @Slf4j
 @Component
@@ -49,8 +50,12 @@ public class PendingMembershipFilter extends OncePerRequestFilter {
         if (path == null) {
             return true;
         }
-        // Signing out and managing one's own join request must stay possible while pending.
-        return path.startsWith("/api/v1/auth/") || path.contains("/join-requests");
+        // Signing out, managing one's own join request and editing one's own account (profile,
+        // password, deleting it) stay possible while pending; only the company is read-only.
+        return path.startsWith("/api/v1/auth/")
+                || path.contains("/join-requests")
+                || path.equals("/api/v1/users/me")
+                || path.startsWith("/api/v1/users/me/");
     }
 
     @Override

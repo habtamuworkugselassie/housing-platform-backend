@@ -97,7 +97,24 @@ class CompanyJoinRequestIT extends BaseIntegrationTest {
 
         assertThat(requests.findById(requestId).orElseThrow().getStatus())
                 .isEqualTo(OrganizationJoinRequest.Status.REJECTED);
-        assertThat(users.findById(applicant.getId()).orElseThrow().getOrganization()).isNull();
+        User declined = users.findById(applicant.getId()).orElseThrow();
+        assertThat(declined.getOrganization()).isNull();
+        assertThat(declined.getRoles()).containsExactly(User.UserRole.BUYER);
+        // The super admins' review list shows it.
+        assertThat(joinRequests.listByStatus(OrganizationJoinRequest.Status.REJECTED))
+                .extracting(r -> r.getId())
+                .contains(requestId);
+
+        // Back at the start of onboarding: they can ask another company.
+        Organization other = approvedOrg(Organization.OrganizationType.SUPPLIER, user());
+        signIn(applicant);
+        auth.chooseWorkspaceRole(applicant.getId(), choose(User.UserRole.SUPPLIER, other.getId()));
+        assertThat(
+                        requests.findByUserIdAndStatus(
+                                        applicant.getId(), OrganizationJoinRequest.Status.PENDING)
+                                .orElseThrow()
+                                .getOrganizationId())
+                .isEqualTo(other.getId());
     }
 
     @Test
@@ -140,7 +157,9 @@ class CompanyJoinRequestIT extends BaseIntegrationTest {
 
         assertThat(requests.findById(requestId).orElseThrow().getStatus())
                 .isEqualTo(OrganizationJoinRequest.Status.WITHDRAWN);
-        assertThat(users.findById(applicant.getId()).orElseThrow().getOrganization()).isNull();
+        User withdrawn = users.findById(applicant.getId()).orElseThrow();
+        assertThat(withdrawn.getOrganization()).isNull();
+        assertThat(withdrawn.getRoles()).containsExactly(User.UserRole.BUYER);
     }
 
     private User buyer() {

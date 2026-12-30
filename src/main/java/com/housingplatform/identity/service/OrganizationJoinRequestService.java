@@ -25,6 +25,9 @@ public interface OrganizationJoinRequestService {
     /** The join requests of a company, for its own admin. */
     List<JoinRequestResponse> listForCompany(UUID organizationId, boolean pendingOnly);
 
+    /** Every company's requests in one status, newest first, for the platform admins. */
+    List<JoinRequestResponse> listByStatus(OrganizationJoinRequest.Status status);
+
     /** The company admin approves a pending request: the applicant becomes an active member. */
     JoinRequestResponse approve(UUID requestId);
 
