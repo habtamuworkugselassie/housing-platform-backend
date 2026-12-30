@@ -182,8 +182,11 @@ public class OAuth2ResourceServerConfig {
                                     || path.equals("/error")) {
                                 return false;
                             }
-                            // Exclude public auth endpoints AND logout (it's in the public chain)
-                            if (path.startsWith("/api/v1/auth")) {
+                            // Exclude public auth endpoints AND logout (it's in the public chain).
+                            // choose-role is the one auth endpoint that needs the signed-in user:
+                            // excluded, its token was never read and every call failed.
+                            if (path.startsWith("/api/v1/auth")
+                                    && !path.equals("/api/v1/auth/choose-role")) {
                                 return false;
                             }
                             // Exclude property image file endpoints (public access for viewing)
