@@ -59,7 +59,9 @@ public class Notification extends BaseEntity {
         PURCHASE_ORDER_UPDATE,
         SYSTEM_ALERT,
         /** Something an admin has to look at; written for every admin. */
-        ADMIN_ALERT
+        ADMIN_ALERT,
+        /** Someone asked to join a company; written for that company's own admins. */
+        COMPANY_JOIN_REQUEST
     }
 
     public enum NotificationStatus {

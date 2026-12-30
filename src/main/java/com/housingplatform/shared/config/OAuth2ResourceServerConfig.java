@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.housingplatform.shared.security.CustomJwtAuthenticationConverter;
 import com.housingplatform.shared.security.InternalJwtDecoder;
 import com.housingplatform.shared.security.JwtExceptionHandlerFilter;
+import com.housingplatform.shared.security.PendingMembershipFilter;
 import com.housingplatform.shared.security.RateLimitingFilter;
 import com.housingplatform.shared.security.ScopeAuthorizationFilter;
 import com.housingplatform.shared.service.TokenBlacklistService;
@@ -61,14 +62,17 @@ public class OAuth2ResourceServerConfig {
     private String allowedOriginPatterns;
 
     private final ScopeAuthorizationFilter scopeAuthorizationFilter;
+    private final PendingMembershipFilter pendingMembershipFilter;
     private final TokenBlacklistService tokenBlacklistService;
 
     private RateLimitingFilter rateLimitingFilter;
 
     public OAuth2ResourceServerConfig(
             ScopeAuthorizationFilter scopeAuthorizationFilter,
+            PendingMembershipFilter pendingMembershipFilter,
             TokenBlacklistService tokenBlacklistService) {
         this.scopeAuthorizationFilter = scopeAuthorizationFilter;
+        this.pendingMembershipFilter = pendingMembershipFilter;
         this.tokenBlacklistService = tokenBlacklistService;
     }
 
@@ -407,7 +411,10 @@ public class OAuth2ResourceServerConfig {
                 // previous addFilterBefore(..., UsernamePasswordAuthenticationFilter.class) placed
                 // this
                 // upstream of the JWT filter, where the SecurityContext is always empty.
-                .addFilterAfter(scopeAuthorizationFilter, BearerTokenAuthenticationFilter.class);
+                .addFilterAfter(scopeAuthorizationFilter, BearerTokenAuthenticationFilter.class)
+                // After scope authorization: a user waiting for a company to approve their join
+                // request may read but not write anything.
+                .addFilterAfter(pendingMembershipFilter, ScopeAuthorizationFilter.class);
         // Add rate limiting filter only if it's enabled
         if (rateLimitingFilter != null) {
             http.addFilterBefore(rateLimitingFilter, BearerTokenAuthenticationFilter.class);

@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.housingplatform.BaseIntegrationTest;
 import com.housingplatform.identity.domain.Organization;
+import com.housingplatform.identity.domain.OrganizationJoinRequest;
 import com.housingplatform.identity.domain.User;
 import com.housingplatform.identity.dto.ChooseRoleRequest;
+import com.housingplatform.identity.repository.OrganizationJoinRequestRepository;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.RealEstateAgentRepository;
 import com.housingplatform.identity.repository.UserRepository;
@@ -30,6 +32,7 @@ class WorkspaceRoleSelectionIT extends BaseIntegrationTest {
     @Autowired UserRepository users;
     @Autowired OrganizationRepository organizations;
     @Autowired RealEstateAgentRepository agents;
+    @Autowired OrganizationJoinRequestRepository joinRequests;
     @Autowired EntityManager em;
 
     @Test
@@ -47,7 +50,7 @@ class WorkspaceRoleSelectionIT extends BaseIntegrationTest {
     }
 
     @Test
-    void aBuyerJoinsAnExistingApprovedRealEstateCompanyAsAnAgent() {
+    void joiningAnExistingRealEstateCompanyRaisesAPendingRequestNotAnActiveAgent() {
         User me = buyer();
         Organization company = approvedOrg(Organization.OrganizationType.REAL_ESTATE_COMPANY);
 
@@ -57,18 +60,22 @@ class WorkspaceRoleSelectionIT extends BaseIntegrationTest {
 
         User after = users.findById(me.getId()).orElseThrow();
         assertThat(after.getRoles()).containsExactly(User.UserRole.REALTOR);
+        // Linked for reading, but not an active member yet.
         assertThat(after.getOrganization().getId()).isEqualTo(company.getId());
-        assertThat(agents.findByUserId(me.getId()))
+        assertThat(agents.existsByUserId(me.getId())).isFalse();
+        assertThat(
+                        joinRequests.findByUserIdAndStatus(
+                                me.getId(), OrganizationJoinRequest.Status.PENDING))
                 .get()
                 .satisfies(
-                        a -> {
-                            assertThat(a.getOrganizationId()).isEqualTo(company.getId());
-                            assertThat(a.getIsSuperAgent()).isFalse();
+                        r -> {
+                            assertThat(r.getOrganizationId()).isEqualTo(company.getId());
+                            assertThat(r.getRequestedRole()).isEqualTo(User.UserRole.REALTOR);
                         });
     }
 
     @Test
-    void aBuyerJoinsAnExistingApprovedSupplier() {
+    void joiningAnExistingSupplierRaisesAPendingRequest() {
         User me = buyer();
         Organization supplier = approvedOrg(Organization.OrganizationType.SUPPLIER);
 
@@ -78,6 +85,10 @@ class WorkspaceRoleSelectionIT extends BaseIntegrationTest {
 
         assertThat(users.findById(me.getId()).orElseThrow().getOrganization().getId())
                 .isEqualTo(supplier.getId());
+        assertThat(
+                        joinRequests.existsByUserIdAndStatus(
+                                me.getId(), OrganizationJoinRequest.Status.PENDING))
+                .isTrue();
     }
 
     @Test

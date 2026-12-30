@@ -24,6 +24,7 @@ import com.housingplatform.identity.service.AppleIdTokenVerifier;
 import com.housingplatform.identity.service.AppleTokenService;
 import com.housingplatform.identity.service.AuthenticationService;
 import com.housingplatform.identity.service.GoogleIdTokenVerifier;
+import com.housingplatform.identity.service.OrganizationJoinRequestService;
 import com.housingplatform.identity.service.PasswordResetEmailService;
 import com.housingplatform.identity.service.UserPhoneLookup;
 import com.housingplatform.identity.service.VerificationService;
@@ -57,6 +58,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
     private final RealEstateAgentRepository realEstateAgentRepository;
+    private final OrganizationJoinRequestService joinRequestService;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
@@ -560,19 +562,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         User savedUser = userRepository.save(user);
 
-        if (request.getRole() == User.UserRole.REALTOR
-                && savedUser.getOrganization() != null
-                && savedUser.getOrganization().getType()
-                        == Organization.OrganizationType.REAL_ESTATE_COMPANY) {
-            if (!realEstateAgentRepository.existsByUserId(savedUser.getId())) {
-                realEstateAgentRepository.save(
-                        RealEstateAgent.builder()
-                                .user(savedUser)
-                                .organization(savedUser.getOrganization())
-                                .status(RealEstateAgent.AgentStatus.ACTIVE)
-                                .isSuperAgent(false)
-                                .build());
-            }
+        // Joining an existing company needs the company admin's approval: the user is linked for
+        // reading, but a pending request is created and no active membership until approved.
+        if (linkedOrganization != null) {
+            joinRequestService.raise(savedUser, linkedOrganization, request.getRole());
         }
 
         // Extract scopes from user roles
@@ -639,17 +632,11 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         user.setOrganization(linkedOrganization);
         User savedUser = userRepository.save(user);
 
-        if (request.getRole() == User.UserRole.REALTOR
-                && linkedOrganization != null
-                && linkedOrganization.getType() == Organization.OrganizationType.REAL_ESTATE_COMPANY
-                && !realEstateAgentRepository.existsByUserId(savedUser.getId())) {
-            realEstateAgentRepository.save(
-                    RealEstateAgent.builder()
-                            .user(savedUser)
-                            .organization(linkedOrganization)
-                            .status(RealEstateAgent.AgentStatus.ACTIVE)
-                            .isSuperAgent(false)
-                            .build());
+        // Joining an existing company needs the company admin's approval: link the user for reading
+        // now (so they can browse the workspace), but create a pending request and no active
+        // membership. Creating a brand-new company (no organizationId) stays immediate read-write.
+        if (linkedOrganization != null) {
+            joinRequestService.raise(savedUser, linkedOrganization, request.getRole());
         }
 
         return issueTokens(savedUser);

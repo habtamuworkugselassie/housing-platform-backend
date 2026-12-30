@@ -3,6 +3,7 @@ package com.housingplatform.identity.service.impl;
 import com.housingplatform.identity.domain.Organization;
 import com.housingplatform.identity.domain.OrganizationContact;
 import com.housingplatform.identity.domain.OrganizationDocumentReviewStatus;
+import com.housingplatform.identity.domain.OrganizationJoinRequest;
 import com.housingplatform.identity.domain.OrganizationPhone;
 import com.housingplatform.identity.domain.OrganizationRoles;
 import com.housingplatform.identity.domain.RealEstateAgent;
@@ -18,6 +19,7 @@ import com.housingplatform.identity.dto.OrganizationPhoneDto;
 import com.housingplatform.identity.dto.OrganizationRequest;
 import com.housingplatform.identity.dto.OrganizationResponse;
 import com.housingplatform.identity.dto.SupplierSubcategoryIdsRequest;
+import com.housingplatform.identity.repository.OrganizationJoinRequestRepository;
 import com.housingplatform.identity.repository.OrganizationRepository;
 import com.housingplatform.identity.repository.RealEstateAgentRepository;
 import com.housingplatform.identity.repository.SponsorshipApplicationRepository;
@@ -75,6 +77,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final OrganizationMapper organizationMapper;
     private final UserRepository userRepository;
     private final RealEstateAgentRepository realEstateAgentRepository;
+    private final OrganizationJoinRequestRepository joinRequestRepository;
     private final SponsorshipApplicationRepository sponsorshipApplicationRepository;
     private final MediaAttachmentRepository mediaAttachmentRepository;
     private final MediaStorageService mediaStorageService;
@@ -355,6 +358,13 @@ public class OrganizationServiceImpl implements OrganizationService {
         try {
             userId = UserContext.getCurrentUserId();
         } catch (IllegalStateException e) {
+            return false;
+        }
+        // A user still waiting for the company to approve their join request is read-only, even
+        // though they are linked to the company for reading. (The PendingMembershipFilter is the
+        // primary gate; this keeps the profile/media manage path closed too.)
+        if (joinRequestRepository.existsForUserAndOrganizationWithStatus(
+                userId, organization.getId(), OrganizationJoinRequest.Status.PENDING)) {
             return false;
         }
         if (organization.getPrimaryContact() != null
