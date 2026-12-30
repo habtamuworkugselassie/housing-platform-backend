@@ -79,6 +79,19 @@ public class AdminReservationController {
         return ResponseEntity.ok(boothService.update(code, body));
     }
 
+    @PostMapping("/booths/release")
+    @Operation(
+            summary = "Free held booths",
+            description =
+                    "Makes each booth AVAILABLE with no hold. A booth still tied to a reservation is"
+                            + " detached from it and the reservation is noted; a booth labelled held"
+                            + " with no reservation behind it is simply freed. Body: {\"codes\":"
+                            + " [\"A101\", \"A102\"]}.")
+    public ResponseEntity<java.util.List<ReservationDtos.BoothView>> releaseBooths(
+            @RequestBody ReservationDtos.BoothAssign body) {
+        return ResponseEntity.ok(boothService.releaseByCodes(body.getCodes()));
+    }
+
     @PutMapping("/{id}/booths")
     @Operation(summary = "Assign (replace) the booths held by a reservation")
     public ResponseEntity<AdminRow> assignBooths(
