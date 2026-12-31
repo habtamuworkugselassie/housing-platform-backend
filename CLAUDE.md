@@ -99,7 +99,7 @@ Add a row when you add something another task could rebuild.
   every such GET as a visitor. A bank's loan products and a profile picture's file are public reads
   (the owner's decision) and are opened in both places.
 - **An endpoint under `/api/v1/auth` that needs the signed-in user must be let into the main chain.**
-  `OAuth2ResourceServerConfig`'s main chain skips `/api/v1/auth/**`, so no token is read there:
+  `OAuth2ResourceServerConfig`'s main chain and `ScopeAuthorizationFilter` both skip `/api/v1/auth/**` (an exception goes in both), so no token is read and no scope is checked there:
   `POST /auth/choose-role` failed for every user with "User ID not found in security context" while
   its service test passed (the owner, 2026-12-30). It is the one exception now; test such an endpoint
   over HTTP (`ChooseRoleEndpointIT`), not only its service.
