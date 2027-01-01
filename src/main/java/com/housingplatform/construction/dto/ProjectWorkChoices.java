@@ -1,5 +1,7 @@
 package com.housingplatform.construction.dto;
 
+import com.housingplatform.construction.domain.ConstructionChangeOrder;
+import com.housingplatform.construction.domain.ConstructionDailyLog;
 import com.housingplatform.construction.domain.ProjectDocument;
 import com.housingplatform.construction.domain.ProjectIssue;
 import com.housingplatform.construction.domain.ProjectMilestone;
@@ -20,7 +22,10 @@ public record ProjectWorkChoices(
         List<String> issueTypes,
         List<String> issueSeverities,
         List<String> issueStatuses,
-        List<String> documentTypes) {
+        List<String> documentTypes,
+        List<String> weatherConditions,
+        List<String> changeOrderStatuses,
+        List<String> changeOrderReasons) {
 
     public static ProjectWorkChoices current() {
         return new ProjectWorkChoices(
@@ -31,7 +36,10 @@ public record ProjectWorkChoices(
                 names(ProjectIssue.IssueType.values()),
                 names(ProjectIssue.IssueSeverity.values()),
                 names(ProjectIssue.IssueStatus.values()),
-                names(ProjectDocument.DocumentType.values()));
+                names(ProjectDocument.DocumentType.values()),
+                names(ConstructionDailyLog.Weather.values()),
+                names(ConstructionChangeOrder.Status.values()),
+                names(ConstructionChangeOrder.Reason.values()));
     }
 
     private static List<String> names(Enum<?>[] values) {

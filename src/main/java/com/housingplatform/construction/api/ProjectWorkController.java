@@ -1,12 +1,20 @@
 package com.housingplatform.construction.api;
 
 import com.housingplatform.construction.domain.ProjectDocument;
+import com.housingplatform.construction.dto.ChangeOrderDecision;
+import com.housingplatform.construction.dto.ChangeOrderRequest;
+import com.housingplatform.construction.dto.ChangeOrderResponse;
+import com.housingplatform.construction.dto.DailyLogRequest;
+import com.housingplatform.construction.dto.DailyLogResponse;
+import com.housingplatform.construction.dto.ProjectBudgetSummary;
 import com.housingplatform.construction.dto.ProjectDocumentResponse;
 import com.housingplatform.construction.dto.ProjectIssueRequest;
 import com.housingplatform.construction.dto.ProjectIssueResponse;
 import com.housingplatform.construction.dto.ProjectMilestoneRequest;
 import com.housingplatform.construction.dto.ProjectMilestoneResponse;
 import com.housingplatform.construction.dto.ProjectWorkChoices;
+import com.housingplatform.construction.service.ChangeOrderService;
+import com.housingplatform.construction.service.DailyLogService;
 import com.housingplatform.construction.service.ProjectDocumentService;
 import com.housingplatform.construction.service.ProjectIssueService;
 import com.housingplatform.construction.service.ProjectMilestoneService;
@@ -26,7 +34,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-/** A construction project's milestones, issues and documents, and the choices their forms offer. */
+/**
+ * A construction project's milestones, issues, site log, change orders, budget and documents, and
+ * the choices their forms offer.
+ */
 @RestController
 @RequestMapping("/api/v1/construction-projects/{projectId}")
 @Tag(
@@ -39,6 +50,8 @@ public class ProjectWorkController {
     private final ProjectMilestoneService milestones;
     private final ProjectIssueService issues;
     private final ProjectDocumentService documents;
+    private final DailyLogService dailyLogs;
+    private final ChangeOrderService changeOrders;
 
     @GetMapping("/choices")
     @Operation(
@@ -104,6 +117,83 @@ public class ProjectWorkController {
             @PathVariable UUID projectId, @PathVariable UUID issueId) {
         issues.delete(projectId, issueId);
         return ResponseEntity.noContent().build();
+    }
+
+    // ---------------------------------------------------------------- site log
+
+    @GetMapping("/daily-logs")
+    @Operation(summary = "The project's site log, newest day first")
+    public List<DailyLogResponse> getDailyLogs(@PathVariable UUID projectId) {
+        return dailyLogs.getLogs(projectId);
+    }
+
+    @PostMapping("/daily-logs")
+    @Operation(summary = "Write the site log of a day (one per day)")
+    public ResponseEntity<DailyLogResponse> createDailyLog(
+            @PathVariable UUID projectId, @Valid @RequestBody DailyLogRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(dailyLogs.create(projectId, request));
+    }
+
+    @PutMapping("/daily-logs/{logId}")
+    public DailyLogResponse updateDailyLog(
+            @PathVariable UUID projectId,
+            @PathVariable UUID logId,
+            @Valid @RequestBody DailyLogRequest request) {
+        return dailyLogs.update(projectId, logId, request);
+    }
+
+    @DeleteMapping("/daily-logs/{logId}")
+    public ResponseEntity<Void> deleteDailyLog(
+            @PathVariable UUID projectId, @PathVariable UUID logId) {
+        dailyLogs.delete(projectId, logId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // ---------------------------------------------------------------- change orders and budget
+
+    @GetMapping("/change-orders")
+    @Operation(summary = "The project's change orders, newest first")
+    public List<ChangeOrderResponse> getChangeOrders(@PathVariable UUID projectId) {
+        return changeOrders.getChangeOrders(projectId);
+    }
+
+    @PostMapping("/change-orders")
+    @Operation(summary = "Propose a change order")
+    public ResponseEntity<ChangeOrderResponse> createChangeOrder(
+            @PathVariable UUID projectId, @Valid @RequestBody ChangeOrderRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(changeOrders.create(projectId, request));
+    }
+
+    @PutMapping("/change-orders/{changeOrderId}")
+    @Operation(summary = "Edit a change order while it is proposed")
+    public ChangeOrderResponse updateChangeOrder(
+            @PathVariable UUID projectId,
+            @PathVariable UUID changeOrderId,
+            @Valid @RequestBody ChangeOrderRequest request) {
+        return changeOrders.update(projectId, changeOrderId, request);
+    }
+
+    @PostMapping("/change-orders/{changeOrderId}/decision")
+    @Operation(summary = "Approve or reject a change order (not by the person who asked)")
+    public ChangeOrderResponse decideChangeOrder(
+            @PathVariable UUID projectId,
+            @PathVariable UUID changeOrderId,
+            @Valid @RequestBody ChangeOrderDecision decision) {
+        return changeOrders.decide(projectId, changeOrderId, decision);
+    }
+
+    @PostMapping("/change-orders/{changeOrderId}/cancel")
+    @Operation(summary = "Withdraw a change order while it is proposed")
+    public ChangeOrderResponse cancelChangeOrder(
+            @PathVariable UUID projectId, @PathVariable UUID changeOrderId) {
+        return changeOrders.cancel(projectId, changeOrderId);
+    }
+
+    @GetMapping("/budget")
+    @Operation(summary = "Planned against spent, revised by the approved change orders")
+    public ProjectBudgetSummary budget(@PathVariable UUID projectId) {
+        return changeOrders.budget(projectId);
     }
 
     // ---------------------------------------------------------------- documents

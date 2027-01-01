@@ -384,6 +384,137 @@ class ProjectTasksIT extends BaseIntegrationTest {
         assertThat(refused.getStatus()).isEqualTo(400);
     }
 
+    @Test
+    void siteLogChangeOrdersAndTheBudgetTheyRevise() throws Exception {
+        Organization company = company();
+        User owner = user("Owner", company);
+        User colleague = user("Abebe", company);
+        ConstructionProject project = project(company);
+        project.setBudget(new java.math.BigDecimal("1000000"));
+        project.setPlannedEndDate(java.time.LocalDate.of(2027, 6, 30));
+        projects.save(project);
+        ConstructionPhase phase = phase(project, "Foundation");
+        phase.setBudget(new java.math.BigDecimal("400000"));
+        phase.setActualCost(new java.math.BigDecimal("450000"));
+        phases.save(phase);
+        String base = "/api/v1/construction-projects/" + project.getId();
+        String ownerToken = token(owner, company);
+        String colleagueToken = token(colleague, company);
+        String today = PlatformTime.today().toString();
+
+        // One site log a day, never for a day still to come.
+        JsonNode log =
+                json(
+                        call(
+                                post(base + "/daily-logs"),
+                                ownerToken,
+                                Map.of(
+                                        "logDate",
+                                        today,
+                                        "weather",
+                                        "RAINY",
+                                        "workersOnSite",
+                                        18,
+                                        "workDone",
+                                        "Poured the slab"),
+                                201));
+        assertThat(log.get("authorName").asText()).isEqualTo("Owner Tesfaye");
+        call(
+                post(base + "/daily-logs"),
+                colleagueToken,
+                Map.of("logDate", today, "workDone", "Again"),
+                400);
+        call(
+                post(base + "/daily-logs"),
+                ownerToken,
+                Map.of(
+                        "logDate",
+                        PlatformTime.today().plusDays(1).toString(),
+                        "workDone",
+                        "Tomorrow"),
+                400);
+        assertThat(json(call(get(base + "/daily-logs"), colleagueToken, 200))).hasSize(1);
+
+        // A change order is numbered, and approved by someone other than who asked.
+        JsonNode co =
+                json(
+                        call(
+                                post(base + "/change-orders"),
+                                ownerToken,
+                                Map.of(
+                                        "title",
+                                        "Extra basement floor",
+                                        "description",
+                                        "The client wants parking",
+                                        "reason",
+                                        "CLIENT_REQUEST",
+                                        "costImpact",
+                                        250000,
+                                        "timeImpactDays",
+                                        30,
+                                        "phaseId",
+                                        phase.getId()),
+                                201));
+        assertThat(co.get("number").asInt()).isEqualTo(1);
+        assertThat(co.get("status").asText()).isEqualTo("PROPOSED");
+        assertThat(co.get("canDecide").asBoolean()).isFalse();
+        String decide = base + "/change-orders/" + co.get("id").asText() + "/decision";
+        call(post(decide), ownerToken, Map.of("approve", true), 400);
+        JsonNode pending = json(call(get(base + "/budget"), ownerToken, 200));
+        assertThat(pending.get("pendingChanges").decimalValue()).isEqualByComparingTo("250000");
+        assertThat(pending.get("revisedBudget").decimalValue()).isEqualByComparingTo("1000000");
+        JsonNode approved =
+                json(
+                        call(
+                                post(decide),
+                                colleagueToken,
+                                Map.of("approve", true, "note", "Agreed with the client"),
+                                200));
+        assertThat(approved.get("status").asText()).isEqualTo("APPROVED");
+        assertThat(approved.get("deciderName").asText()).isEqualTo("Abebe Tesfaye");
+        // Decided is final: no second decision, no edit, no cancel.
+        call(post(decide), colleagueToken, Map.of("approve", false), 400);
+        call(post(base + "/change-orders/" + co.get("id").asText() + "/cancel"), ownerToken, 400);
+        JsonNode second =
+                json(
+                        call(
+                                post(base + "/change-orders"),
+                                colleagueToken,
+                                Map.of(
+                                        "title",
+                                        "Cheaper tiles",
+                                        "description",
+                                        "Local tiles",
+                                        "costImpact",
+                                        -20000),
+                                201));
+        assertThat(second.get("number").asInt()).isEqualTo(2);
+        call(
+                post(base + "/change-orders/" + second.get("id").asText() + "/cancel"),
+                colleagueToken,
+                200);
+
+        // The budget is revised by the approved change; the cancelled one counts for nothing.
+        JsonNode budget = json(call(get(base + "/budget"), ownerToken, 200));
+        assertThat(budget.get("originalBudget").decimalValue()).isEqualByComparingTo("1000000");
+        assertThat(budget.get("approvedChanges").decimalValue()).isEqualByComparingTo("250000");
+        assertThat(budget.get("revisedBudget").decimalValue()).isEqualByComparingTo("1250000");
+        assertThat(budget.get("spent").decimalValue()).isEqualByComparingTo("450000");
+        assertThat(budget.get("remaining").decimalValue()).isEqualByComparingTo("800000");
+        assertThat(budget.get("overBudget").asBoolean()).isFalse();
+        assertThat(budget.get("pendingChanges").decimalValue()).isEqualByComparingTo("0");
+        assertThat(budget.get("revisedEndDate").asText()).isEqualTo("2027-07-30");
+        JsonNode phaseRow = budget.get("phases").get(0);
+        // 400 000 planned + 250 000 approved for it, 450 000 spent: within its revised budget.
+        assertThat(phaseRow.get("revisedBudget").decimalValue()).isEqualByComparingTo("650000");
+        assertThat(phaseRow.get("variance").decimalValue()).isEqualByComparingTo("200000");
+        assertThat(phaseRow.get("overBudget").asBoolean()).isFalse();
+
+        Organization other = company();
+        call(get(base + "/budget"), token(user("Outsider", other), other), 404);
+        call(get(base + "/daily-logs"), token(user("Outsider2", other), other), 404);
+    }
+
     private String upload(String base, String token, String fileName, String name, String type)
             throws Exception {
         MockHttpServletResponse r =
