@@ -321,7 +321,7 @@ public class OrganizationAccountServiceImpl implements OrganizationAccountServic
             Instant expiresAt = Instant.now().plusSeconds(WELCOME_TOKEN_EXPIRY_HOURS * 3600L);
             passwordResetTokenRepository.save(
                     PasswordResetToken.builder()
-                            .token(token)
+                            .token(PasswordResetToken.fingerprint(token))
                             .userId(user.getId())
                             .expiresAt(expiresAt)
                             .build());

@@ -91,3 +91,10 @@ google:
     # it once those copies are gone.
     also-accepted-client-ids:
       - 206754264893-5a744d6jfq3h6n6hhhs3ghtita301l0l.apps.googleusercontent.com
+
+# Sign-in, registration, password reset and the public forms are capped per client in
+# production unless the server says otherwise (they were off unless .env switched them on).
+rate:
+  limit:
+    auth:
+      enabled: ${RATE_LIMIT_AUTH_ENABLED:true}

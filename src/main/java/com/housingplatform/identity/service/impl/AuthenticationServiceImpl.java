@@ -72,6 +72,13 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     @Value("${app.password-reset.expiry-hours:" + RESET_TOKEN_EXPIRY_HOURS + "}")
     private int resetTokenExpiryHours;
 
+    /**
+     * The password every seeded sponsor account starts with. An account that signs in with it is
+     * told to choose its own ({@link AuthResponse#isPasswordChangeRequired()}).
+     */
+    @Value("${app.seed.default-password:Ethiobuildconnect@expo}")
+    private String seedDefaultPassword;
+
     @Override
     public AuthResponse login(LoginRequest request) {
         // Find user by email, username, or phone number
@@ -123,6 +130,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .lastName(user.getLastName())
                 .scopes(scopes)
                 .roles(roles)
+                .passwordChangeRequired(
+                        seedDefaultPassword != null
+                                && !seedDefaultPassword.isBlank()
+                                && seedDefaultPassword.equals(request.getPassword()))
                 .build();
     }
 
@@ -669,7 +680,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         Instant expiresAt = Instant.now().plusSeconds(resetTokenExpiryHours * 3600L);
         PasswordResetToken resetToken =
                 PasswordResetToken.builder()
-                        .token(token)
+                        .token(PasswordResetToken.fingerprint(token))
                         .userId(user.getId())
                         .expiresAt(expiresAt)
                         .build();
@@ -681,9 +692,18 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     @Override
     public void resetPassword(ResetPasswordRequest request) {
         Instant now = Instant.now();
+        String raw = request.getToken().trim();
+        // A link mailed before tokens were stored as fingerprints is still in the table as it
+        // was sent; it is accepted until it expires.
         PasswordResetToken resetToken =
                 passwordResetTokenRepository
-                        .findByTokenAndUsedAtIsNullAndExpiresAtAfter(request.getToken().trim(), now)
+                        .findByTokenAndUsedAtIsNullAndExpiresAtAfter(
+                                PasswordResetToken.fingerprint(raw), now)
+                        .or(
+                                () ->
+                                        passwordResetTokenRepository
+                                                .findByTokenAndUsedAtIsNullAndExpiresAtAfter(
+                                                        raw, now))
                         .orElseThrow(
                                 () ->
                                         new BusinessException(

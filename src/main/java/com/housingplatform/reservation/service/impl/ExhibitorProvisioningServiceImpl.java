@@ -117,7 +117,7 @@ public class ExhibitorProvisioningServiceImpl implements ExhibitorProvisioningSe
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         tokens.save(
                 PasswordResetToken.builder()
-                        .token(token)
+                        .token(PasswordResetToken.fingerprint(token))
                         .userId(user.getId())
                         .expiresAt(Instant.now().plusSeconds(INVITE_HOURS * 3600L))
                         .build());

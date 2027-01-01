@@ -29,4 +29,10 @@ public class AuthResponse {
      * prompting returning buyers.
      */
     private boolean newUser;
+
+    /**
+     * True when the account signed in with the password every seeded sponsor account starts with.
+     * The website and the app then send the user to choose their own before anything else.
+     */
+    private boolean passwordChangeRequired;
 }
