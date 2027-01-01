@@ -13,6 +13,7 @@ import lombok.Data;
 public class ProjectTaskResponse {
     private UUID id;
     private UUID projectId;
+    private String projectName;
     private UUID phaseId;
     private String phaseName;
     private String name;
@@ -28,6 +29,8 @@ public class ProjectTaskResponse {
     private BigDecimal actualHours;
     private Integer completionPercentage;
     private String notes;
+    private UUID parentTaskId;
+    private String parentTaskName;
 
     /** Past its due date and not completed or cancelled, by the platform's today. */
     private boolean overdue;

@@ -3,6 +3,7 @@ package com.housingplatform.construction;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -30,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -161,9 +163,268 @@ class ProjectTasksIT extends BaseIntegrationTest {
         // And they can be added back.
         call(post(base + "/team"), ownerToken, Map.of("userId", colleague.getId()), 201);
 
-        JsonNode choices = json(call(get(base + "/tasks/choices"), ownerToken, 200));
-        assertThat(choices.get("statuses").toString()).contains("COMPLETED", "BLOCKED");
+        JsonNode choices = json(call(get(base + "/choices"), ownerToken, 200));
+        assertThat(choices.get("taskStatuses").toString()).contains("COMPLETED", "BLOCKED");
         assertThat(choices.get("teamRoles").toString()).contains("FOREMAN");
+        assertThat(choices.get("issueTypes").toString()).contains("RISK");
+        assertThat(choices.get("documentTypes").toString()).contains("PERMIT");
+    }
+
+    @Test
+    void subTasksRollUpIntoThePhaseAndMyTasksListsMine() throws Exception {
+        Organization company = company();
+        User owner = user("Owner", company);
+        User colleague = user("Abebe", company);
+        ConstructionProject project = project(company);
+        ConstructionPhase phase = phase(project, "Foundation");
+        String base = "/api/v1/construction-projects/" + project.getId();
+        String ownerToken = token(owner, company);
+        call(post(base + "/team"), ownerToken, Map.of("userId", colleague.getId()), 201);
+
+        JsonNode main =
+                json(
+                        call(
+                                post(base + "/tasks"),
+                                ownerToken,
+                                Map.of("phaseId", phase.getId(), "name", "Slab"),
+                                201));
+        JsonNode sub =
+                json(
+                        call(
+                                post(base + "/tasks"),
+                                ownerToken,
+                                Map.of(
+                                        "phaseId", phase.getId(),
+                                        "name", "Rebar",
+                                        "parentTaskId", main.get("id").asText(),
+                                        "assignedTo", colleague.getId()),
+                                201));
+        assertThat(sub.get("parentTaskName").asText()).isEqualTo("Slab");
+        // One level only: a sub-task has no sub-tasks, and a task is not part of itself.
+        call(
+                post(base + "/tasks"),
+                ownerToken,
+                Map.of(
+                        "phaseId",
+                        phase.getId(),
+                        "name",
+                        "Tie wire",
+                        "parentTaskId",
+                        sub.get("id").asText()),
+                400);
+        call(
+                put(base + "/tasks/" + main.get("id").asText()),
+                ownerToken,
+                Map.of(
+                        "phaseId",
+                        phase.getId(),
+                        "name",
+                        "Slab",
+                        "parentTaskId",
+                        main.get("id").asText()),
+                400);
+
+        // The phase is as far as its tasks: one of two done is 50%, and it is under way.
+        call(
+                put(base + "/tasks/" + sub.get("id").asText() + "/status")
+                        .param("status", "COMPLETED"),
+                ownerToken,
+                200);
+        ConstructionPhase rolled = phases.findById(phase.getId()).orElseThrow();
+        assertThat(rolled.getCompletionPercentage()).isEqualTo(50);
+        assertThat(rolled.getStatus()).isEqualTo(ConstructionPhase.PhaseStatus.IN_PROGRESS);
+        call(
+                put(base + "/tasks/" + main.get("id").asText() + "/status")
+                        .param("status", "COMPLETED"),
+                ownerToken,
+                200);
+        assertThat(phases.findById(phase.getId()).orElseThrow().getStatus())
+                .isEqualTo(ConstructionPhase.PhaseStatus.COMPLETED);
+
+        // The colleague's own list holds the task given to them, with its project.
+        JsonNode mine =
+                json(call(get("/api/v1/construction-tasks/mine"), token(colleague, company), 200));
+        assertThat(mine).hasSize(1);
+        assertThat(mine.get(0).get("name").asText()).isEqualTo("Rebar");
+        assertThat(mine.get(0).get("projectName").asText()).isEqualTo("Bole tower");
+
+        // Deleting the main task takes its sub-task with it.
+        call(delete(base + "/tasks/" + main.get("id").asText()), ownerToken, 204);
+        assertThat(json(call(get(base + "/tasks"), ownerToken, 200))).isEmpty();
+    }
+
+    @Test
+    void milestonesIssuesAndDocumentsOfAProject() throws Exception {
+        Organization company = company();
+        User owner = user("Owner", company);
+        User colleague = user("Abebe", company);
+        ConstructionProject project = project(company);
+        ConstructionPhase phase = phase(project, "Foundation");
+        String base = "/api/v1/construction-projects/" + project.getId();
+        String ownerToken = token(owner, company);
+        call(post(base + "/team"), ownerToken, Map.of("userId", colleague.getId()), 201);
+        String yesterday = PlatformTime.today().minusDays(1).toString();
+
+        // A milestone past its date is overdue until achieved; achieving it dates it.
+        JsonNode m =
+                json(
+                        call(
+                                post(base + "/milestones"),
+                                ownerToken,
+                                Map.of(
+                                        "name",
+                                        "Foundation done",
+                                        "targetDate",
+                                        yesterday,
+                                        "critical",
+                                        true,
+                                        "phaseId",
+                                        phase.getId()),
+                                201));
+        assertThat(m.get("overdue").asBoolean()).isTrue();
+        assertThat(m.get("critical").asBoolean()).isTrue();
+        JsonNode achieved =
+                json(
+                        call(
+                                put(base + "/milestones/" + m.get("id").asText()),
+                                ownerToken,
+                                Map.of(
+                                        "name",
+                                        "Foundation done",
+                                        "targetDate",
+                                        yesterday,
+                                        "status",
+                                        "ACHIEVED"),
+                                200));
+        assertThat(achieved.get("overdue").asBoolean()).isFalse();
+        assertThat(achieved.get("actualDate").asText()).isEqualTo(PlatformTime.today().toString());
+        call(post(base + "/milestones"), ownerToken, Map.of("name", "No date"), 400);
+
+        // An issue is reported by the caller, given to a team member, and dated when resolved.
+        JsonNode issue =
+                json(
+                        call(
+                                post(base + "/issues"),
+                                ownerToken,
+                                Map.of(
+                                        "title", "Cement delivery late",
+                                        "description", "The supplier moved the date",
+                                        "type", "RISK",
+                                        "severity", "HIGH",
+                                        "assignedTo", colleague.getId(),
+                                        "dueDate", yesterday),
+                                201));
+        assertThat(issue.get("reporterName").asText()).isEqualTo("Owner Tesfaye");
+        assertThat(issue.get("assigneeName").asText()).isEqualTo("Abebe Tesfaye");
+        assertThat(issue.get("overdue").asBoolean()).isTrue();
+        JsonNode resolved =
+                json(
+                        call(
+                                put(base + "/issues/" + issue.get("id").asText()),
+                                ownerToken,
+                                Map.of(
+                                        "title", "Cement delivery late",
+                                        "description", "The supplier moved the date",
+                                        "status", "RESOLVED",
+                                        "resolution", "Another supplier"),
+                                200));
+        assertThat(resolved.get("resolvedDate").asText())
+                .isEqualTo(PlatformTime.today().toString());
+        assertThat(resolved.get("overdue").asBoolean()).isFalse();
+        call(
+                post(base + "/issues"),
+                ownerToken,
+                Map.of(
+                        "title",
+                        "Outsider",
+                        "description",
+                        "x",
+                        "assignedTo",
+                        user("Outside", company()).getId()),
+                400);
+
+        // A document is private: stored, read back through the project, and a second upload with
+        // the same name is its next version.
+        String first = upload(base, ownerToken, "permit.pdf", "Building permit", "PERMIT");
+        String second = upload(base, ownerToken, "permit-v2.pdf", "Building permit", "PERMIT");
+        JsonNode docs = json(call(get(base + "/documents"), ownerToken, 200));
+        assertThat(docs).hasSize(2);
+        assertThat(docs.get(0).get("id").asText()).isEqualTo(second);
+        assertThat(docs.get(0).get("versionNumber").asInt()).isEqualTo(2);
+        assertThat(docs.get(0).get("latest").asBoolean()).isTrue();
+        assertThat(docs.get(1).get("latest").asBoolean()).isFalse();
+        MockHttpServletResponse file =
+                call(get(base + "/documents/" + second + "/file"), ownerToken, 200);
+        assertThat(file.getContentAsByteArray()).containsExactly(1, 2, 3);
+        assertThat(file.getContentType()).isEqualTo("application/pdf");
+        Organization other = company();
+        call(
+                get(base + "/documents/" + second + "/file"),
+                token(user("Outsider", other), other),
+                404);
+        // Deleting the latest makes the one before it the latest again.
+        call(delete(base + "/documents/" + second), ownerToken, 204);
+        JsonNode left = json(call(get(base + "/documents"), ownerToken, 200));
+        assertThat(left).hasSize(1);
+        assertThat(left.get(0).get("latest").asBoolean()).isTrue();
+        call(delete(base + "/documents/" + first), ownerToken, 204);
+        // A program is not a document.
+        MockHttpServletResponse refused =
+                mockMvc.perform(
+                                multipart(base + "/documents")
+                                        .file(
+                                                new MockMultipartFile(
+                                                        "file",
+                                                        "run.exe",
+                                                        "application/x-msdownload",
+                                                        new byte[] {1}))
+                                        .header("Authorization", "Bearer " + ownerToken))
+                        .andReturn()
+                        .getResponse();
+        assertThat(refused.getStatus()).isEqualTo(400);
+    }
+
+    private String upload(String base, String token, String fileName, String name, String type)
+            throws Exception {
+        MockHttpServletResponse r =
+                mockMvc.perform(
+                                multipart(base + "/documents")
+                                        .file(
+                                                new MockMultipartFile(
+                                                        "file",
+                                                        fileName,
+                                                        "application/pdf",
+                                                        new byte[] {1, 2, 3}))
+                                        .param("name", name)
+                                        .param("documentType", type)
+                                        .header("Authorization", "Bearer " + token))
+                        .andReturn()
+                        .getResponse();
+        assertThat(r.getStatus()).as(r.getContentAsString()).isEqualTo(201);
+        return json(r).get("id").asText();
+    }
+
+    private ConstructionProject project(Organization company) {
+        return projects.save(
+                ConstructionProject.builder()
+                        .name("Bole tower")
+                        .realEstateCompanyId(company.getId())
+                        .status(ConstructionProject.ProjectStatus.IN_PROGRESS)
+                        .type(ConstructionProject.ProjectType.NEW_CONSTRUCTION)
+                        .currency(com.housingplatform.shared.domain.Currency.ETB)
+                        .build());
+    }
+
+    private ConstructionPhase phase(ConstructionProject project, String name) {
+        return phases.save(
+                ConstructionPhase.builder()
+                        .project(project)
+                        .name(name)
+                        .status(ConstructionPhase.PhaseStatus.NOT_STARTED)
+                        .type(ConstructionPhase.PhaseType.FOUNDATION)
+                        .completionPercentage(0)
+                        .sequence(1)
+                        .build());
     }
 
     private Organization company() {

@@ -16,6 +16,10 @@ public interface ProjectDocumentRepository extends JpaRepository<ProjectDocument
     List<ProjectDocument> findLatestDocumentsByProjectId(@Param("projectId") UUID projectId);
 
     @Query(
+            "SELECT d FROM ProjectDocument d WHERE d.project.id = :projectId ORDER BY d.name ASC, d.versionNumber DESC")
+    List<ProjectDocument> findAllVersionsByProjectId(@Param("projectId") UUID projectId);
+
+    @Query(
             "SELECT d FROM ProjectDocument d WHERE d.phase.id = :phaseId AND d.isLatest = true ORDER BY d.uploadedAt DESC")
     List<ProjectDocument> findLatestDocumentsByPhaseId(@Param("phaseId") UUID phaseId);
 

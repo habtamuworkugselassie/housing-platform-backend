@@ -46,4 +46,7 @@ public class ProjectTaskRequest {
     private Integer completionPercentage;
 
     private String notes;
+
+    /** The main task this one is part of (one level: a sub-task has no sub-tasks). */
+    private UUID parentTaskId;
 }

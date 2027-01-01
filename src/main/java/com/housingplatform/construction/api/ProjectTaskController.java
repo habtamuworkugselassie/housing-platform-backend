@@ -1,7 +1,6 @@
 package com.housingplatform.construction.api;
 
 import com.housingplatform.construction.domain.ProjectTask;
-import com.housingplatform.construction.dto.ProjectTaskChoices;
 import com.housingplatform.construction.dto.ProjectTaskRequest;
 import com.housingplatform.construction.dto.ProjectTaskResponse;
 import com.housingplatform.construction.service.ProjectTaskService;
@@ -31,12 +30,6 @@ public class ProjectTaskController {
         return taskService.getTasks(projectId);
     }
 
-    @GetMapping("/choices")
-    @Operation(summary = "The statuses, priorities and team roles a form offers")
-    public ProjectTaskChoices choices(@PathVariable UUID projectId) {
-        return taskService.choices();
-    }
-
     @PostMapping
     @Operation(summary = "Add a task to a phase")
     public ResponseEntity<ProjectTaskResponse> createTask(
@@ -64,7 +57,7 @@ public class ProjectTaskController {
     }
 
     @DeleteMapping("/{taskId}")
-    @Operation(summary = "Delete a task")
+    @Operation(summary = "Delete a task and its sub-tasks")
     public ResponseEntity<Void> deleteTask(
             @PathVariable UUID projectId, @PathVariable UUID taskId) {
         taskService.deleteTask(projectId, taskId);
