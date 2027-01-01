@@ -48,6 +48,10 @@ class SuperAdminTierTest {
     @Mock private VerificationService verificationService;
     @Mock private TokenBlacklistService tokenBlacklistService;
 
+    @org.mockito.Spy
+    private com.housingplatform.identity.service.StartingPassword startingPassword =
+            new com.housingplatform.identity.service.StartingPassword("Starting@pass1");
+
     @InjectMocks private AuthenticationServiceImpl authenticationService;
 
     private User userWithRoles(User.UserRole... roles) {

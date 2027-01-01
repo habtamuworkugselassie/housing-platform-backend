@@ -5,6 +5,7 @@ import com.housingplatform.shared.security.CustomJwtAuthenticationConverter;
 import com.housingplatform.shared.security.InternalJwtDecoder;
 import com.housingplatform.shared.security.JwtExceptionHandlerFilter;
 import com.housingplatform.shared.security.PendingMembershipFilter;
+import com.housingplatform.shared.security.PublicAuthEndpoints;
 import com.housingplatform.shared.security.RateLimitingFilter;
 import com.housingplatform.shared.security.ScopeAuthorizationFilter;
 import com.housingplatform.shared.service.TokenBlacklistService;
@@ -58,21 +59,29 @@ public class OAuth2ResourceServerConfig {
     private String jwtIssuer;
 
     @Value(
-            "${app.cors.allowed-origin-patterns:http://localhost:3000,http://127.0.0.1:3000,http://209.38.204.219*,https://ethiobuildconnect.et,https://www.ethiobuildconnect.et}")
+            "${app.cors.allowed-origin-patterns:http://localhost:3000,http://127.0.0.1:3000,http://209.38.204.219,http://209.38.204.219:[*],https://ethiobuildconnect.et,https://www.ethiobuildconnect.et}")
     private String allowedOriginPatterns;
 
     private final ScopeAuthorizationFilter scopeAuthorizationFilter;
     private final PendingMembershipFilter pendingMembershipFilter;
+    private final com.housingplatform.shared.security.PasswordChangeRequiredFilter
+            passwordChangeRequiredFilter;
     private final TokenBlacklistService tokenBlacklistService;
+    private final PublicAuthEndpoints publicAuthEndpoints;
 
     private RateLimitingFilter rateLimitingFilter;
 
     public OAuth2ResourceServerConfig(
             ScopeAuthorizationFilter scopeAuthorizationFilter,
             PendingMembershipFilter pendingMembershipFilter,
-            TokenBlacklistService tokenBlacklistService) {
+            com.housingplatform.shared.security.PasswordChangeRequiredFilter
+                    passwordChangeRequiredFilter,
+            TokenBlacklistService tokenBlacklistService,
+            PublicAuthEndpoints publicAuthEndpoints) {
+        this.publicAuthEndpoints = publicAuthEndpoints;
         this.scopeAuthorizationFilter = scopeAuthorizationFilter;
         this.pendingMembershipFilter = pendingMembershipFilter;
+        this.passwordChangeRequiredFilter = passwordChangeRequiredFilter;
         this.tokenBlacklistService = tokenBlacklistService;
     }
 
@@ -94,10 +103,11 @@ public class OAuth2ResourceServerConfig {
                             if (path.equals("/") || path.isEmpty()) {
                                 return true;
                             }
-                            // Public auth endpoints
-                            if (path.equals("/api/v1/auth/register")
-                                    || path.equals("/api/v1/auth/login")
-                                    || path.equals("/api/v1/auth/refresh")) {
+                            // Sign-in, registration, password reset, logout: the auth
+                            // addresses whose handler is open to visitors. They must answer
+                            // a caller with an expired or malformed token, so no token is
+                            // read here.
+                            if (publicAuthEndpoints.matches(request)) {
                                 return true;
                             }
                             // Swagger/API docs
@@ -125,11 +135,6 @@ public class OAuth2ResourceServerConfig {
                             }
                             // Sponsored organizations for landing page carousel
                             if (path.equals("/api/v1/sponsorships/sponsored-organizations")) {
-                                return true;
-                            }
-                            // Logout — intentionally public so the frontend can always call it
-                            // even with an invalid/expired token
-                            if (path.equals("/api/v1/auth/logout")) {
                                 return true;
                             }
                             // First property media for organization (sponsor carousel fallback)
@@ -182,11 +187,10 @@ public class OAuth2ResourceServerConfig {
                                     || path.equals("/error")) {
                                 return false;
                             }
-                            // Exclude public auth endpoints AND logout (it's in the public chain).
-                            // choose-role is the one auth endpoint that needs the signed-in user:
-                            // excluded, its token was never read and every call failed.
-                            if (path.startsWith("/api/v1/auth")
-                                    && !path.equals("/api/v1/auth/choose-role")) {
+                            // The auth addresses open to visitors are in the public chain.
+                            // Any other address under /api/v1/auth is handled here like the
+                            // rest of the API: its token is read and its policy applies.
+                            if (publicAuthEndpoints.matches(request)) {
                                 return false;
                             }
                             // Exclude property image file endpoints (public access for viewing)
@@ -417,7 +421,8 @@ public class OAuth2ResourceServerConfig {
                 .addFilterAfter(scopeAuthorizationFilter, BearerTokenAuthenticationFilter.class)
                 // After scope authorization: a user waiting for a company to approve their join
                 // request may read but not write anything.
-                .addFilterAfter(pendingMembershipFilter, ScopeAuthorizationFilter.class);
+                .addFilterAfter(pendingMembershipFilter, ScopeAuthorizationFilter.class)
+                .addFilterAfter(passwordChangeRequiredFilter, ScopeAuthorizationFilter.class);
         // Add rate limiting filter only if it's enabled
         if (rateLimitingFilter != null) {
             http.addFilterBefore(rateLimitingFilter, BearerTokenAuthenticationFilter.class);

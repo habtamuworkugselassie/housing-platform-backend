@@ -84,11 +84,9 @@ public class ScopeAuthorizationFilter extends OncePerRequestFilter {
 
         String path = request.getRequestURI();
 
-        // Handled by the public security filter chain, which has no resource server attached.
-        // choose-role is the exception (OAuth2ResourceServerConfig sends it through the main
-        // chain): it needs the signed-in user, so a visitor must get 401 here, not reach it.
-        if ((path.startsWith("/api/v1/auth") && !path.equals("/api/v1/auth/choose-role"))
-                || path.startsWith("/swagger-ui")
+        // Nothing under /api/v1/auth is skipped: an address there is open only because its
+        // handler says UNSECURED, like any other (see PublicAuthEndpoints).
+        if (path.startsWith("/swagger-ui")
                 || path.startsWith("/api-docs")
                 || path.startsWith("/v3/api-docs")
                 || path.startsWith("/actuator/health")

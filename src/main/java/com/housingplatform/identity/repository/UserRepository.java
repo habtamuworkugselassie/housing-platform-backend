@@ -23,6 +23,9 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
 
     boolean existsByEmail(String email);
 
+    /** Whether this account is held to the password change (see {@code StartingPassword}). */
+    boolean existsByIdAndMustChangePasswordTrue(UUID id);
+
     boolean existsByPhoneNumber(String phoneNumber);
 
     @Query(
