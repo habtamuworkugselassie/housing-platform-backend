@@ -64,6 +64,8 @@ public class OAuth2ResourceServerConfig {
 
     private final ScopeAuthorizationFilter scopeAuthorizationFilter;
     private final PendingMembershipFilter pendingMembershipFilter;
+    private final com.housingplatform.shared.security.PasswordChangeRequiredFilter
+            passwordChangeRequiredFilter;
     private final TokenBlacklistService tokenBlacklistService;
     private final PublicAuthEndpoints publicAuthEndpoints;
 
@@ -72,11 +74,14 @@ public class OAuth2ResourceServerConfig {
     public OAuth2ResourceServerConfig(
             ScopeAuthorizationFilter scopeAuthorizationFilter,
             PendingMembershipFilter pendingMembershipFilter,
+            com.housingplatform.shared.security.PasswordChangeRequiredFilter
+                    passwordChangeRequiredFilter,
             TokenBlacklistService tokenBlacklistService,
             PublicAuthEndpoints publicAuthEndpoints) {
         this.publicAuthEndpoints = publicAuthEndpoints;
         this.scopeAuthorizationFilter = scopeAuthorizationFilter;
         this.pendingMembershipFilter = pendingMembershipFilter;
+        this.passwordChangeRequiredFilter = passwordChangeRequiredFilter;
         this.tokenBlacklistService = tokenBlacklistService;
     }
 
@@ -416,7 +421,8 @@ public class OAuth2ResourceServerConfig {
                 .addFilterAfter(scopeAuthorizationFilter, BearerTokenAuthenticationFilter.class)
                 // After scope authorization: a user waiting for a company to approve their join
                 // request may read but not write anything.
-                .addFilterAfter(pendingMembershipFilter, ScopeAuthorizationFilter.class);
+                .addFilterAfter(pendingMembershipFilter, ScopeAuthorizationFilter.class)
+                .addFilterAfter(passwordChangeRequiredFilter, ScopeAuthorizationFilter.class);
         // Add rate limiting filter only if it's enabled
         if (rateLimitingFilter != null) {
             http.addFilterBefore(rateLimitingFilter, BearerTokenAuthenticationFilter.class);

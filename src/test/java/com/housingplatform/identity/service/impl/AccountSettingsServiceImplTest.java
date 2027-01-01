@@ -36,6 +36,10 @@ class AccountSettingsServiceImplTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private UserMapper userMapper;
 
+    @org.mockito.Spy
+    private com.housingplatform.identity.service.StartingPassword startingPassword =
+            new com.housingplatform.identity.service.StartingPassword("Starting@pass1");
+
     @InjectMocks private AccountSettingsServiceImpl service;
 
     private final UUID userId = UUID.randomUUID();

@@ -25,6 +25,7 @@ public class AccountSettingsServiceImpl implements AccountSettingsService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
+    private final com.housingplatform.identity.service.StartingPassword startingPassword;
 
     @Override
     public UserResponse changePassword(UUID userId, ChangePasswordRequest request) {
@@ -37,8 +38,12 @@ public class AccountSettingsServiceImpl implements AccountSettingsService {
                 throw new BusinessException("Your current password is not correct");
             }
         }
+        if (startingPassword.is(request.getNewPassword())) {
+            throw new BusinessException("Choose a password of your own, not the starting one");
+        }
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         user.setPasswordSet(true);
+        user.setMustChangePassword(false);
         return userMapper.toResponse(userRepository.save(user));
     }
 

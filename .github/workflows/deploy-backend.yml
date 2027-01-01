@@ -153,8 +153,8 @@ jobs:
     #   CONTENT_TRANSLATION_MODEL, CONTENT_TRANSLATION_API_BASE_URL — optional overrides of those
     #   The three SUPPORT_CHAT_* and CONTENT_TRANSLATION_MODEL are read from Secrets, or else from
     #   Variables of the same name. Keep the key itself under Secrets: a variable is shown in logs.
-    #   CHAPA_SECRET_KEY / CHAPA_WEBHOOK_SECRET — optional while testing (application.yml has test
-    #     defaults); required with fresh values before going live
+    #   CHAPA_SECRET_KEY / CHAPA_WEBHOOK_SECRET — required to take payments through Chapa:
+    #     application.yml holds no key. Unset, Chapa is not offered and its notices are refused
     #   CHAPA_BASE_URL — optional; defaults to https://api.chapa.global/v1 (application.yml)
     #   PUBLIC_API_BASE_URL — public URL of this API, used for Chapa's callback_url
     # DOCKERHUB_USERNAME / DOCKERHUB_TOKEN are no longer used and can be deleted.
@@ -210,8 +210,8 @@ jobs:
             for v in SUPPORT_CHAT_API_BASE_URL SUPPORT_CHAT_API_KEY SUPPORT_CHAT_MODEL CONTENT_TRANSLATION_MODEL CONTENT_TRANSLATION_API_BASE_URL CONTENT_TRANSLATION_API_KEY SUPPORT_CHAT_REVEAL_KEY; do
               if [ -n "${!v:-}" ]; then export "$v"; else unset "$v"; fi
             done
-            # Chapa: export only when the GitHub secret is set. An empty value would override the
-            # defaults in application.yml, so unset secrets are left unset instead.
+            # Chapa: export only when the GitHub secret is set, so an unset secret leaves the
+            # value in deploy/.env (if any) in force. application.yml holds no key.
             for v in CHAPA_SECRET_KEY CHAPA_WEBHOOK_SECRET CHAPA_BASE_URL PUBLIC_API_BASE_URL; do
               if [ -n "${!v:-}" ]; then export "$v"; else unset "$v"; fi
             done

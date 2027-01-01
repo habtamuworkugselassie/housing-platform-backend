@@ -57,6 +57,11 @@ x-backend: &backend
     CONTENT_TRANSLATION_MODEL:
     CONTENT_TRANSLATION_API_BASE_URL:
     CONTENT_TRANSLATION_API_KEY:
+    # Chapa: the deploy exports these from the GitHub secrets; without these lines they never
+    # reached the app. application.yml holds no key, so unset means Chapa is not offered.
+    CHAPA_SECRET_KEY:
+    CHAPA_WEBHOOK_SECRET:
+    CHAPA_BASE_URL:
     UPLOAD_DIR: /var/lib/housing-platform/uploads
     # Sized for a 2 GB droplet that also hosts another stack: the app idles around
     # 300 MB, so a 512 MB heap ceiling and a small initial heap keep two slots (a

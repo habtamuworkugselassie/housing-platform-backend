@@ -50,6 +50,15 @@ public class User extends BaseAuditEntity {
     private Boolean passwordSet;
 
     /**
+     * Set when the account signed in with the starting password every seeded company account is
+     * given ({@code StartingPassword}); cleared when it chooses its own. While set, {@code
+     * PasswordChangeRequiredFilter} refuses everything but the password change.
+     */
+    @Column(name = "must_change_password", nullable = false)
+    @Builder.Default
+    private boolean mustChangePassword = false;
+
+    /**
      * Method preselected at checkout. Chapa hosts the payment, so no card or wallet data is kept.
      */
     @Enumerated(EnumType.STRING)

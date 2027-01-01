@@ -68,16 +68,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final AppleIdTokenVerifier appleIdTokenVerifier;
     private final AppleTokenService appleTokenService;
     private final TokenBlacklistService tokenBlacklistService;
+    private final com.housingplatform.identity.service.StartingPassword startingPassword;
 
     @Value("${app.password-reset.expiry-hours:" + RESET_TOKEN_EXPIRY_HOURS + "}")
     private int resetTokenExpiryHours;
-
-    /**
-     * The password every seeded sponsor account starts with. An account that signs in with it is
-     * told to choose its own ({@link AuthResponse#isPasswordChangeRequired()}).
-     */
-    @Value("${app.seed.default-password:Ethiobuildconnect@expo}")
-    private String seedDefaultPassword;
 
     @Override
     public AuthResponse login(LoginRequest request) {
@@ -92,8 +86,13 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new BusinessException("Invalid credentials");
         }
-        if (!Boolean.TRUE.equals(user.getPasswordSet())) {
+        // The shared starting password only opens the way to choosing another: the account is
+        // held to the password change (PasswordChangeRequiredFilter) until it has its own.
+        boolean onStartingPassword = startingPassword.is(request.getPassword());
+        if (!Boolean.TRUE.equals(user.getPasswordSet())
+                || user.isMustChangePassword() != onStartingPassword) {
             user.setPasswordSet(true); // signed in with one, so the account has a password
+            user.setMustChangePassword(onStartingPassword);
             userRepository.save(user);
         }
 
@@ -130,10 +129,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .lastName(user.getLastName())
                 .scopes(scopes)
                 .roles(roles)
-                .passwordChangeRequired(
-                        seedDefaultPassword != null
-                                && !seedDefaultPassword.isBlank()
-                                && seedDefaultPassword.equals(request.getPassword()))
+                .passwordChangeRequired(user.isMustChangePassword())
                 .build();
     }
 
@@ -714,8 +710,12 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                         .findById(resetToken.getUserId())
                         .orElseThrow(() -> new BusinessException("User not found"));
 
+        if (startingPassword.is(request.getNewPassword())) {
+            throw new BusinessException("Choose a password of your own, not the starting one");
+        }
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         user.setPasswordSet(true);
+        user.setMustChangePassword(false);
         if (user.getStatus() == User.UserStatus.PENDING_VERIFICATION) {
             user.setStatus(User.UserStatus.ACTIVE);
         }
