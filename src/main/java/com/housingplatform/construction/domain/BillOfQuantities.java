@@ -44,6 +44,26 @@ public class BillOfQuantities extends BaseAuditEntity {
     @Builder.Default
     private List<BoQItem> items = new ArrayList<>();
 
+    /** Added on top of the lines, as a percentage of their total. Empty is none. */
+    @Column(name = "overhead_percent", precision = 5, scale = 2)
+    private BigDecimal overheadPercent;
+
+    @Column(name = "profit_percent", precision = 5, scale = 2)
+    private BigDecimal profitPercent;
+
+    @Column(name = "contingency_percent", precision = 5, scale = 2)
+    private BigDecimal contingencyPercent;
+
+    /** Who wrote the bill as it stands; someone else approves it. */
+    @Column(name = "prepared_by")
+    private UUID preparedBy;
+
+    @Column(name = "approved_by")
+    private UUID approvedBy;
+
+    @Column(name = "approved_at")
+    private java.time.LocalDateTime approvedAt;
+
     public enum BoQStatus {
         DRAFT,
         APPROVED,

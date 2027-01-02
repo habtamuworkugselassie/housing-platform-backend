@@ -1,7 +1,7 @@
 # From a site design to a bill of quantities and a work plan
 
-Status: **design, not built.** Written 2027-01-02 on `feat/construction-tasks`, for the owner to
-decide the open questions (section 11) before any code is written.
+Status: **step 1 built** (section 10), the rest is design. Written 2027-01-02 on
+`feat/construction-tasks`; the open questions (section 11) still wait for the owner.
 
 ## 1. What this is for
 
@@ -146,8 +146,9 @@ compare with a contractor's price:
 - **equipment**: hours or days per unit, times the rate;
 - **subcontract**: a price per unit when the work is let out.
 
-On top of the total: overhead %, profit %, contingency % and VAT. These are settings of the BoQ,
-with defaults from the company; VAT comes from a platform setting, not from code.
+On top of the total: overhead %, profit % and contingency %, settings of the BoQ. **No VAT is added:**
+the marketplace prices the lines are taken from already include VAT (`MarketListingService.normalisedPrice`),
+so adding it again would count it twice.
 
 The summary shows the cost by section, by phase and by part (material, labour, equipment,
 subcontract).
@@ -221,10 +222,9 @@ project and follow `ConstructionAccessGuard`.
 | `design_takeoffs` | Document and version, way in (`MODEL`, `TEMPLATE`, `AI_ASSISTED`), state (`QUEUED`, `RUNNING`, `READY`, `FAILED`), the typed figures (JSON), template used, error, who and when. |
 | `takeoff_quantities` | One quantity read or computed: category (wall, slab, column…), description, unit, quantity, source reference (IFC element id or template rule), how sure (`MODEL`, `FORMULA`, `AI_PROPOSED`). |
 | `boq_templates`, `boq_template_sections`, `boq_template_rules` | The company's or the platform's templates. A rule has a section, an item, a unit, a quantity formula over the typed figures or a takeoff category, a phase type, a recipe and its place in the order of work. An admin edits platform templates under `/api/v1/admin/boq-templates` (a controller in `admin.api`). A company copies one and edits its own. |
-| `boq_sections` | A BoQ's sections, with number and name. |
-| `boq_items` (changed) | Adds section, item number, kind, phase, source, takeoff quantity, design document version and wastage %. |
-| `boq_rate_components` | A line's cost parts: kind (material, labour, equipment, subcontract), description, quantity per unit, unit, rate, and an optional material or listing. |
-| `bills_of_quantities` (changed) | Adds the design document and version, overhead, profit and contingency percentages, who approved it and when. |
+| `boq_items` (changed; built in V136) | Adds section (a name on the line; the sections' order is the order they first appear, so no table of its own), item number, kind, phase and wastage %. Later: source, takeoff quantity and design document version. |
+| `boq_rate_components` (built in V136) | A line's cost parts: kind (material, labour, equipment, subcontract), description, quantity per unit, unit, rate, and an optional material or listing. |
+| `bills_of_quantities` (changed; built in V136) | Adds overhead, profit and contingency percentages, who prepared it as it stands, who approved it and when. Later: the design document and version. |
 | `project_task_boq_items` | Which BoQ lines a task delivers. |
 | `project_task_dependencies` | Predecessor, successor, type (finish-to-start first) and lag in days. |
 | `project_tasks` (changed) | Adds kind: work or inspection. |
@@ -275,7 +275,7 @@ The existing `/api/v1/bills-of-quantities` and `from-boq` stay as they are.
 
 | Step | Gives | Needs |
 |---|---|---|
-| 1 | BoQ sections, item numbers, kinds, phase link, rate breakdown, cost summary; BoQ approval by a second person; the budget reads the approved BoQ. | Nothing new. |
+| 1 (**built**) | BoQ sections, item numbers, kinds, phase link, rate breakdown, cost summary; BoQ approval by a second person; the approved BoQ sets the phases' budgets. Website editor and summary; app read and approve. | Nothing new. |
 | 2 | Templates (admin and company) and the figures form: a first BoQ from any design. | A first template from a quantity surveyor (open question 2). |
 | 3 | Plan the work from the BoQ: phases, tasks, estimated hours, milestones, inspections, dependencies; the schedule view draws the dependencies. | Step 1. |
 | 4 | Material schedule, needed-by dates, procurement list; ordering adds wastage. | Steps 1 to 3. |

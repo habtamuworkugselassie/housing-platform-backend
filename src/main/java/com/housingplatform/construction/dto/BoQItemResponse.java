@@ -1,6 +1,8 @@
 package com.housingplatform.construction.dto;
 
+import com.housingplatform.construction.domain.BoQItem;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,6 +25,13 @@ public class BoQItemResponse {
     private UUID listingId;
     private UUID categoryId;
     private Integer sequence;
+    private String section;
+    private String itemNumber;
+    private BoQItem.Kind kind;
+    private UUID phaseId;
+    private String phaseName;
+    private BigDecimal wastagePercent;
+    private List<BoqRateComponentResponse> components;
 
     // Catalogue snapshot, filled when the line is linked to a listing.
     private String listingTitle;

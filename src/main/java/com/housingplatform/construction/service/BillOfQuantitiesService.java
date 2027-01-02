@@ -15,4 +15,10 @@ public interface BillOfQuantitiesService {
     BillOfQuantitiesResponse updateBoQ(UUID id, BillOfQuantitiesRequest request);
 
     void deleteBoQ(UUID id);
+
+    /**
+     * Approves a draft (someone other than who prepared it); its lines then set the phases'
+     * budgets.
+     */
+    BillOfQuantitiesResponse approve(UUID id);
 }

@@ -1,5 +1,7 @@
 package com.housingplatform.construction.dto;
 
+import com.housingplatform.construction.domain.BoQItem;
+import com.housingplatform.construction.domain.BoqRateComponent;
 import com.housingplatform.construction.domain.ConstructionChangeOrder;
 import com.housingplatform.construction.domain.ConstructionDailyLog;
 import com.housingplatform.construction.domain.ProjectDocument;
@@ -25,7 +27,9 @@ public record ProjectWorkChoices(
         List<String> documentTypes,
         List<String> weatherConditions,
         List<String> changeOrderStatuses,
-        List<String> changeOrderReasons) {
+        List<String> changeOrderReasons,
+        List<String> boqItemKinds,
+        List<String> boqCostKinds) {
 
     public static ProjectWorkChoices current() {
         return new ProjectWorkChoices(
@@ -39,7 +43,9 @@ public record ProjectWorkChoices(
                 names(ProjectDocument.DocumentType.values()),
                 names(ConstructionDailyLog.Weather.values()),
                 names(ConstructionChangeOrder.Status.values()),
-                names(ConstructionChangeOrder.Reason.values()));
+                names(ConstructionChangeOrder.Reason.values()),
+                names(BoQItem.Kind.values()),
+                names(BoqRateComponent.Kind.values()));
     }
 
     private static List<String> names(Enum<?>[] values) {

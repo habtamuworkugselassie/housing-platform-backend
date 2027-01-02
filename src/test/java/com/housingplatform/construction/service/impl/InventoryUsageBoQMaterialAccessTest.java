@@ -104,7 +104,8 @@ class InventoryUsageBoQMaterialAccessTest {
                         boqMapper,
                         guard,
                         listingRepository,
-                        org.mockito.Mockito.mock(ProductOrderItemRepository.class));
+                        org.mockito.Mockito.mock(ProductOrderItemRepository.class),
+                        phaseRepository);
         materialService = new MaterialServiceImpl(materialRepository, materialMapper, guard);
 
         project =

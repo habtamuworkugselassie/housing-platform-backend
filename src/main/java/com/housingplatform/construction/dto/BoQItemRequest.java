@@ -1,7 +1,9 @@
 package com.housingplatform.construction.dto;
 
+import com.housingplatform.construction.domain.BoQItem;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 import lombok.Data;
 
@@ -31,4 +33,19 @@ public class BoQItemRequest {
 
     private UUID categoryId;
     private Integer sequence;
+    private String section;
+
+    /** Blank: the server numbers the line in its section. */
+    private String itemNumber;
+
+    /** Blank: measured work. */
+    private BoQItem.Kind kind;
+
+    /** A phase of the bill's project. */
+    private UUID phaseId;
+
+    private BigDecimal wastagePercent;
+
+    /** What one unit costs, part by part; when given, it sets the unit price. */
+    private List<BoqRateComponentRequest> components;
 }
