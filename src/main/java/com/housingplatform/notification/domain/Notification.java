@@ -61,7 +61,9 @@ public class Notification extends BaseEntity {
         /** Something an admin has to look at; written for every admin. */
         ADMIN_ALERT,
         /** Someone asked to join a company; written for that company's own admins. */
-        COMPANY_JOIN_REQUEST
+        COMPANY_JOIN_REQUEST,
+        /** Someone was given a task or an issue of a construction project; written for them. */
+        CONSTRUCTION_ASSIGNED
     }
 
     public enum NotificationStatus {

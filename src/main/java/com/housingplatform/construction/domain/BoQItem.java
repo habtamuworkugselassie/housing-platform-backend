@@ -3,6 +3,8 @@ package com.housingplatform.construction.domain;
 import com.housingplatform.shared.domain.BaseEntity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -49,4 +51,41 @@ public class BoQItem extends BaseEntity {
     private UUID categoryId;
 
     private Integer sequence;
+
+    /** The trade the line belongs to ("Concrete work"), as a quantity surveyor groups a bill. */
+    private String section;
+
+    /** The line's number in the bill ("3.02"); given by the server when left blank. */
+    @Column(name = "item_number")
+    private String itemNumber;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private Kind kind = Kind.MEASURED;
+
+    /** The project phase the work belongs to, so budgets and progress follow the phases. */
+    @Column(name = "phase_id")
+    private UUID phaseId;
+
+    /** Extra material to order over the measured quantity (cutting, breakage). */
+    @Column(name = "wastage_percent", precision = 5, scale = 2)
+    private BigDecimal wastagePercent;
+
+    /** What one unit of the line costs, part by part; when present it sets the unit price. */
+    @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("sequence ASC")
+    @Builder.Default
+    private List<BoqRateComponent> components = new ArrayList<>();
+
+    /**
+     * A measured line is a quantity of work. Provisional sums, prime cost sums and daywork are
+     * amounts set aside, kept apart in the totals.
+     */
+    public enum Kind {
+        MEASURED,
+        PROVISIONAL_SUM,
+        PRIME_COST,
+        DAYWORK
+    }
 }

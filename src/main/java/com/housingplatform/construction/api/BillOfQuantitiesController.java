@@ -64,6 +64,16 @@ public class BillOfQuantitiesController {
         return ResponseEntity.ok(updated);
     }
 
+    @PostMapping("/{id}/approve")
+    @AuthPolicyScope(AuthPolicyScope.Policy.REALTOR_SECURED)
+    @AuthActionScope("boq.approve")
+    @Operation(
+            summary = "Approve BoQ",
+            description = "Approve a draft; someone other than who prepared it, or an admin")
+    public ResponseEntity<BillOfQuantitiesResponse> approve(@PathVariable UUID id) {
+        return ResponseEntity.ok(boqService.approve(id));
+    }
+
     @DeleteMapping("/{id}")
     @AuthPolicyScope(AuthPolicyScope.Policy.REALTOR_SECURED)
     @AuthActionScope("boq.delete")

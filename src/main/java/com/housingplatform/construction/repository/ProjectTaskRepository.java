@@ -18,6 +18,9 @@ public interface ProjectTaskRepository extends JpaRepository<ProjectTask, UUID> 
     @Query("SELECT t FROM ProjectTask t WHERE t.phase.project.id = :projectId")
     List<ProjectTask> findByProjectId(@Param("projectId") UUID projectId);
 
+    @Query("SELECT t FROM ProjectTask t WHERE t.assignedTo = :userId")
+    List<ProjectTask> findByAssignedTo(@Param("userId") UUID userId);
+
     @Query(
             "SELECT t FROM ProjectTask t WHERE t.assignedTo = :userId AND t.status != 'COMPLETED' AND t.status != 'CANCELLED'")
     List<ProjectTask> findActiveTasksByAssignedUser(@Param("userId") UUID userId);

@@ -19,10 +19,15 @@ public interface BillOfQuantitiesMapper {
     @Mapping(target = "items", ignore = true)
     BillOfQuantities toEntity(BillOfQuantitiesRequest request);
 
+    @Mapping(target = "canApprove", ignore = true)
+    @Mapping(target = "summary", ignore = true)
     BillOfQuantitiesResponse toResponse(BillOfQuantities boq);
 
+    // Cost parts are built by the service, which links each to its line.
+    @Mapping(target = "components", ignore = true)
     BoQItem toItemEntity(BoQItemRequest request);
 
+    @Mapping(target = "phaseName", ignore = true)
     BoQItemResponse toItemResponse(BoQItem item);
 
     default List<BoQItemResponse> mapItems(List<BoQItem> items) {
