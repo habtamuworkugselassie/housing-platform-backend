@@ -208,8 +208,18 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
         return parent;
     }
 
-    /** Completed means 100% and a completion date; starting work dates the start. */
+    /**
+     * Completed means 100% and a completion date; starting work dates the start. Reopening a
+     * completed task takes away the 100% it got from being completed (a % typed with the change
+     * stays).
+     */
     private static void applyStatus(ProjectTask task, ProjectTask.TaskStatus status) {
+        boolean reopened =
+                task.getStatus() == ProjectTask.TaskStatus.COMPLETED
+                        && status != ProjectTask.TaskStatus.COMPLETED;
+        if (reopened && seq(task.getCompletionPercentage()) >= 100) {
+            task.setCompletionPercentage(0);
+        }
         task.setStatus(status);
         if (status == ProjectTask.TaskStatus.COMPLETED) {
             task.setCompletionPercentage(100);
@@ -250,6 +260,12 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
                                                                 : seq(t.getCompletionPercentage()))
                                         .average()
                                         .orElse(0));
+        // A phase with unfinished work is never done, whatever the % typed or the rounding.
+        if (percent >= 100
+                && tasks.stream()
+                        .anyMatch(t -> t.getStatus() != ProjectTask.TaskStatus.COMPLETED)) {
+            percent = 99;
+        }
         phase.setCompletionPercentage(percent);
         ConstructionPhase.PhaseStatus status = phase.getStatus();
         if (percent == 100 && status != ConstructionPhase.PhaseStatus.CANCELLED) {

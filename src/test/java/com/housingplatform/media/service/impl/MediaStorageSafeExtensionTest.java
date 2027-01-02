@@ -36,4 +36,33 @@ class MediaStorageSafeExtensionTest {
         assertThatThrownBy(() -> MediaStorageServiceImpl.safeExtension("logo.svg", "image/svg+xml"))
                 .isInstanceOf(BusinessException.class);
     }
+
+    @Test
+    void storesExcelAndWordFilesAProjectMayUpload() {
+        assertThat(
+                        MediaStorageServiceImpl.safeExtension(
+                                "boq.xlsx",
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .isEqualTo(".xlsx");
+        assertThat(MediaStorageServiceImpl.safeExtension("old.XLS", "application/vnd.ms-excel"))
+                .isEqualTo(".xls");
+        assertThat(
+                        MediaStorageServiceImpl.safeExtension(
+                                "blob",
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .isEqualTo(".xlsx");
+        assertThat(MediaStorageServiceImpl.safeExtension("blob", "application/vnd.ms-excel"))
+                .isEqualTo(".xls");
+        // The correct Word type, and the misspelling the app sends.
+        assertThat(
+                        MediaStorageServiceImpl.safeExtension(
+                                "blob",
+                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
+                .isEqualTo(".docx");
+        assertThat(
+                        MediaStorageServiceImpl.safeExtension(
+                                "blob",
+                                "application/vnd.openxmlformats-officedocument.wordprocessorml.document"))
+                .isEqualTo(".docx");
+    }
 }

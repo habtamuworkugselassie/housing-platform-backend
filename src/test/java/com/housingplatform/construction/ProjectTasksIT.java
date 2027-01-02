@@ -241,6 +241,25 @@ class ProjectTasksIT extends BaseIntegrationTest {
         assertThat(phases.findById(phase.getId()).orElseThrow().getStatus())
                 .isEqualTo(ConstructionPhase.PhaseStatus.COMPLETED);
 
+        // Reopening a task takes away its 100%, so the phase is under way again, not completed.
+        String mainStatus = base + "/tasks/" + main.get("id").asText() + "/status";
+        JsonNode reopened =
+                json(call(put(mainStatus).param("status", "IN_PROGRESS"), ownerToken, 200));
+        assertThat(reopened.get("completionPercentage").asInt()).isZero();
+        assertThat(reopened.get("completedDate").isNull()).isTrue();
+        ConstructionPhase again = phases.findById(phase.getId()).orElseThrow();
+        assertThat(again.getStatus()).isEqualTo(ConstructionPhase.PhaseStatus.IN_PROGRESS);
+        assertThat(again.getCompletionPercentage()).isEqualTo(50);
+        // An unfinished task typed as 100% still does not complete the phase.
+        call(
+                put(base + "/tasks/" + main.get("id").asText()),
+                ownerToken,
+                Map.of("phaseId", phase.getId(), "name", "Slab", "completionPercentage", 100),
+                200);
+        assertThat(phases.findById(phase.getId()).orElseThrow().getStatus())
+                .isEqualTo(ConstructionPhase.PhaseStatus.IN_PROGRESS);
+        call(put(mainStatus).param("status", "COMPLETED"), ownerToken, 200);
+
         // The colleague's own list holds the task given to them, with its project.
         JsonNode mine =
                 json(call(get("/api/v1/construction-tasks/mine"), token(colleague, company), 200));

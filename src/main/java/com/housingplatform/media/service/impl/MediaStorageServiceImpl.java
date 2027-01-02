@@ -47,6 +47,8 @@ public class MediaStorageServiceImpl implements MediaStorageService {
                     ".pdf",
                     ".doc",
                     ".docx",
+                    ".xls",
+                    ".xlsx",
                     // Drawings and models for service listings: CAD exchange, BIM and sketch
                     // formats.
                     ".dwg",
@@ -75,8 +77,16 @@ public class MediaStorageServiceImpl implements MediaStorageService {
                     Map.entry("application/pdf", ".pdf"),
                     Map.entry("application/msword", ".doc"),
                     Map.entry(
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                            ".docx"),
+                    // The misspelling the app's type table sends for a .docx.
+                    Map.entry(
                             "application/vnd.openxmlformats-officedocument.wordprocessorml.document",
-                            ".docx"));
+                            ".docx"),
+                    Map.entry("application/vnd.ms-excel", ".xls"),
+                    Map.entry(
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            ".xlsx"));
 
     private final Path uploadDir;
 
@@ -153,7 +163,7 @@ public class MediaStorageServiceImpl implements MediaStorageService {
         }
         throw new BusinessException(
                 "Unsupported file type. Allowed: images (JPG, PNG, GIF, WebP, HEIC), videos (MP4, WebM,"
-                        + " MOV), PDF and Word documents, and drawings (DWG, DXF, DWF, IFC, RVT, SKP, PLN, ZIP).");
+                        + " MOV), PDF, Word and Excel documents, and drawings (DWG, DXF, DWF, IFC, RVT, SKP, PLN, ZIP).");
     }
 
     @Override
